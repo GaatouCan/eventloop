@@ -31,10 +31,10 @@ namespace uranus::actor {
         virtual void Run(int num) = 0;
         virtual void Shutdown() = 0;
 
-        virtual shared_ptr<Executor> BuildExecutor() = 0;
-
-        [[nodiscard]] virtual shared_ptr<Executor> FindExecutor(const ExecutorID &id) const = 0;
-        [[nodiscard]] virtual vector<shared_ptr<Executor>> GetAllExecutors() const = 0;
+        // virtual shared_ptr<Executor> BuildExecutor() = 0;
+        //
+        // [[nodiscard]] virtual shared_ptr<Executor> FindExecutor(const ExecutorID &id) const = 0;
+        // [[nodiscard]] virtual vector<shared_ptr<Executor>> GetAllExecutors() const = 0;
 
     protected:
         virtual void CleanUp() = 0;

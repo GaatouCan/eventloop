@@ -97,13 +97,13 @@ namespace uranus::actor {
     template<ExecutorType Ex>
     requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
-        // for (auto &th: workers_) {
-        //     if (th.joinable()) {
-        //         th.join();
-        //     }
-        // }
-        //
-        // this->CleanUp();
+        for (auto &th: workers_) {
+            if (th.joinable()) {
+                th.join();
+            }
+        }
+
+        DefaultEventLoop::CleanUp();
     }
 
     template<ExecutorType Ex>
@@ -156,13 +156,9 @@ namespace uranus::actor {
                 return;
 
             for (const auto &val : snapshot) {
-                const auto exec = std::dynamic_pointer_cast<DefaultExecutor>(val);
-                if (exec == nullptr)
-                    continue;
-
-                if (const auto id = exec->GetExecutorID(); queued_.insert(id).second) {
-                    exec->state_.store(DefaultExecutorState::kTerminated);
-                    pending_.emplace_back(id, exec);
+                if (const auto id = val->GetExecutorID(); queued_.insert(id).second) {
+                    val->state_.store(DefaultExecutorState::kTerminated);
+                    pending_.emplace_back(id, val);
                 }
             }
 
@@ -256,28 +252,28 @@ namespace uranus::actor {
             const auto id = node.id;
 
             if (state_.load() == DefaultEventLoopState::kShuttingDown) {
-                DestroyExecutor(id);
+                this->DestroyExecutor(id);
                 continue;
             }
 
             if (exec == nullptr) {
-                DestroyExecutor(id);
+                this->DestroyExecutor(id);
                 continue;
             }
 
             if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kRunning)) {
                 const auto ret = exec->Process(-1);
                 if (!ret) {
-                    PushExecutor(exec);
+                    this->PushExecutor(exec);
                     continue;
                 }
 
                 expected = DefaultExecutorState::kRunning;
                 if (!exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kIdle)) {
-                    PushExecutor(exec);
+                    this->PushExecutor(exec);
                 }
             } else {
-                DestroyExecutor(id);
+                this->DestroyExecutor(id);
             }
         }
     }

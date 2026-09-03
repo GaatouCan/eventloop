@@ -42,9 +42,9 @@ namespace uranus::actor {
 
         [[nodiscard]] int32_t GetEventLoopID() const noexcept;
 
-        shared_ptr<Ex> BuildExecutor() override;
-        [[nodiscard]] shared_ptr<Ex> FindExecutor(const ExecutorID &id) const override;
-        [[nodiscard]] vector<shared_ptr<Ex>> GetAllExecutors() const override;
+        shared_ptr<Ex> BuildExecutor();
+        [[nodiscard]] shared_ptr<Ex> FindExecutor(const ExecutorID &id) const;
+        [[nodiscard]] vector<shared_ptr<Ex>> GetAllExecutors() const;
 
         void Execute(ElemType &&elem);
 
@@ -105,7 +105,7 @@ namespace uranus::actor {
 
     template<ExecutorType Ex>
     vector<shared_ptr<Ex>> AbstractEventLoop<Ex>::GetAllExecutors() const {
-        vector<shared_ptr<Executor>> result;
+        vector<shared_ptr<Ex>> result;
 
         {
             shared_lock lock(exec_mtx_);

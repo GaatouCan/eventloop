@@ -74,7 +74,7 @@ namespace uranus::actor {
     template<class T>
     bool DefaultExecutor<T>::Process(int weight) {
         const int length = queue_.size_approx();
-        // FIXME: 根据权重计算该处理多少任务
+        // FIXME
         const int count = length;
 
         std::vector<ElemType> bulk;
