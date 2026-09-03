@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 4.3)
+project(scheduler)
+
+set(CMAKE_CXX_STANDARD 23)
+
+if (MSVC)
+    if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDebugDLL")  # /MDd
+    else()
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")       # /MD
+    endif()
+endif ()
+
+if (WIN32)
+    option(USE_SOLUTION_FOLDERS ON)
+endif ()
+
+# Import Third Library
+if (WIN32)
+    set(THIRD_LIBRARY_DIR D:/library/install)
+elseif (APPLE)
+    set(THIRD_LIBRARY_DIR ~/Documents/library/install)
+elseif (UNIX)
+    set(THIRD_LIBRARY_DIR ~/文档/library/install)
+endif ()
+
+
+list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/mimalloc)
+list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/spdlog)
+list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/abseil-cpp)
+
+
+include(GenerateExportHeader)
+
+find_package(mimalloc CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
+find_package(absl CONFIG REQUIRED)
+
+add_subdirectory(common-src)
+add_subdirectory(eventloop-src)

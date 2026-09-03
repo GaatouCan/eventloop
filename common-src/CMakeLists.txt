@@ -1,0 +1,32 @@
+file(GLOB_RECURSE COMMON_SOURCE_FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/*.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
+
+if (MSVC)
+    foreach(file ${COMMON_SOURCE_FILES})
+        get_filename_component(PARENT_DIR "${file}" DIRECTORY)
+        string(REPLACE "${CMAKE_CURRENT_SOURCE_DIR}" "" GROUP "${PARENT_DIR}")
+        string(REPLACE "/" "\\" GROUP "${GROUP}")
+        set(GROUP "${GROUP}")
+        source_group("${GROUP}" FILES "${file}")
+    endforeach()
+endif ()
+
+add_library(common SHARED ${COMMON_SOURCE_FILES})
+add_library(uranus::common ALIAS common)
+
+generate_export_header(common
+        EXPORT_MACRO_NAME COMMON_API
+        EXPORT_FILE_NAME ${CMAKE_CURRENT_SOURCE_DIR}/include/common/common.export.h
+)
+
+target_compile_definitions(common PRIVATE common_EXPORTS)
+target_include_directories(common
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include/common
+        PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        PUBLIC $<INSTALL_INTERFACE:include>
+)
+
+set_target_properties(common PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
+set_target_properties(common PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
+set_target_properties(common PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output/lib)

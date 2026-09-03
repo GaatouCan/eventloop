@@ -1,0 +1,59 @@
+#pragma once
+
+#include "eventloop/EventLoop.h"
+
+#include <common/IdentFactory.h>
+#include <common/IdentAllocator.h>
+
+#include <shared_mutex>
+#include <vector>
+#include <absl/container/flat_hash_map.h>
+
+
+namespace uranus::actor {
+
+    class AbstractExecutor;
+
+    using std::shared_mutex;
+    using std::unique_lock;
+    using std::shared_lock;
+    using std::vector;
+    using std::function;
+    using absl::flat_hash_map;
+
+
+    class EVENTLOOP_API AbstractEventLoop : public EventLoop {
+
+        class EventLoopIdentFactory final : public IdentFactory<int32_t> {
+
+            EventLoopIdentFactory();
+            ~EventLoopIdentFactory() override;
+
+        protected:
+            [[nodiscard]] bool IsInitial() const noexcept override;
+            void Initial() override;
+        };
+
+    public:
+        AbstractEventLoop();
+        ~AbstractEventLoop() override;
+
+        shared_ptr<Executor> BuildExecutor() override;
+        [[nodiscard]] shared_ptr<Executor> FindExecutor(const ExecutorID &id) const override;
+        [[nodiscard]] vector<shared_ptr<Executor>> GetAllExecutors() const override;
+
+    protected:
+        [[nodiscard]] int32_t GetEventLoopID() const noexcept;
+
+        virtual shared_ptr<AbstractExecutor> CreateExecutor(const ExecutorID &id) = 0;
+        virtual void DestroyExecutor(const ExecutorID &id);
+
+    private:
+        const int32_t loop_id_;
+
+        IdentAllocator<int32_t, true> id_alloc_;
+
+        mutable shared_mutex exec_mtx_;
+        flat_hash_map<ExecutorID, shared_ptr<AbstractExecutor>> exec_map_;
+    };
+}
