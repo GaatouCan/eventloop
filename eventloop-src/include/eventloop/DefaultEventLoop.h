@@ -23,6 +23,24 @@ namespace uranus::actor {
             kShuttingDown,
             kTerminated,
         };
+
+        inline std::vector<int> CalculateWorkerWeight(const int num) {
+            if (num <= 0) {
+                return {};
+            }
+
+            const int full_count = (num + 1) / 2;
+            const int half_count = (num + 2) / 4;
+            const int quarter_count = num - full_count - half_count;
+
+            std::vector<int> result;
+            result.reserve(num);
+            result.insert(result.end(), full_count, 1);
+            result.insert(result.end(), half_count, 2);
+            result.insert(result.end(), quarter_count, 4);
+
+            return result;
+        }
     }
 
     using std::thread;
