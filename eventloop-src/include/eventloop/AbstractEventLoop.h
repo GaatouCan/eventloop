@@ -11,7 +11,7 @@
 #include <absl/container/flat_hash_map.h>
 
 
-namespace uranus::actor {
+namespace uranus::eventloop {
     namespace detail {
         class EVENTLOOP_API EventLoopIdentFactory final : public IdentFactory<int32_t> {
 

@@ -6,7 +6,7 @@
 #include <functional>
 
 
-namespace uranus::actor {
+namespace uranus::eventloop {
 
     namespace detail {
         enum class DefaultExecutorState {

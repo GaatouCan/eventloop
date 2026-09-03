@@ -2,7 +2,7 @@
 
 #include "eventloop/DefaultExecutor.h"
 
-namespace uranus::actor {
+namespace uranus::eventloop {
 
     class EVENTLOOP_API RunnableExecutor final : public DefaultExecutor<MoveOnlyRunnable> {
 

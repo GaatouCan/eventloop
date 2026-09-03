@@ -14,7 +14,7 @@
 #include <absl/container/flat_hash_set.h>
 
 
-namespace uranus::actor {
+namespace uranus::eventloop {
 
     namespace detail {
         enum class DefaultEventLoopState {
@@ -101,7 +101,7 @@ namespace uranus::actor {
 
 #include "eventloop/internal/DefaultExecutor.inl"
 
-namespace uranus::actor {
+namespace uranus::eventloop {
     template<ExecutorType Ex>
     requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
     DefaultEventLoop<Ex>::DefaultEventLoop()

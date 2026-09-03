@@ -4,7 +4,7 @@
 #include <cstdint>
 
 
-namespace uranus::actor {
+namespace uranus::eventloop {
 
     struct ExecutorID final {
 
@@ -43,8 +43,8 @@ namespace uranus::actor {
 }
 
 template <>
-struct std::hash<uranus::actor::ExecutorID> {
-    size_t operator()(const uranus::actor::ExecutorID &id) const noexcept {
+struct std::hash<uranus::eventloop::ExecutorID> {
+    size_t operator()(const uranus::eventloop::ExecutorID &id) const noexcept {
         return std::hash<int64_t>{}(static_cast<int64_t>(id));
     }
 };

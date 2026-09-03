@@ -1,6 +1,6 @@
 #include "eventloop/EventLoop.h"
 
-namespace uranus::actor {
+namespace uranus::eventloop {
     EventLoop::EventLoop() = default;
     EventLoop::~EventLoop() = default;
 }

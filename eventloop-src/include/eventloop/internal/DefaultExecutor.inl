@@ -2,7 +2,7 @@
 
 #include "eventloop/DefaultExecutor.h"
 
-namespace uranus::actor {
+namespace uranus::eventloop {
     template<class T>
     void DefaultExecutor<T>::Execute(ElemType &&elem) {
         using detail::DefaultExecutorState;

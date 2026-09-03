@@ -2,7 +2,7 @@
 #include "eventloop/DefaultEventLoop.h"
 
 
-namespace uranus::actor {
+namespace uranus::eventloop {
     RunnableExecutor::RunnableExecutor(EventLoop *loop, const ExecutorID &id)
         : DefaultExecutor(loop, id) {
     }

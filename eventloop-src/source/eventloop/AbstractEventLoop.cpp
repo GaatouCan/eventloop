@@ -1,7 +1,7 @@
 #include "eventloop/AbstractEventLoop.h"
 #include "eventloop/AbstractExecutor.h"
 
-namespace uranus::actor::detail {
+namespace uranus::eventloop::detail {
     EventLoopIdentFactory::EventLoopIdentFactory() = default;
     EventLoopIdentFactory::~EventLoopIdentFactory() = default;
 
