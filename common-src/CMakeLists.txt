@@ -27,6 +27,8 @@ target_include_directories(common
         PUBLIC $<INSTALL_INTERFACE:include>
 )
 
+target_link_libraries(common PUBLIC absl::flat_hash_map)
+
 set_target_properties(common PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(common PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(common PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output/lib)
