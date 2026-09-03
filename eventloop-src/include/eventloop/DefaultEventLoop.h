@@ -68,9 +68,6 @@ namespace uranus::actor {
 
             void WorkerLoop();
 
-        protected:
-            // shared_ptr<Ex> CreateExecutor(const ExecutorID &id) override;
-
         private:
             atomic<detail::DefaultEventLoopState> state_;
 
