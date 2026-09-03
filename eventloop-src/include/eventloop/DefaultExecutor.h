@@ -62,9 +62,11 @@ namespace uranus::eventloop {
     }
 
     template<class T>
-    DefaultExecutor<T>::~DefaultExecutor() = default;
-
-
+    DefaultExecutor<T>::~DefaultExecutor() {
+        if (close_cb_) {
+            std::invoke(close_cb_);
+        }
+    }
 
     template<class T>
     void DefaultExecutor<T>::Dispose(MoveOnlyRunnable &&func) {
