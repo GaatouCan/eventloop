@@ -1,6 +1,7 @@
 #pragma once
 
 #include "eventloop/AbstractEventLoop.h"
+#include "eventloop/DefaultExecutor.h"
 
 #include <deque>
 #include <mutex>
@@ -37,44 +38,247 @@ namespace uranus::actor {
     using std::make_shared;
     using absl::flat_hash_set;
 
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    class DefaultEventLoop : public AbstractEventLoop<Ex> {
 
-    class EVENTLOOP_API DefaultEventLoop final : public AbstractEventLoop {
+    public:
+        using ElemType = typename Ex::ElemType;
 
-        friend class DefaultExecutor;
+    private:
+        friend class DefaultExecutor<typename Ex::ElemType>;
 
         struct QueueNode final {
             ExecutorID id;
-            weak_ptr<DefaultExecutor> exec;
+            weak_ptr<Ex> exec;
         };
 
-    public:
-        DefaultEventLoop();
-        ~DefaultEventLoop() override;
+        public:
+            DefaultEventLoop();
+            ~DefaultEventLoop() override;
 
-        void Run(int num) override;
-        void Shutdown() override;
+            void Run(int num) override;
+            void Shutdown() override;
 
-    protected:
-        void CleanUp() override;
+        protected:
+            void CleanUp() override;
 
-    private:
-        bool PushExecutor(const weak_ptr<DefaultExecutor> &exec);
+        private:
+            bool PushExecutor(const weak_ptr<Ex> &exec);
 
-        void WorkerLoop();
+            void WorkerLoop();
 
-    protected:
-        shared_ptr<AbstractExecutor> CreateExecutor(const ExecutorID &id) override;
+        protected:
+            // shared_ptr<Ex> CreateExecutor(const ExecutorID &id) override;
 
-    private:
-        atomic<detail::DefaultEventLoopState> state_;
+        private:
+            atomic<detail::DefaultEventLoopState> state_;
 
-        mutex mtx_;
-        condition_variable cv_;
+            mutex mtx_;
+            condition_variable cv_;
 
-        deque<QueueNode> pending_;
-        flat_hash_set<ExecutorID> queued_;
+            deque<QueueNode> pending_;
+            flat_hash_set<ExecutorID> queued_;
 
-        vector<thread> workers_;
+            vector<thread> workers_;
     };
 }
 
+#include "eventloop/internal/DefaultExecutor.inl"
+
+namespace uranus::actor {
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    DefaultEventLoop<Ex>::DefaultEventLoop()
+        : state_(detail::DefaultEventLoopState::kInitial) {
+
+    }
+
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    DefaultEventLoop<Ex>::~DefaultEventLoop() {
+        // for (auto &th: workers_) {
+        //     if (th.joinable()) {
+        //         th.join();
+        //     }
+        // }
+        //
+        // this->CleanUp();
+    }
+
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    void DefaultEventLoop<Ex>::Run(int num) {
+        using detail::DefaultEventLoopState;
+
+        if (auto expected = DefaultEventLoopState::kInitial; !state_.compare_exchange_strong(expected, DefaultEventLoopState::kRunning))
+            return;
+
+        if (num < 1)
+            throw std::runtime_error("Number of workers must be greater than 0.");
+
+        if (num > 1) {
+            workers_.reserve(num - 1);
+            for (int idx = 0; idx < num - 1; idx++) {
+                workers_.emplace_back([this] { WorkerLoop(); });
+            }
+        }
+
+        WorkerLoop();
+
+        for (auto &th: workers_) {
+            if (th.joinable()) {
+                th.join();
+            }
+        }
+
+        CleanUp();
+    }
+
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    void DefaultEventLoop<Ex>::Shutdown() {
+        using detail::DefaultEventLoopState;
+        using detail::DefaultExecutorState;
+
+        auto expected = DefaultEventLoopState::kInitial;
+        if (state_.compare_exchange_strong(expected, DefaultEventLoopState::kTerminated)) {
+            workers_.clear();
+            this->CleanUp();
+            return;
+        }
+
+        const auto snapshot = this->GetAllExecutors();
+
+        {
+            unique_lock lock(mtx_);
+            if (state_.load() != DefaultEventLoopState::kRunning)
+                return;
+
+            for (const auto &val : snapshot) {
+                const auto exec = std::dynamic_pointer_cast<DefaultExecutor>(val);
+                if (exec == nullptr)
+                    continue;
+
+                if (const auto id = exec->GetExecutorID(); queued_.insert(id).second) {
+                    exec->state_.store(DefaultExecutorState::kTerminated);
+                    pending_.emplace_back(id, exec);
+                }
+            }
+
+            state_.store(DefaultEventLoopState::kShuttingDown);
+        }
+
+        cv_.notify_all();
+    }
+
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    void DefaultEventLoop<Ex>::CleanUp() {
+        state_.store(detail::DefaultEventLoopState::kTerminated);
+    }
+
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    bool DefaultEventLoop<Ex>::PushExecutor(const weak_ptr<Ex> &exec) {
+        using detail::DefaultEventLoopState;
+        using detail::DefaultExecutorState;
+
+        const auto state = state_.load();
+        if (state == DefaultEventLoopState::kShuttingDown || state == DefaultEventLoopState::kTerminated)
+            return false;
+
+        const auto temp = exec.lock();
+        if (temp == nullptr)
+            return false;
+
+        const auto id = temp->GetExecutorID();
+        if (id.loop != this->GetEventLoopID())
+            return false;
+
+        auto expected = temp->state_.load();
+
+        // Already queued
+        if (expected == DefaultExecutorState::kPending) {
+            return true;
+        }
+
+        // Enqueue by terminated
+        if (expected == DefaultExecutorState::kTerminated) {
+            unique_lock lock(mtx_);
+            if (queued_.insert(id).second) {
+                pending_.emplace_back(id, exec);
+                cv_.notify_one();
+            }
+            return true;
+        }
+
+        while (expected == DefaultExecutorState::kIdle || expected == DefaultExecutorState::kRunning) {
+            if (temp->state_.compare_exchange_weak(expected, DefaultExecutorState::kPending, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                {
+                    unique_lock lock(mtx_);
+                    if (queued_.insert(id).second) {
+                        pending_.emplace_back(id, exec);
+                        cv_.notify_one();
+                    }
+                }
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    template<ExecutorType Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    void DefaultEventLoop<Ex>::WorkerLoop() {
+        using detail::DefaultEventLoopState;
+        using detail::DefaultExecutorState;
+
+        while (true) {
+            QueueNode node;
+
+            {
+                unique_lock lock(mtx_);
+                cv_.wait(lock, [this] {
+                    return !(state_.load() == DefaultEventLoopState::kRunning && pending_.empty());
+                });
+
+                if (pending_.empty())
+                    break;
+
+                node = std::move(pending_.front());
+                pending_.pop_front();
+                queued_.erase(node.id);
+            }
+
+            auto exec = node.exec.lock();
+            const auto id = node.id;
+
+            if (state_.load() == DefaultEventLoopState::kShuttingDown) {
+                DestroyExecutor(id);
+                continue;
+            }
+
+            if (exec == nullptr) {
+                DestroyExecutor(id);
+                continue;
+            }
+
+            if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kRunning)) {
+                const auto ret = exec->Process(-1);
+                if (!ret) {
+                    PushExecutor(exec);
+                    continue;
+                }
+
+                expected = DefaultExecutorState::kRunning;
+                if (!exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kIdle)) {
+                    PushExecutor(exec);
+                }
+            } else {
+                DestroyExecutor(id);
+            }
+        }
+    }
+}

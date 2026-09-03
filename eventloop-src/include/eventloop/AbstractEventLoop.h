@@ -31,12 +31,6 @@ namespace uranus::actor {
     using absl::flat_hash_map;
 
 
-    template<class Ex>
-    concept ExecutorType = requires {
-        typename Ex::ElemType;
-    } && std::derived_from<Ex, AbstractExecutor<typename Ex::ElemType>>;
-
-
     template<ExecutorType Ex>
     class AbstractEventLoop : public EventLoop {
 
@@ -85,18 +79,18 @@ namespace uranus::actor {
 
     template<ExecutorType Ex>
     shared_ptr<Ex> AbstractEventLoop<Ex>::BuildExecutor() {
-        const int32_t id = id_alloc_.AcquireID();
-        const ExecutorID eid(loop_id_, id);
+        const int32_t idx = id_alloc_.AcquireID();
+        const ExecutorID id(loop_id_, idx);
 
-        auto exec = this->CreateExecutor(eid);
+        auto exec = this->CreateExecutor(id);
         if (exec == nullptr) {
-            id_alloc_.RecycleID(id);
+            id_alloc_.RecycleID(idx);
             return nullptr;
         }
 
         {
             unique_lock lock(exec_mtx_);
-            exec_map_[eid] = exec;
+            exec_map_[id] = exec;
         }
 
         return exec;

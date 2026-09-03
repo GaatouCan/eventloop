@@ -44,4 +44,9 @@ namespace uranus::actor {
 
     template<class T>
     AbstractExecutor<T>::~AbstractExecutor() = default;
+
+    template<class Ex>
+    concept ExecutorType = requires {
+        typename Ex::ElemType;
+    } && std::derived_from<Ex, AbstractExecutor<typename Ex::ElemType>>;
 }
