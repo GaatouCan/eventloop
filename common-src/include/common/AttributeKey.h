@@ -1,28 +1,26 @@
 #pragma once
 
-#include "common/common.export.h"
-#include "common/Singleton.h"
+#include "common/IdentFactory.h"
 
 namespace uranus {
-    namespace attribute {
-        namespace detail {
-            class COMMON_API BaseAttributeKey {
 
-            public:
-                explicit BaseAttributeKey(int id);
-                virtual ~BaseAttributeKey();
+    template<class T>
+    class AttributeKey final {
 
-            private:
-                const int id_;
-            };
+        friend class AttributeMap;
 
-            class COMMON_API AttributeKeyPool final : public Singleton<AttributeKeyPool> {
+        AttributeKey();
+        ~AttributeKey() = default;
 
-                friend class Singleton;
+    public:
+        using type = std::remove_cvref_t<T>;
 
-            public:
+    private:
+        const int id_;
+    };
 
-            };
-        }
+    template<class T>
+    AttributeKey<T>::AttributeKey()
+        : id_(IdentFactory<int>::Instance().AcquireID()) {
     }
 }
