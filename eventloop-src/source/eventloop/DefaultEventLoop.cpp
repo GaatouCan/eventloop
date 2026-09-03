@@ -181,7 +181,7 @@ namespace uranus::actor {
     }
 
     shared_ptr<AbstractExecutor> DefaultEventLoop::CreateExecutor(const ExecutorID &id) {
-        auto exec = std::make_shared<DefaultExecutor>(this, id);
+        auto exec = make_shared<DefaultExecutor>(this, id);
         return exec;
     }
 }
