@@ -74,8 +74,7 @@ namespace uranus::actor {
     template<class T>
     bool DefaultExecutor<T>::Process(int weight) {
         const int length = queue_.size_approx();
-        // FIXME
-        const int count = length;
+        const int count = std::ceil(length / weight);
 
         std::vector<ElemType> bulk;
         bulk.resize(count);

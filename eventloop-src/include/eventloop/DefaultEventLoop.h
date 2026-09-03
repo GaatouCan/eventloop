@@ -84,7 +84,7 @@ namespace uranus::actor {
         private:
             bool PushExecutor(const weak_ptr<Ex> &exec);
 
-            void WorkerLoop();
+            void WorkerLoop(int weight);
 
         private:
             atomic<detail::DefaultEventLoopState> state_;
@@ -132,14 +132,16 @@ namespace uranus::actor {
         if (num < 1)
             throw std::runtime_error("Number of workers must be greater than 0.");
 
+        const auto weight = detail::CalculateWorkerWeight(num);
+
         if (num > 1) {
             workers_.reserve(num - 1);
             for (int idx = 0; idx < num - 1; idx++) {
-                workers_.emplace_back([this] { WorkerLoop(); });
+                workers_.emplace_back([this, &weight, idx] { WorkerLoop(weight[idx]); });
             }
         }
 
-        WorkerLoop();
+        WorkerLoop(weight[num - 1]);
 
         for (auto &th: workers_) {
             if (th.joinable()) {
@@ -242,7 +244,7 @@ namespace uranus::actor {
 
     template<ExecutorType Ex>
     requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
-    void DefaultEventLoop<Ex>::WorkerLoop() {
+    void DefaultEventLoop<Ex>::WorkerLoop(int weight) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorState;
 
@@ -277,7 +279,7 @@ namespace uranus::actor {
             }
 
             if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kRunning)) {
-                const auto ret = exec->Process(-1);
+                const auto ret = exec->Process(weight);
                 if (!ret) {
                     this->PushExecutor(exec);
                     continue;
