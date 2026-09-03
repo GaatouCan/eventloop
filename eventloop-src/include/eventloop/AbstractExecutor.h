@@ -13,22 +13,35 @@ namespace uranus::actor {
     using std::make_shared;
     using std::enable_shared_from_this;
 
-    class AbstractEventLoop;
+    class EventLoop;
 
-
-    class EVENTLOOP_API AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor> {
+    template<class T>
+    class AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor<T>> {
 
     public:
+        using ElemType = std::remove_cvref_t<T>;
+
         AbstractExecutor() = delete;
 
-        AbstractExecutor(AbstractEventLoop *loop, const ExecutorID &id);
+        AbstractExecutor(EventLoop *loop, const ExecutorID &id);
         ~AbstractExecutor() override;
 
-        [[nodiscard]] EventLoop *GetEventLoop() const override;
-        [[nodiscard]] ExecutorID GetExecutorID() const override;
+        [[nodiscard]] EventLoop *GetEventLoop() const override { return loop_; }
+        [[nodiscard]] ExecutorID GetExecutorID() const override { return id_; }
+
+        virtual void Execute(T &&elem) = 0;
 
     private:
-        AbstractEventLoop *const loop_;
+        EventLoop *const loop_;
         const ExecutorID id_;
     };
+
+    template<class T>
+    AbstractExecutor<T>::AbstractExecutor(EventLoop *loop, const ExecutorID &id)
+        : loop_(loop),
+          id_(id) {
+    }
+
+    template<class T>
+    AbstractExecutor<T>::~AbstractExecutor() = default;
 }
