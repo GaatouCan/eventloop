@@ -57,45 +57,47 @@ namespace uranus::eventloop {
     using absl::flat_hash_set;
 
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     class DefaultEventLoop : public AbstractEventLoop {
 
     public:
-        using ElemType = typename Ex::ElemType;
+        using type = typename Ex::type;
 
     private:
-        friend class DefaultExecutor<typename Ex::ElemType>;
+        friend class DefaultExecutor<typename Ex::type>;
 
         struct QueueNode final {
             ExecutorID id;
             weak_ptr<Ex> exec;
         };
 
-        public:
-            DefaultEventLoop();
-            ~DefaultEventLoop() override;
+    public:
+        DefaultEventLoop();
+        ~DefaultEventLoop() override;
 
-            void Run(int num) override;
-            void Shutdown() override;
+        void Run(int num) override;
+        void Shutdown() override;
 
-        protected:
-            void CleanUp() override;
+        void Execute(type &&elem);
 
-        private:
-            bool PushExecutor(const weak_ptr<Ex> &exec);
+    protected:
+        void CleanUp() override;
 
-            void WorkerLoop(int weight);
+    private:
+        bool PushExecutor(const weak_ptr<Ex> &exec);
 
-        private:
-            atomic<detail::DefaultEventLoopState> state_;
+        void WorkerLoop(int weight);
 
-            mutex mtx_;
-            condition_variable cv_;
+    private:
+        atomic<detail::DefaultEventLoopState> state_;
 
-            deque<QueueNode> pending_;
-            flat_hash_set<ExecutorID> queued_;
+        mutex mtx_;
+        condition_variable cv_;
 
-            vector<thread> workers_;
+        deque<QueueNode> pending_;
+        flat_hash_set<ExecutorID> queued_;
+
+        vector<thread> workers_;
     };
 }
 
@@ -103,14 +105,14 @@ namespace uranus::eventloop {
 
 namespace uranus::eventloop {
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     DefaultEventLoop<Ex>::DefaultEventLoop()
         : state_(detail::DefaultEventLoopState::kInitial) {
 
     }
 
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
         for (auto &th: workers_) {
             if (th.joinable()) {
@@ -122,7 +124,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     void DefaultEventLoop<Ex>::Run(int num) {
         using detail::DefaultEventLoopState;
 
@@ -153,7 +155,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     void DefaultEventLoop<Ex>::Shutdown() {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorState;
@@ -190,13 +192,25 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
+    void DefaultEventLoop<Ex>::Execute(type &&elem) {
+        auto exec = this->RandomExecutor();
+        if (exec != nullptr) {
+            auto temp = std::dynamic_pointer_cast<Ex>(exec);
+            if (temp != nullptr) {
+                temp->Execute(std::move(elem));
+            }
+        }
+    }
+
+    template<class Ex>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     void DefaultEventLoop<Ex>::CleanUp() {
         state_.store(detail::DefaultEventLoopState::kTerminated);
     }
 
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     bool DefaultEventLoop<Ex>::PushExecutor(const weak_ptr<Ex> &exec) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorState;
@@ -247,7 +261,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    requires std::derived_from<Ex, DefaultExecutor<typename Ex::ElemType>>
+    requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
     void DefaultEventLoop<Ex>::WorkerLoop(int weight) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorState;

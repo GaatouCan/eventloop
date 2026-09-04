@@ -4,7 +4,7 @@
 
 namespace uranus::eventloop {
     template<class T>
-    void DefaultExecutor<T>::Execute(ElemType &&elem) {
+    void DefaultExecutor<T>::Execute(type &&elem) {
         using detail::DefaultExecutorState;
 
         const auto state = state_.load();

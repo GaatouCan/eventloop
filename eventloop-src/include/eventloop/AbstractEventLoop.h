@@ -44,9 +44,9 @@ namespace uranus::eventloop {
         [[nodiscard]] shared_ptr<Executor> FindExecutor(const ExecutorID &id) const override;
         [[nodiscard]] vector<shared_ptr<Executor>> GetAllExecutors() const override;
 
-        // void Execute(ElemType &&elem);
-
     protected:
+        [[nodiscard]] shared_ptr<Executor> RandomExecutor() const;
+
         virtual shared_ptr<AbstractExecutor> CreateExecutor(const ExecutorID &id) = 0;
         virtual void DestroyExecutor(const ExecutorID &id);
 

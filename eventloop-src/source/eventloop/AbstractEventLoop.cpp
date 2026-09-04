@@ -66,6 +66,15 @@ namespace uranus::eventloop {
         return result;
     }
 
+    shared_ptr<Executor> AbstractEventLoop::RandomExecutor() const {
+        shared_lock lock(exec_mtx_);
+        const auto it = exec_map_.begin();
+        if (it == exec_map_.end()) {
+            return nullptr;
+        }
+        return it->second;
+    }
+
     void AbstractEventLoop::DestroyExecutor(const ExecutorID &id) {
         size_t count = 0;
 

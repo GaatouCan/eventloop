@@ -26,19 +26,19 @@ namespace uranus::eventloop {
     class DefaultExecutor : public AbstractExecutor {
 
         template<class Derived>
-        requires std::derived_from<Derived, DefaultExecutor<typename Derived::ElemType>>
+        requires std::derived_from<Derived, DefaultExecutor<typename Derived::type>>
         friend class DefaultEventLoop;
 
     public:
         using super = AbstractExecutor;
-        using ElemType = std::remove_cvref_t<T>;
+        using type = std::remove_cvref_t<T>;
 
         DefaultExecutor() = delete;
 
         DefaultExecutor(EventLoop *loop, const ExecutorID &id);
         ~DefaultExecutor() override;
 
-        void Execute(ElemType &&elem);
+        void Execute(type &&elem);
         void Dispose(MoveOnlyRunnable &&func);
 
         void Shutdown() override;
@@ -46,11 +46,11 @@ namespace uranus::eventloop {
     protected:
         bool Process(int weight) override;
 
-        virtual void HandleElem(ElemType &&elem) = 0;
+        virtual void HandleElem(type &&elem) = 0;
 
     private:
         atomic<detail::DefaultExecutorState> state_;
-        ConcurrentQueue<ElemType> queue_;
+        ConcurrentQueue<type> queue_;
 
         MoveOnlyRunnable close_cb_;
     };
@@ -78,7 +78,7 @@ namespace uranus::eventloop {
         const int length = queue_.size_approx();
         const int count = std::ceil(length / weight);
 
-        std::vector<ElemType> bulk;
+        std::vector<type> bulk;
         bulk.resize(count);
 
         const size_t num = queue_.try_dequeue_bulk(bulk.begin(), count);
@@ -92,10 +92,4 @@ namespace uranus::eventloop {
         const size_t rest = queue_.size_approx();
         return rest == 0;
     }
-
-    template<class T>
-    concept DefaultExecutorType = requires
-    {
-        typename T::ElemType;
-    } && std::derived_from<T, DefaultExecutor<typename T::ElemType>>;
 }
