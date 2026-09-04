@@ -3,6 +3,8 @@
 #include "eventloop.export.h"
 #include "ExecutorID.h"
 
+#include <common/noncopy.h>
+
 
 namespace uranus::eventloop {
 
@@ -14,11 +16,7 @@ namespace uranus::eventloop {
         Executor();
         virtual ~Executor();
 
-        Executor(const Executor &) = delete;
-        Executor &operator=(const Executor &) = delete;
-
-        Executor(Executor &&) noexcept = delete;
-        Executor &operator=(Executor &&) noexcept = delete;
+        DISABLE_COPY_MOVE(Executor)
 
         [[nodiscard]] virtual ExecutorID GetExecutorID() const = 0;
         [[nodiscard]] virtual EventLoop *GetEventLoop() const = 0;

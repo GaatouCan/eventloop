@@ -1,3 +1,6 @@
-//
-// Created by admin on 2026/9/4.
-//
+#include "network/Channel.h"
+
+namespace uranus::network {
+    Channel::Channel() = default;
+    Channel::~Channel() = default;
+}

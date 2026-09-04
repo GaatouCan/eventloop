@@ -3,6 +3,8 @@
 #include "eventloop.export.h"
 #include "ExecutorID.h"
 
+#include <common/noncopy.h>
+
 #include <memory>
 #include <vector>
 #include <functional>
@@ -23,11 +25,7 @@ namespace uranus::eventloop {
         EventLoop();
         virtual ~EventLoop();
 
-        EventLoop(const EventLoop&) = delete;
-        EventLoop &operator=(const EventLoop&) = delete;
-
-        EventLoop(EventLoop &&) noexcept = delete;
-        EventLoop &operator=(EventLoop &&) noexcept = delete;
+        DISABLE_COPY_MOVE(EventLoop)
 
         virtual void Run(int num) = 0;
         virtual void Shutdown() = 0;
