@@ -1,4 +1,4 @@
-#include "network/ChannelOUtboundInvoker.h"
+#include "network/ChannelOutboundInvoker.h"
 
 namespace uranus::network {
     ChannelOutboundInvoker::ChannelOutboundInvoker() = default;
