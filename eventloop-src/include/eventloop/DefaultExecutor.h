@@ -23,22 +23,22 @@ namespace uranus::eventloop {
 
 
     template<class T>
-    class DefaultExecutor : public AbstractExecutor<T> {
+    class DefaultExecutor : public AbstractExecutor {
 
-        template<ExecutorType U>
-        requires std::derived_from<U, DefaultExecutor<typename U::ElemType>>
+        template<class Derived>
+        requires std::derived_from<Derived, DefaultExecutor<typename Derived::ElemType>>
         friend class DefaultEventLoop;
 
     public:
-        using super = AbstractExecutor<T>;
-        using ElemType = super::ElemType;
+        using super = AbstractExecutor;
+        using ElemType = std::remove_cvref_t<T>;
 
         DefaultExecutor() = delete;
 
         DefaultExecutor(EventLoop *loop, const ExecutorID &id);
         ~DefaultExecutor() override;
 
-        void Execute(ElemType &&elem) override;
+        void Execute(ElemType &&elem);
         void Dispose(MoveOnlyRunnable &&func);
 
         void Shutdown() override;
@@ -92,4 +92,10 @@ namespace uranus::eventloop {
         const size_t rest = queue_.size_approx();
         return rest == 0;
     }
+
+    template<class T>
+    concept DefaultExecutorType = requires
+    {
+        typename T::ElemType;
+    } && std::derived_from<T, DefaultExecutor<typename T::ElemType>>;
 }

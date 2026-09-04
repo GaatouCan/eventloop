@@ -15,12 +15,10 @@ namespace uranus::eventloop {
 
     class EventLoop;
 
-    template<class T>
-    class AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor<T>> {
+
+    class AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor> {
 
     public:
-        using ElemType = std::remove_cvref_t<T>;
-
         AbstractExecutor() = delete;
 
         AbstractExecutor(EventLoop *loop, const ExecutorID &id);
@@ -29,24 +27,8 @@ namespace uranus::eventloop {
         [[nodiscard]] EventLoop *GetEventLoop() const override { return loop_; }
         [[nodiscard]] ExecutorID GetExecutorID() const override { return id_; }
 
-        virtual void Execute(T &&elem) = 0;
-
     private:
         EventLoop *const loop_;
         const ExecutorID id_;
     };
-
-    template<class T>
-    AbstractExecutor<T>::AbstractExecutor(EventLoop *loop, const ExecutorID &id)
-        : loop_(loop),
-          id_(id) {
-    }
-
-    template<class T>
-    AbstractExecutor<T>::~AbstractExecutor() = default;
-
-    template<class Ex>
-    concept ExecutorType = requires {
-        typename Ex::ElemType;
-    } && std::derived_from<Ex, AbstractExecutor<typename Ex::ElemType>>;
 }
