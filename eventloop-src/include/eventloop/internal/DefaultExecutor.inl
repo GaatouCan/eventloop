@@ -15,7 +15,7 @@ namespace uranus::eventloop {
             return;
 
         queue_.enqueue(std::move(elem));
-        dynamic_cast<DefaultEventLoop<DefaultExecutor> *>(this->GetEventLoop())->PushExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+        dynamic_cast<DefaultEventLoop<DefaultExecutor> *>(this->GetEventLoop())->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
     }
 
     template<class T>
@@ -33,7 +33,7 @@ namespace uranus::eventloop {
                 // Only when the Executor is in the kIdle state does it need to be enqueued here.
                 if (expect == DefaultExecutorState::kIdle) {
                     auto *loop = dynamic_cast<DefaultEventLoop<DefaultExecutor> *>(this->GetEventLoop());
-                    loop->PushExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+                    loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
                 }
                 return;
             }

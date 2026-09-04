@@ -84,7 +84,7 @@ namespace uranus::eventloop {
         void CleanUp() override;
 
     private:
-        bool PushExecutor(const weak_ptr<Ex> &exec);
+        bool EnqueueExecutor(const weak_ptr<Ex> &exec);
 
         void WorkerLoop(int weight);
 
@@ -211,7 +211,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     requires std::derived_from<Ex, DefaultExecutor<typename Ex::type>>
-    bool DefaultEventLoop<Ex>::PushExecutor(const weak_ptr<Ex> &exec) {
+    bool DefaultEventLoop<Ex>::EnqueueExecutor(const weak_ptr<Ex> &exec) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorState;
 
@@ -299,13 +299,13 @@ namespace uranus::eventloop {
             if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kRunning)) {
                 const auto ret = exec->Process(weight);
                 if (!ret) {
-                    this->PushExecutor(exec);
+                    this->EnqueueExecutor(exec);
                     continue;
                 }
 
                 expected = DefaultExecutorState::kRunning;
                 if (!exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kIdle)) {
-                    this->PushExecutor(exec);
+                    this->EnqueueExecutor(exec);
                 }
             } else {
                 this->DestroyExecutor(id);
