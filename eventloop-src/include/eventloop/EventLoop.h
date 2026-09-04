@@ -33,6 +33,7 @@ namespace uranus::eventloop {
         virtual shared_ptr<Executor> BuildExecutor() = 0;
         [[nodiscard]] virtual shared_ptr<Executor> FindExecutor(const ExecutorID &id) const = 0;
         [[nodiscard]] virtual vector<shared_ptr<Executor>> GetAllExecutors() const = 0;
+        virtual void ForEachExecutor(const function<bool(const shared_ptr<Executor> &)> &func) const = 0;
 
     protected:
         virtual void CleanUp() = 0;

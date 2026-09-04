@@ -80,7 +80,8 @@ namespace uranus::eventloop {
     template<class T>
     bool DefaultExecutor<T>::Process(int weight) {
         const int length = queue_.size_approx();
-        const int count = std::ceil(length / weight);
+        int count = std::ceil(length / weight);
+        count = count > 1 ? count : 1;
 
         std::vector<ExecutableType> bulk;
         bulk.resize(count);
