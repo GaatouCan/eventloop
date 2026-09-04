@@ -86,9 +86,9 @@ namespace uranus::eventloop {
         // Termination wins over every schedulable or worker-owned state.
         auto expect = state_.load(std::memory_order_acquire);
         while (expect == DefaultExecutorState::kIdle
-               || expect == DefaultExecutorState::kPending
-               || expect == DefaultExecutorState::kRunning
-               || expect == DefaultExecutorState::kDirty
+            || expect == DefaultExecutorState::kPending
+            || expect == DefaultExecutorState::kRunning
+            || expect == DefaultExecutorState::kDirty
         ) {
             if (state_.compare_exchange_weak(expect,
                 DefaultExecutorState::kTerminated,
