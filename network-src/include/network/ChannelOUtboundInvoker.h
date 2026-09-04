@@ -1,6 +1,6 @@
 #pragma once
 
-#include "network.export.h"
+#include "Packet.h"
 
 
 namespace uranus::network {
@@ -13,5 +13,7 @@ namespace uranus::network {
 
         virtual void Connect() = 0;
         virtual void Close() = 0;
+
+        virtual void SendPacket(Packet *) = 0;
     };
 }
