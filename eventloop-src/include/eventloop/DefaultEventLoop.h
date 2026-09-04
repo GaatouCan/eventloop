@@ -173,9 +173,13 @@ namespace uranus::eventloop {
                 return;
 
             for (const auto &val : snapshot) {
-                if (const auto id = val->GetExecutorID(); queued_.insert(id).second) {
-                    val->state_.store(DefaultExecutorState::kTerminated);
-                    pending_.emplace_back(id, val);
+                auto temp = std::dynamic_pointer_cast<Ex>(val);
+                if (temp == nullptr)
+                    continue;
+
+                if (const auto id = temp->GetExecutorID(); queued_.insert(id).second) {
+                    temp->state_.store(DefaultExecutorState::kTerminated);
+                    pending_.emplace_back(id, temp);
                 }
             }
 
