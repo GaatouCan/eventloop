@@ -166,21 +166,22 @@ namespace uranus::eventloop {
         if (state_.load() != DefaultEventLoopState::kRunning)
            return;
 
+        const auto snapshot = this->GetAllExecutors();
+
         state_.store(DefaultEventLoopState::kShuttingDown);
 
-        unique_lock lock(mtx_);
-        this->ForEachExecutor([&](const shared_ptr<Executor> &val) {
-            auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
-            if (exec == nullptr)
-                return true;
+        {
+            for (const auto &val : snapshot) {
+                auto temp = std::dynamic_pointer_cast<ExecutorType>(val);
+                if (temp == nullptr)
+                    continue;
 
-            exec->state_.store(DefaultExecutorState::kTerminated);
-            if (const auto id = exec->GetExecutorID(); queued_.insert(id).second) {
-                pending_.emplace_back(id, exec);
+                temp->state_.store(DefaultExecutorState::kTerminated);
+                if (const auto id = temp->GetExecutorID(); queued_.insert(id).second) {
+                    pending_.emplace_back(id, temp);
+                }
             }
-
-            return true;
-        });
+        }
 
         cv_.notify_all();
     }
