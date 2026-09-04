@@ -23,24 +23,25 @@ namespace uranus::eventloop {
     using MoveOnlyRunnable = move_only_function<void()>;
     using Runnable = function<void()>;
 
+    template<class T>
+    class DefaultEventLoop;
 
     template<class T>
     class DefaultExecutor : public AbstractExecutor {
 
-        template<class Derived>
-        requires std::derived_from<Derived, DefaultExecutor<typename Derived::type>>
+        template<class U>
         friend class DefaultEventLoop;
 
     public:
-        using super = AbstractExecutor;
-        using type = std::remove_cvref_t<T>;
+        using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
+        using EventLoopType = DefaultEventLoop<ExecutableType>;
 
         DefaultExecutor() = delete;
 
-        DefaultExecutor(EventLoop *loop, const ExecutorID &id);
+        DefaultExecutor(EventLoopType *loop, const ExecutorID &id);
         ~DefaultExecutor() override;
 
-        void Execute(type &&elem);
+        void Execute(ExecutableType &&elem);
         void Dispose(const Runnable &func);
 
         void Shutdown() override;
@@ -48,18 +49,18 @@ namespace uranus::eventloop {
     protected:
         bool Process(int weight) override;
 
-        virtual void OnExecute(type &&elem) = 0;
+        virtual void OnExecute(ExecutableType &&elem) = 0;
 
     private:
         atomic<detail::DefaultExecutorState> state_;
-        ConcurrentQueue<type> queue_;
+        ConcurrentQueue<ExecutableType> queue_;
 
         Runnable close_cb_;
     };
 
     template<class T>
-    DefaultExecutor<T>::DefaultExecutor(EventLoop *loop, const ExecutorID &id)
-        : super(loop, id) {
+    DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
+        : AbstractExecutor(loop, id) {
 
     }
 
@@ -80,7 +81,7 @@ namespace uranus::eventloop {
         const int length = queue_.size_approx();
         const int count = std::ceil(length / weight);
 
-        std::vector<type> bulk;
+        std::vector<ExecutableType> bulk;
         bulk.resize(count);
 
         const size_t num = queue_.try_dequeue_bulk(bulk.begin(), count);

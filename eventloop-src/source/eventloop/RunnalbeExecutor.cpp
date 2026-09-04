@@ -1,9 +1,9 @@
 #include "eventloop/RunnableExecutor.h"
-#include "eventloop/DefaultEventLoop.h"
+#include "eventloop/RunnableEventLoop.h"
 
 
 namespace uranus::eventloop {
-    RunnableExecutor::RunnableExecutor(EventLoop *loop, const ExecutorID &id)
+    RunnableExecutor::RunnableExecutor(RunnableEventLoop *loop, const ExecutorID &id)
         : DefaultExecutor(loop, id) {
     }
 

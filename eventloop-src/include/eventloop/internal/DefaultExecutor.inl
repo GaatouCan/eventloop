@@ -4,7 +4,7 @@
 
 namespace uranus::eventloop {
     template<class T>
-    void DefaultExecutor<T>::Execute(type &&elem) {
+    void DefaultExecutor<T>::Execute(ExecutableType &&elem) {
         using detail::DefaultExecutorState;
 
         const auto state = state_.load();
@@ -15,7 +15,10 @@ namespace uranus::eventloop {
             return;
 
         queue_.enqueue(std::move(elem));
-        dynamic_cast<DefaultEventLoop<DefaultExecutor> *>(this->GetEventLoop())->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+
+        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+        }
     }
 
     template<class T>
@@ -32,7 +35,7 @@ namespace uranus::eventloop {
                 // calling ::Shutdown to change the state will interrupt ::Process and re-enqueue it at the end of the loop.
                 // Only when the Executor is in the kIdle state does it need to be enqueued here.
                 if (expect == DefaultExecutorState::kIdle) {
-                    auto *loop = dynamic_cast<DefaultEventLoop<DefaultExecutor> *>(this->GetEventLoop());
+                    auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop());
                     loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
                 }
                 return;

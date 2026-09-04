@@ -4,10 +4,12 @@
 
 namespace uranus::eventloop {
 
+    class RunnableEventLoop;
+
     class EVENTLOOP_API RunnableExecutor final : public DefaultExecutor<Runnable> {
 
     public:
-        RunnableExecutor(EventLoop *loop, const ExecutorID &id);
+        RunnableExecutor(RunnableEventLoop *loop, const ExecutorID &id);
         ~RunnableExecutor() override;
 
     protected:

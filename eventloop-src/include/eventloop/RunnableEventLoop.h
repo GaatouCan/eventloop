@@ -5,7 +5,7 @@
 
 namespace uranus::eventloop {
 
-    class EVENTLOOP_API RunnableEventLoop final : public DefaultEventLoop<RunnableExecutor> {
+    class EVENTLOOP_API RunnableEventLoop final : public DefaultEventLoop<Runnable> {
     protected:
         shared_ptr<AbstractExecutor> CreateExecutor(const ExecutorID &id) override;
     };
