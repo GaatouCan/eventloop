@@ -10,6 +10,7 @@
 #include <vector>
 #include <memory>
 #include <atomic>
+#include <cassert>
 
 #include <absl/container/flat_hash_set.h>
 
@@ -79,6 +80,8 @@ namespace uranus::eventloop {
 
         void Run(int num) override;
         void Shutdown() override;
+
+        shared_ptr<Executor> BuildExecutor() override;
 
         void Execute(ExecutableType &&elem);
 
@@ -158,12 +161,14 @@ namespace uranus::eventloop {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorState;
 
-        auto expected = DefaultEventLoopState::kInitial;
-        if (state_.compare_exchange_strong(expected, DefaultEventLoopState::kTerminated)) {
-            workers_.clear();
-            this->CleanUp();
-            return;
-        }
+        // auto expected = DefaultEventLoopState::kInitial;
+        // if (state_.compare_exchange_strong(expected, DefaultEventLoopState::kTerminated)) {
+        //     workers_.clear();
+        //     this->CleanUp();
+        //     return;
+        // }
+
+        assert(state_.load() != DefaultEventLoopState::kInitial);
 
         const auto snapshot = this->GetAllExecutors();
 
@@ -187,6 +192,12 @@ namespace uranus::eventloop {
         }
 
         cv_.notify_all();
+    }
+
+    template<class T>
+    shared_ptr<Executor> DefaultEventLoop<T>::BuildExecutor() {
+        assert(state_.load() == detail::DefaultEventLoopState::kRunning);
+        return AbstractEventLoop::BuildExecutor();
     }
 
     template<class T>
