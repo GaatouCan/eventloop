@@ -166,6 +166,8 @@ namespace uranus::eventloop {
         if (state_.load() != DefaultEventLoopState::kRunning)
            return;
 
+        state_.store(DefaultEventLoopState::kShuttingDown);
+
         unique_lock lock(mtx_);
         this->ForEachExecutor([&](const shared_ptr<Executor> &val) {
             auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
