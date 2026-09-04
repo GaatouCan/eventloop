@@ -1,8 +1,8 @@
 #pragma once
 
 #include "AbstractExecutor.h"
-#include "internal/ConcurrentQueue.h"
 
+#include <common/internal/ConcurrentQueue.h>
 #include <functional>
 
 
