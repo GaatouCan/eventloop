@@ -163,24 +163,31 @@ namespace uranus::eventloop {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorState;
 
-        assert(state_.load() != DefaultEventLoopState::kInitial);
-
-        if (state_.load() != DefaultEventLoopState::kRunning)
-           return;
-
-        const auto snapshot = this->GetAllExecutors();
-
-        state_.store(DefaultEventLoopState::kShuttingDown);
-
         {
-            for (const auto &val : snapshot) {
-                auto temp = std::dynamic_pointer_cast<ExecutorType>(val);
-                if (temp == nullptr)
-                    continue;
+            unique_lock lifecycle_lock(mtx_);
 
-                temp->state_.store(DefaultExecutorState::kTerminated);
-                if (const auto id = temp->GetExecutorID(); queued_.insert(id).second) {
-                    pending_.emplace_back(id, temp);
+            auto expected = DefaultEventLoopState::kRunning;
+            if (!state_.compare_exchange_strong(
+                expected,
+                DefaultEventLoopState::kShuttingDown,
+                std::memory_order_acq_rel,
+                std::memory_order_acquire)) {
+                assert(expected != DefaultEventLoopState::kInitial);
+                return;
+                }
+
+            {
+                unique_lock executor_lock(exec_mtx_);
+                for (const auto &[id, value] : exec_map_) {
+                    auto exec = std::dynamic_pointer_cast<ExecutorType>(value);
+                    if (exec == nullptr) {
+                        continue;
+                    }
+
+                    exec->state_.store(DefaultExecutorState::kTerminated, std::memory_order_release);
+                    if (queued_.insert(id).second) {
+                        pending_.emplace_back(id, exec);
+                    }
                 }
             }
         }
@@ -195,7 +202,14 @@ namespace uranus::eventloop {
 
     template<class T>
     shared_ptr<Executor> DefaultEventLoop<T>::BuildExecutor() {
-        assert(state_.load() == detail::DefaultEventLoopState::kRunning);
+        unique_lock lifecycleLock(mtx_);
+
+        const bool running = IsRunning();
+        assert(running);
+        if (!running) {
+            return nullptr;
+        }
+
         return AbstractEventLoop::BuildExecutor();
     }
 

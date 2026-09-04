@@ -7,22 +7,44 @@ namespace uranus::eventloop {
     void DefaultExecutor<T>::Execute(ExecutableType &&elem) {
         using detail::DefaultExecutorState;
 
-        if (state_.load() == DefaultExecutorState::kTerminated) {
+        if (!IsRunning()) {
             return;
         }
 
         queue_.enqueue(std::move(elem));
 
-        if (const auto state = state_.load(std::memory_order_acquire); state == DefaultExecutorState::kPending || state == DefaultExecutorState::kDirty) {
-            return;
-        }
+        auto expected = state_.load(std::memory_order_acquire);
+        while (true) {
+            switch (expected) {
+                case DefaultExecutorState::kIdle:
+                    if (!state_.compare_exchange_weak(
+                        expected,
+                        DefaultExecutorState::kPending,
+                        std::memory_order_acq_rel,
+                        std::memory_order_acquire)) {
+                        continue;
+                    }
 
-        if (auto expected = DefaultExecutorState::kRunning; state_.compare_exchange_weak(expected, DefaultExecutorState::kDirty)) {
-            return;
-        }
+                    if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+                        loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+                    }
+                    return;
 
-        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
-            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+                case DefaultExecutorState::kRunning:
+                    if (!state_.compare_exchange_weak(
+                        expected,
+                        DefaultExecutorState::kDirty,
+                        std::memory_order_acq_rel,
+                        std::memory_order_acquire)) {
+                        continue;
+                    }
+                    return;
+
+                case DefaultExecutorState::kPending:
+                case DefaultExecutorState::kDirty:
+                case DefaultExecutorState::kTerminated:
+                    return;
+            }
         }
     }
 
@@ -58,9 +80,10 @@ namespace uranus::eventloop {
         while (expect == DefaultExecutorState::kIdle
             || expect == DefaultExecutorState::kPending
             || expect == DefaultExecutorState::kRunning
+            || expect == DefaultExecutorState::kDirty
         ) {
             if (state_.compare_exchange_weak(expect, DefaultExecutorState::kTerminated, std::memory_order_acq_rel, std::memory_order_acquire)) {
-                // When the Executor is in the kRunning state,
+                // When the Executor is in the kRunning or kDirty state,
                 // calling ::Shutdown to change the state will interrupt ::Process and re-enqueue it at the end of the loop.
                 // Only when the Executor is in the kIdle state does it need to be enqueued here.
                 if (expect == DefaultExecutorState::kIdle) {
