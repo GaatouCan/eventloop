@@ -61,7 +61,7 @@ namespace uranus::eventloop {
     class DefaultEventLoop : public AbstractEventLoop {
 
     public:
-        using type = typename Ex::type;
+        using type = Ex::type;
 
     private:
         friend class DefaultExecutor<typename Ex::type>;
