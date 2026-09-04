@@ -1,7 +1,7 @@
 #pragma once
 
-#include "common/common.export.h"
-#include "common/AttributeKey.h"
+#include "common.export.h"
+#include "AttributeKey.h"
 
 #include <any>
 #include <optional>

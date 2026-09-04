@@ -1,7 +1,7 @@
 #pragma once
 
-#include "eventloop/DefaultEventLoop.h"
-#include "eventloop/RunnableExecutor.h"
+#include "DefaultEventLoop.h"
+#include "RunnableExecutor.h"
 
 namespace uranus::eventloop {
 

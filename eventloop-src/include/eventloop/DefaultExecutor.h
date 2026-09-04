@@ -1,7 +1,7 @@
 #pragma once
 
-#include "eventloop/AbstractExecutor.h"
-#include "eventloop/internal/ConcurrentQueue.h"
+#include "AbstractExecutor.h"
+#include "internal/ConcurrentQueue.h"
 
 #include <functional>
 
