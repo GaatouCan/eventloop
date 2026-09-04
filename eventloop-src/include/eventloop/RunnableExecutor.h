@@ -6,7 +6,10 @@ namespace uranus::eventloop {
 
     class RunnableEventLoop;
 
+
     class EVENTLOOP_API RunnableExecutor final : public DefaultExecutor<Runnable> {
+
+        friend class RunnableEventLoop;
 
     public:
         RunnableExecutor(RunnableEventLoop *loop, const ExecutorID &id);
