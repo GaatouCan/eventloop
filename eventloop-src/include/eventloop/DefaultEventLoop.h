@@ -81,6 +81,8 @@ namespace uranus::eventloop {
         void Run(int num) override;
         void Shutdown() override;
 
+        [[nodiscard]] bool IsRunning() const override;
+
         shared_ptr<Executor> BuildExecutor() override;
 
         void Execute(ExecutableType &&elem);
@@ -184,6 +186,11 @@ namespace uranus::eventloop {
         }
 
         cv_.notify_all();
+    }
+
+    template<class T>
+    bool DefaultEventLoop<T>::IsRunning() const {
+        return state_.load() == detail::DefaultEventLoopState::kRunning;
     }
 
     template<class T>

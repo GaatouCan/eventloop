@@ -47,6 +47,8 @@ namespace uranus::eventloop {
 
         void Shutdown() override;
 
+        [[nodiscard]] bool IsRunning() const override;
+
     protected:
         bool Process(int weight) override;
 
@@ -75,26 +77,5 @@ namespace uranus::eventloop {
     template<class T>
     void DefaultExecutor<T>::Dispose(const Runnable &func) {
         close_cb_ = func;
-    }
-
-    template<class T>
-    bool DefaultExecutor<T>::Process(int weight) {
-        const int length = queue_.size_approx();
-        int count = std::ceil(length / weight);
-        count = count > 1 ? count : 1;
-
-        std::vector<ExecutableType> bulk;
-        bulk.resize(count);
-
-        const size_t num = queue_.try_dequeue_bulk(bulk.begin(), count);
-        for (size_t idx = 0; idx < num; idx++) {
-            if (state_.load() == detail::DefaultExecutorState::kTerminated)
-                return false;
-
-            this->OnExecute(std::move(bulk[idx]));
-        }
-
-        const size_t rest = queue_.size_approx();
-        return rest == 0;
     }
 }

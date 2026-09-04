@@ -66,14 +66,6 @@ namespace uranus::eventloop {
         return result;
     }
 
-    void AbstractEventLoop::ForEachExecutor(const function<bool(const shared_ptr<Executor> &)> &func) const {
-        shared_lock lock(exec_mtx_);
-        for (const auto &exec : exec_map_ | std::views::values) {
-            if (!func(exec))
-                return;
-        }
-    }
-
     shared_ptr<Executor> AbstractEventLoop::RandomExecutor() const {
         shared_lock lock(exec_mtx_);
         const auto it = exec_map_.begin();

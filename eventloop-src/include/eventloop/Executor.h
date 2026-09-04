@@ -23,6 +23,8 @@ namespace uranus::eventloop {
 
         virtual void Shutdown() = 0;
 
+        [[nodiscard]] virtual bool IsRunning() const = 0;
+
     protected:
         virtual bool Process(int weight) = 0;
     };
