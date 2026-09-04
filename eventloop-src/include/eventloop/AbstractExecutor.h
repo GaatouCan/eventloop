@@ -16,6 +16,13 @@ namespace uranus::eventloop {
     class EventLoop;
 
 
+    /**
+     * Base executor carrying a stable identifier and a non-owning loop pointer.
+     *
+     * The owning EventLoop must outlive active executor operations. Long-lived
+     * application bindings should keep weak_ptr<Executor> and promote it only
+     * for the duration of one checked operation.
+     */
     class AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor> {
 
     public:
@@ -24,7 +31,10 @@ namespace uranus::eventloop {
         AbstractExecutor(EventLoop *loop, const ExecutorID &id);
         ~AbstractExecutor() override;
 
+        /** Returns the non-owning event-loop pointer supplied at construction. */
         [[nodiscard]] EventLoop *GetEventLoop() const override { return loop_; }
+
+        /** Returns the executor's immutable event-loop/index identifier. */
         [[nodiscard]] ExecutorID GetExecutorID() const override { return id_; }
 
     private:

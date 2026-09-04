@@ -32,22 +32,39 @@ namespace uranus::eventloop {
     class AbstractExecutor;
 
 
+    /**
+     * Base implementation that owns the executor registry and its identifiers.
+     *
+     * The registry deliberately keeps strong references while executors are
+     * active. External users should keep weak_ptr<Executor> bindings so loop
+     * shutdown can remove the registry ownership and expire those bindings.
+     */
     class AbstractEventLoop : public EventLoop {
 
     public:
         AbstractEventLoop();
         ~AbstractEventLoop() override;
 
+        /** Returns the identifier shared by every executor owned by this loop. */
         [[nodiscard]] int32_t GetEventLoopID() const noexcept;
 
+        /** Creates an executor and installs the loop's strong registry reference. */
         shared_ptr<Executor> BuildExecutor() override;
+
+        /** Looks up an executor under the registry's shared lock. */
         [[nodiscard]] shared_ptr<Executor> FindExecutor(const ExecutorID &id) const override;
+
+        /** Copies the current registry into a short-lived strong-reference snapshot. */
         [[nodiscard]] vector<shared_ptr<Executor>> GetAllExecutors() const override;
 
     protected:
+        /** Selects an arbitrary registered executor for loop-level submission. */
         [[nodiscard]] shared_ptr<Executor> RandomExecutor() const;
 
+        /** Constructs the concrete executor paired with this event-loop type. */
         virtual shared_ptr<AbstractExecutor> CreateExecutor(const ExecutorID &id) = 0;
+
+        /** Removes registry ownership and recycles the executor identifier. */
         virtual void DestroyExecutor(const ExecutorID &id);
 
     private:

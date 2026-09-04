@@ -18,10 +18,18 @@
 namespace uranus::eventloop {
 
     namespace detail {
+        /** Describes the lifecycle of a DefaultEventLoop. */
         enum class DefaultEventLoopState {
+            /** Run has not claimed the event loop yet. */
             kInitial,
+
+            /** Workers are active and the loop accepts new work. */
             kRunning,
+
+            /** Shutdown has stopped submissions and workers are removing executors. */
             kShuttingDown,
+
+            /** Every worker has stopped and the loop no longer accepts work. */
             kTerminated,
         };
 
@@ -58,6 +66,13 @@ namespace uranus::eventloop {
     using absl::flat_hash_set;
 
 
+    /**
+     * Two-level event-loop scheduler for a concrete executable type.
+     *
+     * The primary queue contains schedulable executors and each executor owns a
+     * concurrent secondary task queue. The event loop owns registered executors;
+     * external components should retain weak_ptr<Executor> bindings.
+     */
     template<class T>
     class DefaultEventLoop : public AbstractEventLoop {
 
@@ -78,21 +93,30 @@ namespace uranus::eventloop {
         DefaultEventLoop();
         ~DefaultEventLoop() override;
 
+        /** Starts the worker pool and runs one worker on the calling thread. */
         void Run(int num) override;
+
+        /** Stops submissions, terminates every executor, and wakes all workers. */
         void Shutdown() override;
 
+        /** Returns whether this event loop currently accepts and processes work. */
         [[nodiscard]] bool IsRunning() const override;
 
+        /** Builds an executor while excluding concurrent loop-wide shutdown. */
         shared_ptr<Executor> BuildExecutor() override;
 
+        /** Submits work through an arbitrary registered executor. */
         void Execute(ExecutableType &&elem);
 
     protected:
+        /** Publishes the final terminated state after all workers have stopped. */
         void CleanUp() override;
 
     private:
+        /** Adds an executor to the primary queue without changing its state. */
         bool EnqueueExecutor(const weak_ptr<ExecutorType> &exec);
 
+        /** Repeatedly claims pending executors and processes weighted task batches. */
         void WorkerLoop(int weight);
 
     private:
@@ -132,7 +156,12 @@ namespace uranus::eventloop {
     void DefaultEventLoop<T>::Run(int num) {
         using detail::DefaultEventLoopState;
 
-        if (auto expected = DefaultEventLoopState::kInitial; !state_.compare_exchange_strong(expected, DefaultEventLoopState::kRunning))
+        // Only one caller may claim an event loop that has not been run before.
+        if (auto expected = DefaultEventLoopState::kInitial; !state_.compare_exchange_strong(
+            expected,
+            DefaultEventLoopState::kRunning,
+            std::memory_order_acq_rel,
+            std::memory_order_acquire))
             return;
 
         if (num < 1)
@@ -140,6 +169,7 @@ namespace uranus::eventloop {
 
         const auto weight = detail::CalculateWorkerWeight(num);
 
+        // Additional workers run in owned threads; the caller is also a worker.
         if (num > 1) {
             workers_.reserve(num - 1);
             for (int idx = 0; idx < num - 1; idx++) {
@@ -164,19 +194,21 @@ namespace uranus::eventloop {
         using detail::DefaultExecutorState;
 
         {
+            // Serialize shutdown with executor creation and primary-queue updates.
             unique_lock lifecycle_lock(mtx_);
 
-            auto expected = DefaultEventLoopState::kRunning;
-            if (!state_.compare_exchange_strong(
-                expected,
+            // This transition is the shutdown linearization point for submissions.
+            if (auto expected = DefaultEventLoopState::kRunning; !state_.compare_exchange_strong(expected,
                 DefaultEventLoopState::kShuttingDown,
                 std::memory_order_acq_rel,
-                std::memory_order_acquire)) {
+                std::memory_order_acquire)
+            ) {
                 assert(expected != DefaultEventLoopState::kInitial);
                 return;
-                }
+            }
 
             {
+                // Freeze the registry so every successfully built executor is covered.
                 unique_lock executor_lock(exec_mtx_);
                 for (const auto &[id, value] : exec_map_) {
                     auto exec = std::dynamic_pointer_cast<ExecutorType>(value);
@@ -184,7 +216,9 @@ namespace uranus::eventloop {
                         continue;
                     }
 
+                    // Running callbacks may finish, but no remaining task may start.
                     exec->state_.store(DefaultExecutorState::kTerminated, std::memory_order_release);
+                    // Existing primary nodes already provide a cleanup opportunity.
                     if (queued_.insert(id).second) {
                         pending_.emplace_back(id, exec);
                     }
@@ -192,16 +226,18 @@ namespace uranus::eventloop {
             }
         }
 
+        // Wake both workers waiting for cleanup nodes and workers waiting to exit.
         cv_.notify_all();
     }
 
     template<class T>
     bool DefaultEventLoop<T>::IsRunning() const {
-        return state_.load() == detail::DefaultEventLoopState::kRunning;
+        return state_.load(std::memory_order_acquire) == detail::DefaultEventLoopState::kRunning;
     }
 
     template<class T>
     shared_ptr<Executor> DefaultEventLoop<T>::BuildExecutor() {
+        // Keep the running check and registry insertion atomic with respect to shutdown.
         unique_lock lifecycleLock(mtx_);
 
         const bool running = IsRunning();
@@ -215,6 +251,7 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultEventLoop<T>::Execute(ExecutableType &&elem) {
+        // The registry returns a short-lived strong reference for this submission only.
         auto exec = this->RandomExecutor();
         if (exec != nullptr) {
             auto temp = std::dynamic_pointer_cast<ExecutorType>(exec);
@@ -226,13 +263,15 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultEventLoop<T>::CleanUp() {
-        state_.store(detail::DefaultEventLoopState::kTerminated);
+        // All worker-owned references have been released before this final publication.
+        state_.store(detail::DefaultEventLoopState::kTerminated, std::memory_order_release);
     }
 
     template<class T>
     bool DefaultEventLoop<T>::EnqueueExecutor(const weak_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
 
+        // Reject common shutdown races before promoting the weak reference.
         const auto state = state_.load(std::memory_order_acquire);
         if (state == DefaultEventLoopState::kShuttingDown || state == DefaultEventLoopState::kTerminated)
             return false;
@@ -246,12 +285,14 @@ namespace uranus::eventloop {
             return false;
 
         {
+            // Protect the primary queue and close the gap after the initial state check.
             unique_lock lock(mtx_);
             const auto current = state_.load(std::memory_order_acquire);
             if (current == DefaultEventLoopState::kShuttingDown || current == DefaultEventLoopState::kTerminated) {
                 return false;
             }
 
+            // At most one primary node may represent an executor at any time.
             if (queued_.insert(id).second) {
                 pending_.emplace_back(id, exec);
                 cv_.notify_one();
@@ -271,13 +312,15 @@ namespace uranus::eventloop {
 
             {
                 unique_lock lock(mtx_);
+                // Shutdown makes the predicate true even when no cleanup node remains.
                 cv_.wait(lock, [this] {
-                    return !(state_.load() == DefaultEventLoopState::kRunning && pending_.empty());
+                    return !(state_.load(std::memory_order_acquire) == DefaultEventLoopState::kRunning && pending_.empty());
                 });
 
                 if (pending_.empty())
                     break;
 
+                // Removing the ID transfers scheduling ownership to this worker.
                 node = std::move(pending_.front());
                 pending_.pop_front();
                 queued_.erase(node.id);
@@ -286,7 +329,8 @@ namespace uranus::eventloop {
             auto exec = node.exec.lock();
             const auto id = node.id;
 
-            if (state_.load() == DefaultEventLoopState::kShuttingDown) {
+            // During loop-wide shutdown, primary nodes are cleanup tokens only.
+            if (state_.load(std::memory_order_acquire) == DefaultEventLoopState::kShuttingDown) {
                 this->DestroyExecutor(id);
                 continue;
             }
@@ -296,36 +340,50 @@ namespace uranus::eventloop {
                 continue;
             }
 
-            if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kRunning)) {
+            // Pending-to-running is the exclusive worker-ownership transition.
+            if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong( expected,
+                DefaultExecutorState::kRunning,
+                std::memory_order_acq_rel,
+                std::memory_order_acquire)
+            ) {
                 const auto requeue = [this, &exec] {
+                    // Only the owning worker may move Running or Dirty back to Pending.
                     auto current = exec->state_.load(std::memory_order_acquire);
                     while (current == DefaultExecutorState::kRunning || current == DefaultExecutorState::kDirty) {
-                        if (exec->state_.compare_exchange_weak(
-                            current,
+                        if (exec->state_.compare_exchange_weak(current,
                             DefaultExecutorState::kPending,
                             std::memory_order_acq_rel,
-                            std::memory_order_acquire)) {
+                            std::memory_order_acquire)
+                        ) {
                             this->EnqueueExecutor(exec);
                             return;
                         }
                     }
 
+                    // A terminated executor is queued only to release registry ownership.
                     if (current == DefaultExecutorState::kTerminated) {
                         this->EnqueueExecutor(exec);
                     }
                 };
 
+                // Process one weighted batch from the executor's secondary queue.
                 const auto ret = exec->Process(weight);
                 if (!ret) {
                     requeue();
                     continue;
                 }
 
+                // A concurrent submission changes Running to Dirty and forces requeueing.
                 expected = DefaultExecutorState::kRunning;
-                if (!exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kIdle)) {
+                if (!exec->state_.compare_exchange_strong(expected,
+                    DefaultExecutorState::kIdle,
+                    std::memory_order_acq_rel,
+                    std::memory_order_acquire)
+                ) {
                     requeue();
                 }
             } else {
+                // A non-pending node represents a terminated or stale executor.
                 this->DestroyExecutor(id);
             }
         }

@@ -7,11 +7,11 @@ namespace uranus::eventloop {
         EventLoopIdentFactory::~EventLoopIdentFactory() = default;
 
         bool EventLoopIdentFactory::IsInitial() const noexcept {
-            return next_id_.load() != 0;
+            return next_id_.load(std::memory_order_relaxed) != 0;
         }
 
         void EventLoopIdentFactory::Initial() {
-            next_id_.store(1);
+            next_id_.store(1, std::memory_order_relaxed);
         }
     }
 
@@ -29,6 +29,7 @@ namespace uranus::eventloop {
     }
 
     shared_ptr<Executor> AbstractEventLoop::BuildExecutor() {
+        // Reserve the ID before construction, then publish one registry-owned reference.
         const int32_t idx = id_alloc_.AcquireID();
         const ExecutorID id(loop_id_, idx);
 
@@ -47,12 +48,14 @@ namespace uranus::eventloop {
     }
 
     shared_ptr<Executor> AbstractEventLoop::FindExecutor(const ExecutorID &id) const {
+        // The returned strong reference is intended for immediate, bounded use.
         std::shared_lock lock(exec_mtx_);
         const auto it = exec_map_.find(id);
         return it == exec_map_.end() ? nullptr : it->second;
     }
 
     vector<shared_ptr<Executor> > AbstractEventLoop::GetAllExecutors() const {
+        // Hold the registry lock only while copying a consistent snapshot.
         vector<shared_ptr<Executor>> result;
 
         {
@@ -67,6 +70,7 @@ namespace uranus::eventloop {
     }
 
     shared_ptr<Executor> AbstractEventLoop::RandomExecutor() const {
+        // Copy one temporary strong reference while the registry is stable.
         shared_lock lock(exec_mtx_);
         const auto it = exec_map_.begin();
         if (it == exec_map_.end()) {
@@ -76,6 +80,7 @@ namespace uranus::eventloop {
     }
 
     void AbstractEventLoop::DestroyExecutor(const ExecutorID &id) {
+        // Removing the registry entry allows weak application bindings to expire.
         size_t count = 0;
 
         {
