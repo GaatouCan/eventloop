@@ -13,6 +13,7 @@ namespace uranus::eventloop {
             kIdle,
             kPending,
             kRunning,
+            kDirty,
             kTerminated,
         };
     }

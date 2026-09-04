@@ -208,9 +208,8 @@ namespace uranus::eventloop {
     template<class T>
     bool DefaultEventLoop<T>::EnqueueExecutor(const weak_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
-        using detail::DefaultExecutorState;
 
-        const auto state = state_.load();
+        const auto state = state_.load(std::memory_order_acquire);
         if (state == DefaultEventLoopState::kShuttingDown || state == DefaultEventLoopState::kTerminated)
             return false;
 
@@ -222,37 +221,20 @@ namespace uranus::eventloop {
         if (id.loop != this->GetEventLoopID())
             return false;
 
-        auto expected = temp->state_.load();
-
-        // Already queued
-        if (expected == DefaultExecutorState::kPending) {
-            return true;
-        }
-
-        // Enqueue by terminated
-        if (expected == DefaultExecutorState::kTerminated) {
+        {
             unique_lock lock(mtx_);
+            const auto current = state_.load(std::memory_order_acquire);
+            if (current == DefaultEventLoopState::kShuttingDown || current == DefaultEventLoopState::kTerminated) {
+                return false;
+            }
+
             if (queued_.insert(id).second) {
                 pending_.emplace_back(id, exec);
                 cv_.notify_one();
             }
-            return true;
         }
 
-        while (expected == DefaultExecutorState::kIdle || expected == DefaultExecutorState::kRunning) {
-            if (temp->state_.compare_exchange_weak(expected, DefaultExecutorState::kPending, std::memory_order_acq_rel, std::memory_order_acquire)) {
-                {
-                    unique_lock lock(mtx_);
-                    if (queued_.insert(id).second) {
-                        pending_.emplace_back(id, exec);
-                        cv_.notify_one();
-                    }
-                }
-                return true;
-            }
-        }
-
-        return false;
+        return true;
     }
 
     template<class T>
@@ -291,15 +273,33 @@ namespace uranus::eventloop {
             }
 
             if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kRunning)) {
+                const auto requeue = [this, &exec] {
+                    auto current = exec->state_.load(std::memory_order_acquire);
+                    while (current == DefaultExecutorState::kRunning || current == DefaultExecutorState::kDirty) {
+                        if (exec->state_.compare_exchange_weak(
+                            current,
+                            DefaultExecutorState::kPending,
+                            std::memory_order_acq_rel,
+                            std::memory_order_acquire)) {
+                            this->EnqueueExecutor(exec);
+                            return;
+                        }
+                    }
+
+                    if (current == DefaultExecutorState::kTerminated) {
+                        this->EnqueueExecutor(exec);
+                    }
+                };
+
                 const auto ret = exec->Process(weight);
                 if (!ret) {
-                    this->EnqueueExecutor(exec);
+                    requeue();
                     continue;
                 }
 
                 expected = DefaultExecutorState::kRunning;
                 if (!exec->state_.compare_exchange_strong(expected, DefaultExecutorState::kIdle)) {
-                    this->EnqueueExecutor(exec);
+                    requeue();
                 }
             } else {
                 this->DestroyExecutor(id);
