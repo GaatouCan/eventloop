@@ -9,7 +9,7 @@ namespace uranus::eventloop {
 
     RunnableExecutor::~RunnableExecutor() = default;
 
-    void RunnableExecutor::HandleElem(MoveOnlyRunnable &&elem) {
+    void RunnableExecutor::OnExecute(Runnable &&elem) {
         try {
             std::invoke(elem);
         } catch (std::exception &e) {

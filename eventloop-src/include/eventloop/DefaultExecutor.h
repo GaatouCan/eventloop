@@ -18,8 +18,10 @@ namespace uranus::eventloop {
     }
 
     using std::move_only_function;
+    using std::function;
     using moodycamel::ConcurrentQueue;
     using MoveOnlyRunnable = move_only_function<void()>;
+    using Runnable = function<void()>;
 
 
     template<class T>
@@ -39,20 +41,20 @@ namespace uranus::eventloop {
         ~DefaultExecutor() override;
 
         void Execute(type &&elem);
-        void Dispose(MoveOnlyRunnable &&func);
+        void Dispose(const Runnable &func);
 
         void Shutdown() override;
 
     protected:
         bool Process(int weight) override;
 
-        virtual void HandleElem(type &&elem) = 0;
+        virtual void OnExecute(type &&elem) = 0;
 
     private:
         atomic<detail::DefaultExecutorState> state_;
         ConcurrentQueue<type> queue_;
 
-        MoveOnlyRunnable close_cb_;
+        Runnable close_cb_;
     };
 
     template<class T>
@@ -69,8 +71,8 @@ namespace uranus::eventloop {
     }
 
     template<class T>
-    void DefaultExecutor<T>::Dispose(MoveOnlyRunnable &&func) {
-        close_cb_ = std::move(func);
+    void DefaultExecutor<T>::Dispose(const Runnable &func) {
+        close_cb_ = func;
     }
 
     template<class T>
@@ -86,7 +88,7 @@ namespace uranus::eventloop {
             if (state_.load() == detail::DefaultExecutorState::kTerminated)
                 return false;
 
-            this->HandleElem(std::move(bulk[idx]));
+            this->OnExecute(std::move(bulk[idx]));
         }
 
         const size_t rest = queue_.size_approx();
