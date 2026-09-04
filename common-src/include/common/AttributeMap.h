@@ -6,6 +6,7 @@
 #include <any>
 #include <optional>
 
+
 namespace uranus {
 
     class COMMON_API AttributeMap {
@@ -15,26 +16,26 @@ namespace uranus {
         virtual ~AttributeMap();
 
         template<class T>
-        std::optional<T> Attribute(const AttributeKey<T>& key);
-
-        template<class T>
-        void SetAttribute(const AttributeKey<T>& key, const T &val);
+        [[nodiscard]] std::optional<T> Attribute(const AttributeKey<T>& key) const;
 
         template<class T>
         [[nodiscard]] bool HasAttribute(const AttributeKey<T>& key) const;
 
         template<class T>
+        void SetAttribute(const AttributeKey<T>& key, const T &val);
+
+        template<class T>
         void RemoveAttribute(const AttributeKey<T> &key);
 
     protected:
-        virtual std::optional<std::any> FindAttribute(int id) = 0;
-        virtual void AssignAttribute(int id, const std::any &val) = 0;
+        [[nodiscard]] virtual std::optional<std::any> FindAttribute(int id) const = 0;
         [[nodiscard]] virtual bool CheckAttribute(int id) const = 0;
+        virtual void AssignAttribute(int id, const std::any &val) = 0;
         virtual bool EraseAttribute(int id) = 0;
     };
 
     template<class T>
-    std::optional<T> AttributeMap::Attribute(const AttributeKey<T> &key) {
+    std::optional<T> AttributeMap::Attribute(const AttributeKey<T> &key) const {
         auto ret = this->FindAttribute(key.id_);
         if (!ret.has_value())
             return std::nullopt;
