@@ -7,7 +7,7 @@ namespace uranus::eventloop {
     DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor(loop, id),
           state_(0),
-          producer_token_(queue_),
+          // producer_token_(queue_),
           consumer_token_(queue_) {
 
     }
@@ -27,7 +27,7 @@ namespace uranus::eventloop {
         }
 
         // Publish the task to the secondary queue before advertising schedulability.
-        if (!queue_.enqueue(producer_token_, std::move(elem))) {
+        if (!queue_.enqueue(std::move(elem))) {
             return;
         }
 

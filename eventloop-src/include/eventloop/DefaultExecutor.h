@@ -76,7 +76,7 @@ namespace uranus::eventloop {
         // Running covers execution and disposal, and stays set once disposal has been claimed.
         atomic<unsigned> state_;
         ConcurrentQueue<ExecutableType> queue_;
-        moodycamel::ProducerToken producer_token_;
+        // moodycamel::ProducerToken producer_token_;
         moodycamel::ConsumerToken consumer_token_;
     };
 }

@@ -305,17 +305,16 @@ namespace uranus::eventloop {
 
             // Preserve Terminated while releasing ownership and capturing Dirty/Terminated together.
             // Earlier submissions/shutdowns are handled here; later callers observe no Running owner.
-            static constexpr auto kCompletedExpected = ~((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kDirty);
+            unique_lock lock(mtx_);
 
-            const auto previous = exec->state_.fetch_and(kCompletedExpected, std::memory_order_acq_rel);
+            const auto previous = exec->state_.fetch_and(~((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kDirty), std::memory_order_acq_rel);
             if (!drained || (previous & ((unsigned)DefaultExecutorFlag::kDirty | (unsigned)DefaultExecutorFlag::kTerminated)) || !IsRunning()) {
                 // Give terminated executors one final queue turn before disposal.
                 // Publish directly under the lock so global shutdown cannot reject this cleanup node.
-                {
-                    unique_lock lock(mtx_);
-                    pending_.push_back(std::move(exec));
-                    pending_.back()->queued_ = true;
-                }
+                pending_.push_back(std::move(exec));
+                pending_.back()->queued_ = true;
+                lock.unlock();
+
                 cv_.notify_one();
             }
         }
