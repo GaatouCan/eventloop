@@ -7,7 +7,8 @@ namespace uranus::eventloop {
     DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor(loop, id),
           state_(0),
-          token_(queue_) {
+          producer_token_(queue_),
+          consumer_token_(queue_) {
 
     }
 
@@ -26,7 +27,7 @@ namespace uranus::eventloop {
         }
 
         // Publish the task to the secondary queue before advertising schedulability.
-        if (!queue_.enqueue(std::move(elem))) {
+        if (!queue_.enqueue(producer_token_, std::move(elem))) {
             return;
         }
 
@@ -56,7 +57,7 @@ namespace uranus::eventloop {
         std::vector<ExecutableType> bulk;
         bulk.resize(count);
 
-        const size_t num = queue_.try_dequeue_bulk(token_, bulk.begin(), count);
+        const size_t num = queue_.try_dequeue_bulk(consumer_token_, bulk.begin(), count);
         for (size_t idx = 0; idx < num; idx++) {
             // Check shutdown at every task boundary; an active callback may finish.
             if (state_.load(std::memory_order_acquire) & (unsigned)DefaultExecutorFlag::kTerminated)
@@ -90,7 +91,7 @@ namespace uranus::eventloop {
         while (ret) {
             // Discard pending work, including the last item, before invoking the close callback.
             ExecutableType item;
-            if (ret = queue_.try_dequeue(token_, item); ret) {
+            if (ret = queue_.try_dequeue(consumer_token_, item); ret) {
                 this->DisposeExecutable(std::move(item));
             }
         }
