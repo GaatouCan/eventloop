@@ -17,7 +17,8 @@ namespace uranus::eventloop {
 
         // Always publish, even when Dirty is already set, so the worker acquires every enqueue.
         const auto previous = actived_.fetch_or(kDirty, std::memory_order_acq_rel);
-        if (previous & kRunning) {
+        if (previous & (kRunning | kTerminated)) {
+            // The worker or the shutdown caller already owns the scheduling responsibility.
             return;
         }
 
@@ -41,7 +42,7 @@ namespace uranus::eventloop {
         const size_t num = queue_.try_dequeue_bulk(bulk.begin(), count);
         for (size_t idx = 0; idx < num; idx++) {
             // Check shutdown at every task boundary; an active callback may finish.
-            if (terminated_.test(std::memory_order_acquire))
+            if (actived_.load(std::memory_order_acquire) & kTerminated)
                 return false;
 
             if (!GetEventLoop()->IsRunning())
@@ -57,11 +58,9 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultExecutor<T>::Dispose() {
-        // Keep retained executor handles closed after registry ownership is removed.
-        terminated_.test_and_set(std::memory_order_acq_rel);
-        // Retain the worker's ownership and acquire submissions published after the batch began.
+        // Keep retained handles closed, retain worker ownership and acquire completed publications.
         // This does not wait for producers that passed IsRunning but have not published yet.
-        actived_.exchange(kRunning, std::memory_order_acq_rel);
+        actived_.fetch_or(kRunning | kTerminated, std::memory_order_acq_rel);
 
         {
             ExecutableType item;
@@ -77,12 +76,14 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultExecutor<T>::Shutdown() {
-        if (terminated_.test_and_set(std::memory_order_acq_rel)) {
+        const auto previous = actived_.fetch_or(kTerminated, std::memory_order_acq_rel);
+        // A running worker captures Terminated when releasing Running and queues cleanup itself.
+        // Repeated shutdown requests already have a worker or caller responsible for cleanup.
+        if (previous & (kTerminated | kRunning)) {
             return;
         }
 
-        // Check membership and worker ownership under the primary lock, even if currently running.
-        // This also synchronizes termination with the worker's final decision to release ownership.
+        // With no worker owner, request a cleanup node; primary-queue membership is checked under its lock.
         if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
             loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
@@ -91,7 +92,7 @@ namespace uranus::eventloop {
     template<class T>
     bool DefaultExecutor<T>::IsRunning() const {
         // Short-circuit on executor termination before touching the non-owning loop pointer.
-        return !terminated_.test(std::memory_order_acquire)
+        return !(actived_.load(std::memory_order_acquire) & kTerminated)
             && GetEventLoop()->IsRunning();
     }
 }

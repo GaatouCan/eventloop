@@ -64,12 +64,12 @@ namespace uranus::eventloop {
     private:
         static constexpr unsigned kRunning = 1u << 0;
         static constexpr unsigned kDirty = 1u << 1;
+        static constexpr unsigned kTerminated = 1u << 2;
 
         // Primary-queue membership; every access is protected by EventLoopType::mtx_.
         bool queued_ = false;
-        std::atomic_flag terminated_;
 
-        // Running and Dirty share one atomic so submission and worker release cannot miss each other.
+        // Running, Dirty and Terminated share one atomic ownership handoff. Terminated is never cleared.
         // Running covers execution and disposal, and stays set once disposal has been claimed.
         atomic<unsigned> actived_;
         ConcurrentQueue<ExecutableType> queue_;

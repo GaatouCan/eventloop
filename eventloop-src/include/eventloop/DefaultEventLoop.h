@@ -207,9 +207,9 @@ namespace uranus::eventloop {
 
                     // Running workers enqueue themselves for cleanup after their batch.
                     // Executors without a worker or primary node need a cleanup node here.
-                    exec->terminated_.test_and_set(std::memory_order_acq_rel);
-                    if (!exec->queued_
-                        && !(exec->actived_.load(std::memory_order_acquire) & ExecutorType::kRunning)) {
+                    const auto previous = exec->actived_.fetch_or(ExecutorType::kTerminated,
+                        std::memory_order_acq_rel);
+                    if (!exec->queued_ && !(previous & ExecutorType::kRunning)) {
                         pending_.push_back(std::move(exec));
                         pending_.back()->queued_ = true;
                     }
@@ -313,13 +313,19 @@ namespace uranus::eventloop {
                 exec = std::move(pending_.front());
                 pending_.pop_front();
                 exec->queued_ = false;
-                // Clear old Dirty notifications and acquire all preceding publications.
-                exec->actived_.exchange(ExecutorType::kRunning, std::memory_order_acq_rel);
+                // Claim Running and clear old Dirty publications without overwriting termination.
+                auto expected = exec->actived_.load(std::memory_order_relaxed);
+                while (!exec->actived_.compare_exchange_weak(expected,
+                    (expected & ~ExecutorType::kDirty) | ExecutorType::kRunning,
+                    std::memory_order_acq_rel,
+                    std::memory_order_acquire)) {
+                    // Retry using the updated flags supplied by the failed CAS.
+                }
             }
 
             // Before Process starts, stopped executors can be disposed immediately.
             // Running stays set throughout disposal to exclude late requeueing.
-            if (exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
+            if ((exec->actived_.load(std::memory_order_acquire) & ExecutorType::kTerminated) || !IsRunning()) {
                 this->DestroyExecutor(exec->GetExecutorID());
                 continue;
             }
@@ -328,11 +334,11 @@ namespace uranus::eventloop {
 
             unique_lock lock(mtx_);
 
-            // A producer before this exchange sets Dirty for us; one after it must enqueue itself.
-            const auto previous = exec->actived_.exchange(0, std::memory_order_acq_rel);
-            // Read shutdown flags only when the batch result and Dirty do not already require requeueing.
-            if (!drained || (previous & ExecutorType::kDirty)
-                || exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
+            // Preserve Terminated while releasing ownership and capturing Dirty/Terminated together.
+            // Earlier submissions/shutdowns are handled here; later callers observe no Running owner.
+            const auto previous = exec->actived_.fetch_and(
+                ~(ExecutorType::kRunning | ExecutorType::kDirty), std::memory_order_acq_rel);
+            if (!drained || (previous & (ExecutorType::kDirty | ExecutorType::kTerminated)) || !IsRunning()) {
                 // Give terminated executors one final queue turn before disposal.
                 // Publish directly under the lock so global shutdown cannot reject this cleanup node.
                 pending_.push_back(std::move(exec));
