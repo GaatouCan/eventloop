@@ -50,9 +50,6 @@ namespace uranus::eventloop {
         /** Submits one task and schedules this executor when necessary. */
         void Execute(ExecutableType &&elem);
 
-        /** Installs a callback invoked after pending tasks are discarded by Dispose. */
-        void OnClosed(const Runnable &func);
-
         /** Terminates this executor without starting its remaining queued tasks. */
         void Shutdown() override;
 
@@ -64,10 +61,11 @@ namespace uranus::eventloop {
         bool Process(int weight) override;
 
         /** Executes one concrete task after all shutdown checks pass. */
-        virtual void HandleExecutable(ExecutableType &&elem) = 0;
+        virtual void ProcessExecutable(ExecutableType &&elem) = 0;
+
+        virtual void DisposeExecutable(ExecutableType &&elem);
 
         void Dispose() override;
-
 
     private:
 
@@ -78,24 +76,5 @@ namespace uranus::eventloop {
         // Running covers execution and disposal, and stays set once disposal has been claimed.
         atomic<unsigned> state_;
         ConcurrentQueue<ExecutableType> queue_;
-
-        Runnable close_cb_;
     };
-
-    template<class T>
-    DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
-        : AbstractExecutor(loop, id),
-          state_(0) {
-
-    }
-
-    template<class T>
-    DefaultExecutor<T>::~DefaultExecutor() {
-
-    }
-
-    template<class T>
-    void DefaultExecutor<T>::OnClosed(const Runnable &func) {
-        close_cb_ = func;
-    }
 }

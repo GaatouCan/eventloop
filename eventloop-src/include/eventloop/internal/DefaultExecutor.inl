@@ -4,6 +4,18 @@
 
 namespace uranus::eventloop {
     template<class T>
+    DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
+        : AbstractExecutor(loop, id),
+          state_(0) {
+
+    }
+
+    template<class T>
+    DefaultExecutor<T>::~DefaultExecutor() {
+
+    }
+
+    template<class T>
     void DefaultExecutor<T>::Execute(ExecutableType &&elem) {
         using detail::DefaultExecutorFlag;
 
@@ -52,12 +64,17 @@ namespace uranus::eventloop {
             if (!GetEventLoop()->IsRunning())
                 return false;
 
-            this->HandleExecutable(std::move(bulk[idx]));
+            this->ProcessExecutable(std::move(bulk[idx]));
         }
 
         // A full batch may leave work behind. Dirty covers submissions during this batch.
         // size_approx() controls the budget only; it never decides whether to leave the primary queue.
         return num < count;
+    }
+
+    template<class T>
+    void DefaultExecutor<T>::DisposeExecutable(ExecutableType &&elem) {
+
     }
 
     template<class T>
@@ -68,14 +85,13 @@ namespace uranus::eventloop {
         // This does not wait for producers that passed IsRunning but have not published yet.
         state_.fetch_or((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
 
-        ExecutableType item;
-        while (queue_.try_dequeue(item)) {
+        bool ret = true;
+        while (ret) {
             // Discard pending work, including the last item, before invoking the close callback.
-        }
-
-        if (close_cb_) {
-            std::invoke(close_cb_);
-            close_cb_ = nullptr;
+            ExecutableType item;
+            if (ret = queue_.try_dequeue(item); ret) {
+                this->DisposeExecutable(std::move(item));
+            }
         }
     }
 
