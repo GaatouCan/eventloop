@@ -58,7 +58,6 @@ namespace uranus::eventloop {
     using std::unique_lock;
     using std::unique_ptr;
     using std::shared_ptr;
-    using std::weak_ptr;
     using std::atomic;
     using std::make_shared;
 
@@ -66,9 +65,9 @@ namespace uranus::eventloop {
     /**
      * Two-level event-loop scheduler for a concrete executable type.
      *
-     * The primary queue contains schedulable executors and each executor owns a
-     * concurrent secondary task queue. The event loop owns registered executors;
-     * external components should retain weak_ptr<Executor> bindings.
+     * The primary queue retains schedulable executors until a worker takes ownership.
+     * Each executor owns a concurrent secondary task queue; the loop owns registered executors.
+     * External components should retain weak_ptr<Executor> bindings.
      */
     template<class T>
     class DefaultEventLoop : public AbstractEventLoop {
@@ -80,11 +79,6 @@ namespace uranus::eventloop {
     private:
         template<class U>
         friend class DefaultExecutor;
-
-        struct QueueNode final {
-            ExecutorID id;
-            weak_ptr<ExecutorType> exec;
-        };
 
     public:
         DefaultEventLoop();
@@ -122,7 +116,7 @@ namespace uranus::eventloop {
         mutex mtx_;
         condition_variable cv_;
 
-        deque<QueueNode> pending_;
+        deque<shared_ptr<ExecutorType>> pending_;
 
         vector<thread> workers_;
     };
@@ -216,8 +210,8 @@ namespace uranus::eventloop {
                     exec->terminated_.test_and_set(std::memory_order_acq_rel);
                     if (!exec->queued_
                         && !(exec->actived_.load(std::memory_order_acquire) & ExecutorType::kRunning)) {
-                        pending_.emplace_back(id, exec);
-                        exec->queued_ = true;
+                        pending_.push_back(std::move(exec));
+                        pending_.back()->queued_ = true;
                     }
                 }
             }
@@ -289,7 +283,7 @@ namespace uranus::eventloop {
                 return false;
             }
 
-            pending_.emplace_back(id, exec);
+            pending_.push_back(exec);
             exec->queued_ = true;
         }
 
@@ -302,7 +296,6 @@ namespace uranus::eventloop {
         using detail::DefaultEventLoopState;
 
         while (true) {
-            QueueNode node;
             shared_ptr<ExecutorType> exec;
 
             {
@@ -317,22 +310,17 @@ namespace uranus::eventloop {
                     break;
 
                 // Transfer primary membership to worker ownership before releasing the lock.
-                node = std::move(pending_.front());
+                exec = std::move(pending_.front());
                 pending_.pop_front();
-                exec = node.exec.lock();
-                if (exec != nullptr) {
-                    exec->queued_ = false;
-                    // Clear old Dirty notifications and acquire all preceding publications.
-                    exec->actived_.exchange(ExecutorType::kRunning, std::memory_order_acq_rel);
-                }
+                exec->queued_ = false;
+                // Clear old Dirty notifications and acquire all preceding publications.
+                exec->actived_.exchange(ExecutorType::kRunning, std::memory_order_acq_rel);
             }
-
-            const auto id = node.id;
 
             // Before Process starts, stopped executors can be disposed immediately.
             // Running stays set throughout disposal to exclude late requeueing.
-            if (exec == nullptr || exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
-                this->DestroyExecutor(id);
+            if (exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
+                this->DestroyExecutor(exec->GetExecutorID());
                 continue;
             }
 
@@ -347,8 +335,8 @@ namespace uranus::eventloop {
                 || exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
                 // Give terminated executors one final queue turn before disposal.
                 // Publish directly under the lock so global shutdown cannot reject this cleanup node.
-                pending_.emplace_back(id, exec);
-                exec->queued_ = true;
+                pending_.push_back(std::move(exec));
+                pending_.back()->queued_ = true;
                 lock.unlock();
                 cv_.notify_one();
             }
