@@ -5,6 +5,8 @@
 namespace uranus::eventloop {
     template<class T>
     void DefaultExecutor<T>::Execute(ExecutableType &&elem) {
+        using detail::DefaultExecutorFlag;
+
         // Avoid extending the lifetime of work after either owner has stopped.
         if (!IsRunning()) {
             return;
@@ -16,8 +18,8 @@ namespace uranus::eventloop {
         }
 
         // Always publish, even when Dirty is already set, so the worker acquires every enqueue.
-        const auto previous = state_.fetch_or(kDirty, std::memory_order_acq_rel);
-        if (previous & (kRunning | kTerminated)) {
+        const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kDirty, std::memory_order_acq_rel);
+        if (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated)) {
             // The worker or the shutdown caller already owns the scheduling responsibility.
             return;
         }
@@ -30,6 +32,8 @@ namespace uranus::eventloop {
 
     template<class T>
     bool DefaultExecutor<T>::Process(int weight) {
+        using detail::DefaultExecutorFlag;
+
         // Capture a bounded batch so one executor cannot monopolize a worker.
         const size_t length = queue_.size_approx();
         const auto divisor = static_cast<size_t>(weight);
@@ -42,7 +46,7 @@ namespace uranus::eventloop {
         const size_t num = queue_.try_dequeue_bulk(bulk.begin(), count);
         for (size_t idx = 0; idx < num; idx++) {
             // Check shutdown at every task boundary; an active callback may finish.
-            if (state_.load(std::memory_order_acquire) & kTerminated)
+            if (state_.load(std::memory_order_acquire) & (unsigned)DefaultExecutorFlag::kTerminated)
                 return false;
 
             if (!GetEventLoop()->IsRunning())
@@ -58,9 +62,11 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultExecutor<T>::Dispose() {
+        using detail::DefaultExecutorFlag;
+
         // Keep retained handles closed, retain worker ownership and acquire completed publications.
         // This does not wait for producers that passed IsRunning but have not published yet.
-        state_.fetch_or(kRunning | kTerminated, std::memory_order_acq_rel);
+        state_.fetch_or((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
 
         ExecutableType item;
         while (queue_.try_dequeue(item)) {
@@ -75,10 +81,12 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultExecutor<T>::Shutdown() {
-        const auto previous = state_.fetch_or(kTerminated, std::memory_order_acq_rel);
+        using detail::DefaultExecutorFlag;
+
+        const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
         // A running worker captures Terminated when releasing Running and queues cleanup itself.
         // Repeated shutdown requests already have a worker or caller responsible for cleanup.
-        if (previous & (kTerminated | kRunning)) {
+        if (previous & ((unsigned)DefaultExecutorFlag::kTerminated | (unsigned)DefaultExecutorFlag::kRunning)) {
             return;
         }
 
@@ -91,6 +99,7 @@ namespace uranus::eventloop {
     template<class T>
     bool DefaultExecutor<T>::IsRunning() const {
         // Short-circuit on executor termination before touching the non-owning loop pointer.
-        return !(state_.load(std::memory_order_acquire) & kTerminated) && GetEventLoop()->IsRunning();
+        return !(state_.load(std::memory_order_acquire) & (unsigned)detail::DefaultExecutorFlag::kTerminated)
+            && GetEventLoop()->IsRunning();
     }
 }

@@ -43,4 +43,7 @@ namespace uranus::eventloop {
 
         virtual void Dispose() = 0;
     };
+
+    template<class T>
+    concept ExecutorType = std::derived_from<T, Executor>;
 }

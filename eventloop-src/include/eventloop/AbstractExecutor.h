@@ -13,7 +13,7 @@ namespace uranus::eventloop {
     using std::make_shared;
     using std::enable_shared_from_this;
 
-    class EventLoop;
+    template<ExecutorType T>
     class AbstractEventLoop;
 
     /**
@@ -25,6 +25,7 @@ namespace uranus::eventloop {
      */
     class AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor> {
 
+        template<ExecutorType T>
         friend class AbstractEventLoop;
 
     public:

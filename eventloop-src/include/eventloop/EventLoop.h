@@ -1,7 +1,6 @@
 #pragma once
 
 #include "eventloop.export.h"
-#include "ExecutorID.h"
 
 #include <common/noncopy.h>
 
@@ -16,7 +15,7 @@ namespace uranus::eventloop {
     using std::vector;
     using std::function;
 
-    class Executor;
+    // class Executor;
 
 
     /**
@@ -44,22 +43,18 @@ namespace uranus::eventloop {
         /** Returns whether the loop still accepts and processes work. */
         [[nodiscard]] virtual bool IsRunning() const = 0;
 
-        /**
-         * Creates a registered executor.
-         *
-         * Use the returned shared_ptr only for immediate setup or handoff.
-         * Long-lived consumers should retain a weak_ptr and lock it on demand.
-         */
-        virtual shared_ptr<Executor> BuildExecutor() = 0;
-
-        /** Finds an executor and returns a temporary strong reference to it. */
-        [[nodiscard]] virtual shared_ptr<Executor> FindExecutor(const ExecutorID &id) const = 0;
-
-        /** Returns a strong-reference snapshot intended for short-lived inspection. */
-        [[nodiscard]] virtual vector<shared_ptr<Executor>> GetAllExecutors() const = 0;
-
-    protected:
-        /** Finalizes loop-owned resources after all workers have stopped. */
-        virtual void CleanUp() = 0;
+        // /**
+        //  * Creates a registered executor.
+        //  *
+        //  * Use the returned shared_ptr only for immediate setup or handoff.
+        //  * Long-lived consumers should retain a weak_ptr and lock it on demand.
+        //  */
+        // virtual shared_ptr<Executor> BuildExecutor() = 0;
+        //
+        // /** Finds an executor and returns a temporary strong reference to it. */
+        // [[nodiscard]] virtual shared_ptr<Executor> FindExecutor(const ExecutorID &id) const = 0;
+        //
+        // /** Returns a strong-reference snapshot intended for short-lived inspection. */
+        // [[nodiscard]] virtual vector<shared_ptr<Executor>> GetAllExecutors() const = 0;
     };
 }

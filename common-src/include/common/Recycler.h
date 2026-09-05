@@ -23,7 +23,7 @@ namespace uranus {
     using ThreadID = std::thread::id;
 
     template<class T>
-    using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T> > >;
+    using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
 
     template<class T>
     class Recycler {

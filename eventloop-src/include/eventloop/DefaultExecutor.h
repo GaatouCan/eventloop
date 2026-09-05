@@ -8,6 +8,14 @@
 
 namespace uranus::eventloop {
 
+    namespace detail {
+        enum class DefaultExecutorFlag: unsigned {
+            kRunning      = 1u << 0,
+            kDirty        = 1u << 1,
+            kTerminated   = 1u << 2,
+        };
+    }
+
     using std::move_only_function;
     using std::function;
     using moodycamel::ConcurrentQueue;
@@ -62,9 +70,6 @@ namespace uranus::eventloop {
 
 
     private:
-        static constexpr unsigned kRunning      = 1u << 0;
-        static constexpr unsigned kDirty        = 1u << 1;
-        static constexpr unsigned kTerminated   = 1u << 2;
 
         // Primary-queue membership; every access is protected by EventLoopType::mtx_.
         bool queued_ = false;
