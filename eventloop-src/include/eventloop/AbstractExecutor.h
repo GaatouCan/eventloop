@@ -14,7 +14,7 @@ namespace uranus::eventloop {
     using std::enable_shared_from_this;
 
     class EventLoop;
-
+    class AbstractEventLoop;
 
     /**
      * Base executor carrying a stable identifier and a non-owning loop pointer.
@@ -24,6 +24,8 @@ namespace uranus::eventloop {
      * for the duration of one checked operation.
      */
     class AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor> {
+
+        friend class AbstractEventLoop;
 
     public:
         AbstractExecutor() = delete;

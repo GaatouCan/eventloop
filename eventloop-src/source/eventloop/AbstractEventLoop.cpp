@@ -81,14 +81,18 @@ namespace uranus::eventloop {
 
     void AbstractEventLoop::DestroyExecutor(const ExecutorID &id) {
         // Removing the registry entry allows weak application bindings to expire.
-        size_t count = 0;
+        shared_ptr<AbstractExecutor> exec;
 
         {
             unique_lock lock(exec_mtx_);
-            count = exec_map_.erase(id);
+            if (const auto it = exec_map_.find(id); it != exec_map_.end()) {
+                exec = it->second;
+                exec_map_.erase(it);
+            }
         }
 
-        if (count > 0) {
+        if (exec != nullptr) {
+            exec->Dispose();
             id_alloc_.RecycleID(id.index);
         }
     }

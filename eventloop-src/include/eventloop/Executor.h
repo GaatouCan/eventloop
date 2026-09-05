@@ -40,5 +40,7 @@ namespace uranus::eventloop {
     protected:
         /** Processes one weighted batch from the executor's task queue. */
         virtual bool Process(int weight) = 0;
+
+        virtual void Dispose() = 0;
     };
 }

@@ -16,6 +16,6 @@ namespace uranus::eventloop {
         ~RunnableExecutor() override;
 
     protected:
-        void OnExecute(Runnable &&elem) override;
+        void HandleExecutable(Runnable &&elem) override;
     };
 }

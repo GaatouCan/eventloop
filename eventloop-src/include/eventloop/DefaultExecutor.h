@@ -63,7 +63,7 @@ namespace uranus::eventloop {
         void Execute(ExecutableType &&elem);
 
         /** Installs a callback invoked when the executor object is destroyed. */
-        void Dispose(const Runnable &func);
+        void OnClosed(const Runnable &func);
 
         /** Terminates this executor without starting its remaining queued tasks. */
         void Shutdown() override;
@@ -76,7 +76,10 @@ namespace uranus::eventloop {
         bool Process(int weight) override;
 
         /** Executes one concrete task after all shutdown checks pass. */
-        virtual void OnExecute(ExecutableType &&elem) = 0;
+        virtual void HandleExecutable(ExecutableType &&elem) = 0;
+
+        void Dispose() override;
+
 
     private:
         atomic<detail::DefaultExecutorState> state_;
@@ -93,13 +96,11 @@ namespace uranus::eventloop {
 
     template<class T>
     DefaultExecutor<T>::~DefaultExecutor() {
-        if (close_cb_) {
-            std::invoke(close_cb_);
-        }
+
     }
 
     template<class T>
-    void DefaultExecutor<T>::Dispose(const Runnable &func) {
+    void DefaultExecutor<T>::OnClosed(const Runnable &func) {
         close_cb_ = func;
     }
 }

@@ -72,11 +72,23 @@ namespace uranus::eventloop {
             if (!GetEventLoop()->IsRunning())
                 return false;
 
-            this->OnExecute(std::move(bulk[idx]));
+            this->HandleExecutable(std::move(bulk[idx]));
         }
 
         const size_t rest = length - num;
         return rest == 0;
+    }
+
+    template<class T>
+    void DefaultExecutor<T>::Dispose() {
+        ExecutableType item;
+        while (queue_.try_dequeue(item)) {
+            // DO Nothing
+        }
+
+        if (close_cb_) {
+            std::invoke(close_cb_);
+        }
     }
 
     template<class T>
