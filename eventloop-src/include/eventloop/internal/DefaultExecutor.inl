@@ -69,6 +69,7 @@ namespace uranus::eventloop {
 
         if (close_cb_) {
             std::invoke(close_cb_);
+            close_cb_ = nullptr;
         }
     }
 

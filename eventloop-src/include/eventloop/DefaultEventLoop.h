@@ -199,8 +199,8 @@ namespace uranus::eventloop {
             {
                 // Freeze the registry so every successfully built executor is covered.
                 unique_lock executor_lock(exec_mtx_);
-                for (const auto &[id, value] : exec_map_) {
-                    auto exec = std::dynamic_pointer_cast<ExecutorType>(value);
+                for (const auto &val: exec_map_ | std::views::values) {
+                    auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
                     if (exec == nullptr) {
                         continue;
                     }
@@ -270,6 +270,7 @@ namespace uranus::eventloop {
         {
             // Protect the primary queue and close the gap after the initial state check.
             unique_lock lock(mtx_);
+
             const auto current = state_.load(std::memory_order_acquire);
             if (current == DefaultEventLoopState::kShuttingDown || current == DefaultEventLoopState::kTerminated) {
                 return false;
@@ -325,7 +326,7 @@ namespace uranus::eventloop {
             // Before Process starts, stopped executors can be disposed immediately.
             // Running stays set throughout disposal to exclude late requeueing.
             if ((exec->state_.load(std::memory_order_acquire) & ExecutorType::kTerminated) || !IsRunning()) {
-                this->DestroyExecutor(exec->GetExecutorID());
+                this->DestroyExecutor(exec);
                 continue;
             }
 

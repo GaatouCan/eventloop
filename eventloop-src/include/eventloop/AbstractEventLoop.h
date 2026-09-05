@@ -67,6 +67,8 @@ namespace uranus::eventloop {
         /** Removes registry ownership and recycles the executor identifier. */
         virtual void DestroyExecutor(const ExecutorID &id);
 
+        virtual void DestroyExecutor(const shared_ptr<AbstractExecutor> &exec);
+
     private:
         const int32_t loop_id_;
 

@@ -96,4 +96,22 @@ namespace uranus::eventloop {
             id_alloc_.RecycleID(id.index);
         }
     }
+
+    void AbstractEventLoop::DestroyExecutor(const shared_ptr<AbstractExecutor> &exec) {
+        if (exec == nullptr)
+            return;
+
+        const auto id = exec->GetExecutorID();
+
+        size_t count = 0;
+        {
+            unique_lock lock(exec_mtx_);
+            count = exec_map_.erase(id);
+        }
+
+        exec->Dispose();
+
+        if (count > 0)
+            id_alloc_.RecycleID(id);
+    }
 }
