@@ -114,7 +114,7 @@ namespace uranus::eventloop {
 
     private:
         /** Adds an executor to the primary queue without changing its state. */
-        bool EnqueueExecutor(const weak_ptr<ExecutorType> &exec);
+        bool EnqueueExecutor(const shared_ptr<ExecutorType> &exec);
 
         /** Repeatedly claims pending executors and processes weighted task batches. */
         void WorkerLoop(int weight);
@@ -264,7 +264,7 @@ namespace uranus::eventloop {
     }
 
     template<class T>
-    bool DefaultEventLoop<T>::EnqueueExecutor(const weak_ptr<ExecutorType> &exec) {
+    bool DefaultEventLoop<T>::EnqueueExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
 
         // Reject common shutdown races before promoting the weak reference.
@@ -272,11 +272,7 @@ namespace uranus::eventloop {
         if (state == DefaultEventLoopState::kShuttingDown || state == DefaultEventLoopState::kTerminated)
             return false;
 
-        const auto temp = exec.lock();
-        if (temp == nullptr)
-            return false;
-
-        const auto id = temp->GetExecutorID();
+        const auto id = exec->GetExecutorID();
         if (id.loop != this->GetEventLoopID())
             return false;
 
