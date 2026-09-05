@@ -341,41 +341,49 @@ namespace uranus::eventloop {
                 std::memory_order_acq_rel,
                 std::memory_order_acquire)
             ) {
-                const auto requeue = [this, &exec] {
-                    // Only the owning worker may move Running or Dirty back to Pending.
-                    auto current = exec->state_.load(std::memory_order_acquire);
-                    while (current == DefaultExecutorState::kRunning || current == DefaultExecutorState::kDirty) {
-                        if (exec->state_.compare_exchange_weak(current,
+                // Process one weighted batch from the executor's secondary queue.
+                const auto ret = exec->Process(weight);
+                if (!ret) {
+                    // Remaining work must be rescheduled unless the executor was terminated.
+                    expected = exec->state_.load(std::memory_order_acquire);
+                    while (expected == DefaultExecutorState::kRunning || expected == DefaultExecutorState::kDirty) {
+                        if (exec->state_.compare_exchange_weak(expected,
                             DefaultExecutorState::kPending,
                             std::memory_order_acq_rel,
                             std::memory_order_acquire)
                         ) {
                             this->EnqueueExecutor(exec);
-                            return;
+                            break;
                         }
                     }
 
-                    // A terminated executor is queued only to release registry ownership.
-                    if (current == DefaultExecutorState::kTerminated) {
-                        this->EnqueueExecutor(exec);
+                    // Process has returned, so this worker can dispose the executor directly.
+                    if (expected == DefaultExecutorState::kTerminated) {
+                        this->DestroyExecutor(id);
                     }
-                };
-
-                // Process one weighted batch from the executor's secondary queue.
-                const auto ret = exec->Process(weight);
-                if (!ret) {
-                    requeue();
                     continue;
                 }
 
                 // A concurrent submission changes Running to Dirty and forces requeueing.
                 expected = DefaultExecutorState::kRunning;
-                if (!exec->state_.compare_exchange_strong(expected,
+                if (exec->state_.compare_exchange_strong(expected,
                     DefaultExecutorState::kIdle,
                     std::memory_order_acq_rel,
                     std::memory_order_acquire)
                 ) {
-                    requeue();
+                    continue;
+                }
+
+                // The failed CAS already observed Dirty or Terminated; do not reload it.
+                if (expected == DefaultExecutorState::kDirty && exec->state_.compare_exchange_strong(expected,
+                    DefaultExecutorState::kPending,
+                    std::memory_order_acq_rel,
+                    std::memory_order_acquire)
+                ) {
+                    this->EnqueueExecutor(exec);
+                } else if (expected == DefaultExecutorState::kTerminated) {
+                    // Only shutdown can supersede Dirty while this worker still owns it.
+                    this->DestroyExecutor(id);
                 }
             } else {
                 // A non-pending node represents a terminated or stale executor.
