@@ -239,16 +239,10 @@ namespace uranus::eventloop {
 
     template<class T>
     shared_ptr<Executor> DefaultEventLoop<T>::BuildExecutor() {
-        // Keep the running check and registry insertion atomic with respect to shutdown.
-        unique_lock lifecycleLock(mtx_);
+        assert(state_.load(std::memory_order_acquire) == detail::DefaultEventLoopState::kRunning);
 
-        const bool running = IsRunning();
-        assert(running);
-        if (!running) {
-            return nullptr;
-        }
-
-        return AbstractEventLoop::BuildExecutor();
+        auto result = AbstractEventLoop::BuildExecutor();
+        return IsRunning() ? result : nullptr;
     }
 
     template<class T>
