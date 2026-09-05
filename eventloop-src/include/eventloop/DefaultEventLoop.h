@@ -297,10 +297,13 @@ namespace uranus::eventloop {
             // At most one primary node may represent an executor at any time.
             if (queued_.insert(id).second) {
                 pending_.emplace_back(id, exec);
-                cv_.notify_one();
+            }
+            else {
+                return false;
             }
         }
 
+        cv_.notify_one();
         return true;
     }
 
