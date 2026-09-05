@@ -12,8 +12,6 @@
 #include <atomic>
 #include <cassert>
 
-#include <absl/container/flat_hash_set.h>
-
 
 namespace uranus::eventloop {
 
@@ -63,7 +61,6 @@ namespace uranus::eventloop {
     using std::weak_ptr;
     using std::atomic;
     using std::make_shared;
-    using absl::flat_hash_set;
 
 
     /**
@@ -113,7 +110,7 @@ namespace uranus::eventloop {
         void CleanUp() override;
 
     private:
-        /** Adds an executor to the primary queue without changing its state. */
+        /** Queues an executor only when no primary node or worker already owns it. */
         bool EnqueueExecutor(const shared_ptr<ExecutorType> &exec);
 
         /** Repeatedly claims pending executors and processes weighted task batches. */
@@ -126,7 +123,6 @@ namespace uranus::eventloop {
         condition_variable cv_;
 
         deque<QueueNode> pending_;
-        flat_hash_set<ExecutorID> queued_;
 
         vector<thread> workers_;
     };
@@ -191,7 +187,6 @@ namespace uranus::eventloop {
     template<class T>
     void DefaultEventLoop<T>::Shutdown() {
         using detail::DefaultEventLoopState;
-        using detail::DefaultExecutorState;
 
         {
             // Serialize shutdown with executor creation and primary-queue updates.
@@ -216,13 +211,12 @@ namespace uranus::eventloop {
                         continue;
                     }
 
-                    // // Running callbacks may finish, but no remaining task may start.
-                    auto state = exec->state_.exchange(DefaultExecutorState::kTerminated);
-                    if (state == DefaultExecutorState::kIdle || state == DefaultExecutorState::kPending) {
-                        // Existing primary nodes already provide a cleanup opportunity.
-                        if (queued_.insert(id).second) {
-                            pending_.emplace_back(id, exec);
-                        }
+                    // A worker keeps ownership through disposal; otherwise provide a cleanup node.
+                    exec->terminated_.test_and_set(std::memory_order_acq_rel);
+                    if (!exec->queued_
+                        && !(exec->actived_.load(std::memory_order_acquire) & ExecutorType::kRunning)) {
+                        pending_.emplace_back(id, exec);
+                        exec->queued_ = true;
                     }
                 }
             }
@@ -239,10 +233,13 @@ namespace uranus::eventloop {
 
     template<class T>
     shared_ptr<Executor> DefaultEventLoop<T>::BuildExecutor() {
-        assert(state_.load(std::memory_order_acquire) == detail::DefaultEventLoopState::kRunning);
+        // Keep registry publication inside the same lifecycle boundary as Shutdown's scan.
+        unique_lock lock(mtx_);
+        if (!IsRunning()) {
+            return nullptr;
+        }
 
-        auto result = AbstractEventLoop::BuildExecutor();
-        return IsRunning() ? result : nullptr;
+        return AbstractEventLoop::BuildExecutor();
     }
 
     template<class T>
@@ -267,7 +264,7 @@ namespace uranus::eventloop {
     bool DefaultEventLoop<T>::EnqueueExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
 
-        // Reject common shutdown races before promoting the weak reference.
+        // Global shutdown already supplies cleanup ownership for every registered executor.
         const auto state = state_.load(std::memory_order_acquire);
         if (state == DefaultEventLoopState::kShuttingDown || state == DefaultEventLoopState::kTerminated)
             return false;
@@ -284,13 +281,15 @@ namespace uranus::eventloop {
                 return false;
             }
 
-            // At most one primary node may represent an executor at any time.
-            if (queued_.insert(id).second) {
-                pending_.emplace_back(id, exec);
-            }
-            else {
+            // A worker may have claimed the executor after the producer published Dirty.
+            // Running changes only under this lock, so this check also excludes active disposal.
+            if (exec->queued_
+                || (exec->actived_.load(std::memory_order_acquire) & ExecutorType::kRunning)) {
                 return false;
             }
+
+            pending_.emplace_back(id, exec);
+            exec->queued_ = true;
         }
 
         cv_.notify_one();
@@ -300,10 +299,10 @@ namespace uranus::eventloop {
     template<class T>
     void DefaultEventLoop<T>::WorkerLoop(int weight) {
         using detail::DefaultEventLoopState;
-        using detail::DefaultExecutorState;
 
         while (true) {
             QueueNode node;
+            shared_ptr<ExecutorType> exec;
 
             {
                 unique_lock lock(mtx_);
@@ -315,79 +314,47 @@ namespace uranus::eventloop {
                 if (pending_.empty())
                     break;
 
-                // Removing the ID transfers scheduling ownership to this worker.
+                // Transfer primary membership to worker ownership before releasing the lock.
                 node = std::move(pending_.front());
                 pending_.pop_front();
-                queued_.erase(node.id);
+                exec = node.exec.lock();
+                if (exec != nullptr) {
+                    exec->queued_ = false;
+                    // Clear old Dirty notifications and acquire all preceding publications.
+                    exec->actived_.exchange(ExecutorType::kRunning, std::memory_order_acq_rel);
+                }
             }
 
-            auto exec = node.exec.lock();
             const auto id = node.id;
-
-            // During loop-wide shutdown, primary nodes are cleanup tokens only.
-            if (state_.load(std::memory_order_acquire) == DefaultEventLoopState::kShuttingDown) {
-                this->DestroyExecutor(id);
-                continue;
-            }
 
             if (exec == nullptr) {
                 this->DestroyExecutor(id);
                 continue;
             }
 
-            // Pending-to-running is the exclusive worker-ownership transition.
-            if (auto expected = DefaultExecutorState::kPending; exec->state_.compare_exchange_strong( expected,
-                DefaultExecutorState::kRunning,
-                std::memory_order_acq_rel,
-                std::memory_order_acquire)
-            ) {
-                // Process one weighted batch from the executor's secondary queue.
-                const auto ret = exec->Process(weight);
-                if (!ret) {
-                    // Remaining work must be rescheduled unless the executor was terminated.
-                    expected = exec->state_.load(std::memory_order_acquire);
-                    while (expected == DefaultExecutorState::kRunning || expected == DefaultExecutorState::kDirty) {
-                        if (exec->state_.compare_exchange_weak(expected,
-                            DefaultExecutorState::kPending,
-                            std::memory_order_acq_rel,
-                            std::memory_order_acquire)
-                        ) {
-                            this->EnqueueExecutor(exec);
-                            break;
-                        }
-                    }
-
-                    // Process has returned, so this worker can dispose the executor directly.
-                    if (expected == DefaultExecutorState::kTerminated) {
-                        this->DestroyExecutor(id);
-                    }
-                    continue;
-                }
-
-                // A concurrent submission changes Running to Dirty and forces requeueing.
-                expected = DefaultExecutorState::kRunning;
-                if (exec->state_.compare_exchange_strong(expected,
-                    DefaultExecutorState::kIdle,
-                    std::memory_order_acq_rel,
-                    std::memory_order_acquire)
-                ) {
-                    continue;
-                }
-
-                // The failed CAS already observed Dirty or Terminated; do not reload it.
-                if (expected == DefaultExecutorState::kDirty && exec->state_.compare_exchange_strong(expected,
-                    DefaultExecutorState::kPending,
-                    std::memory_order_acq_rel,
-                    std::memory_order_acquire)
-                ) {
-                    this->EnqueueExecutor(exec);
-                } else if (expected == DefaultExecutorState::kTerminated) {
-                    // Only shutdown can supersede Dirty while this worker still owns it.
-                    this->DestroyExecutor(id);
-                }
-            } else {
-                // A non-pending node represents a terminated or stale executor.
+            // Cleanup retains Running so late producers cannot queue this executor again.
+            if (exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
                 this->DestroyExecutor(id);
+                continue;
+            }
+
+            const bool drained = exec->Process(weight);
+
+            unique_lock lock(mtx_);
+            if (exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
+                // Process and its batch objects have finished; dispose outside both scheduler locks.
+                lock.unlock();
+                this->DestroyExecutor(id);
+                continue;
+            }
+
+            // A producer before this exchange sets Dirty for us; one after it must enqueue itself.
+            const auto previous = exec->actived_.exchange(0, std::memory_order_acq_rel);
+            if (!drained || (previous & ExecutorType::kDirty)) {
+                pending_.emplace_back(id, exec);
+                exec->queued_ = true;
+                lock.unlock();
+                cv_.notify_one();
             }
         }
     }

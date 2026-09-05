@@ -8,26 +8,6 @@
 
 namespace uranus::eventloop {
 
-    namespace detail {
-        /** Describes scheduling ownership for a DefaultExecutor. */
-        enum class DefaultExecutorState {
-            /** No worker owns the executor and it is absent from the primary queue. */
-            kIdle,
-
-            /** The executor is present in the event loop's primary queue. */
-            kPending,
-
-            /** One worker exclusively owns and processes the executor. */
-            kRunning,
-
-            /** Work arrived while the current worker was processing the executor. */
-            kDirty,
-
-            /** No queued task may start and the executor is awaiting removal. */
-            kTerminated,
-        };
-    }
-
     using std::move_only_function;
     using std::function;
     using moodycamel::ConcurrentQueue;
@@ -40,7 +20,7 @@ namespace uranus::eventloop {
     /**
      * Executor implementation backed by a concurrent secondary task queue.
      *
-     * Producers update the scheduling state, while the owning DefaultEventLoop
+     * Producers publish activity, while the owning DefaultEventLoop
      * controls the primary executor queue. Consumers should retain weak_ptr
      * bindings and promote them only immediately before submitting work.
      */
@@ -62,7 +42,7 @@ namespace uranus::eventloop {
         /** Submits one task and schedules this executor when necessary. */
         void Execute(ExecutableType &&elem);
 
-        /** Installs a callback invoked when the executor object is destroyed. */
+        /** Installs a callback invoked after pending tasks are discarded by Dispose. */
         void OnClosed(const Runnable &func);
 
         /** Terminates this executor without starting its remaining queued tasks. */
@@ -72,7 +52,7 @@ namespace uranus::eventloop {
         [[nodiscard]] bool IsRunning() const override;
 
     protected:
-        /** Processes one weighted batch from the secondary task queue. */
+        /** Processes one weighted batch; returns true when the batch was not filled. */
         bool Process(int weight) override;
 
         /** Executes one concrete task after all shutdown checks pass. */
@@ -82,7 +62,16 @@ namespace uranus::eventloop {
 
 
     private:
-        atomic<detail::DefaultExecutorState> state_;
+        static constexpr unsigned kRunning = 1u << 0;
+        static constexpr unsigned kDirty = 1u << 1;
+
+        // Primary-queue membership; every access is protected by EventLoopType::mtx_.
+        bool queued_ = false;
+        std::atomic_flag terminated_ = ATOMIC_FLAG_INIT;
+
+        // Running and Dirty share one atomic so submission and worker release cannot miss each other.
+        // Running covers execution and disposal, and stays set once disposal has been claimed.
+        atomic<unsigned> actived_{0};
         ConcurrentQueue<ExecutableType> queue_;
 
         Runnable close_cb_;

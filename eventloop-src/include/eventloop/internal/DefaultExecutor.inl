@@ -5,51 +5,25 @@
 namespace uranus::eventloop {
     template<class T>
     void DefaultExecutor<T>::Execute(ExecutableType &&elem) {
-        using detail::DefaultExecutorState;
-
         // Avoid extending the lifetime of work after either owner has stopped.
         if (!IsRunning()) {
             return;
         }
 
         // Publish the task to the secondary queue before advertising schedulability.
-        queue_.enqueue(std::move(elem));
+        if (!queue_.enqueue(std::move(elem))) {
+            return;
+        }
 
-        auto expected = state_.load(std::memory_order_acquire);
-        while (true) {
-            switch (expected) {
-                case DefaultExecutorState::kIdle:
-                    // The producer that claims Idle is responsible for primary enqueueing.
-                    if (!state_.compare_exchange_weak(expected,
-                        DefaultExecutorState::kPending,
-                        std::memory_order_acq_rel,
-                        std::memory_order_acquire)
-                    ) {
-                        continue;
-                    }
+        // Always publish, even when Dirty is already set, so the worker acquires every enqueue.
+        const auto previous = actived_.fetch_or(kDirty, std::memory_order_acq_rel);
+        if (previous & kRunning) {
+            return;
+        }
 
-                    if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
-                        loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
-                    }
-                    return;
-
-                case DefaultExecutorState::kRunning:
-                    // Mark new work without placing a worker-owned executor in the primary queue.
-                    if (!state_.compare_exchange_weak(expected,
-                        DefaultExecutorState::kDirty,
-                        std::memory_order_acq_rel,
-                        std::memory_order_acquire)
-                    ) {
-                        continue;
-                    }
-                    return;
-
-                case DefaultExecutorState::kPending:
-                case DefaultExecutorState::kDirty:
-                case DefaultExecutorState::kTerminated:
-                    // Pending and Dirty already guarantee handling; Terminated rejects work.
-                    return;
-            }
+        // Without a worker owner, this producer owes a primary-queue opportunity.
+        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 
@@ -57,7 +31,8 @@ namespace uranus::eventloop {
     bool DefaultExecutor<T>::Process(int weight) {
         // Capture a bounded batch so one executor cannot monopolize a worker.
         const size_t length = queue_.size_approx();
-        int count = std::ceil(length / weight);
+        const auto divisor = static_cast<size_t>(weight);
+        size_t count = length / divisor + (length % divisor != 0);
         count = count > 1 ? count : 1;
 
         std::vector<ExecutableType> bulk;
@@ -66,7 +41,7 @@ namespace uranus::eventloop {
         const size_t num = queue_.try_dequeue_bulk(bulk.begin(), count);
         for (size_t idx = 0; idx < num; idx++) {
             // Check shutdown at every task boundary; an active callback may finish.
-            if (state_.load(std::memory_order_acquire) == detail::DefaultExecutorState::kTerminated)
+            if (terminated_.test(std::memory_order_acquire))
                 return false;
 
             if (!GetEventLoop()->IsRunning())
@@ -75,15 +50,24 @@ namespace uranus::eventloop {
             this->HandleExecutable(std::move(bulk[idx]));
         }
 
-        const size_t rest = length - num;
-        return rest == 0;
+        // A full batch may leave work behind. Dirty covers submissions during this batch.
+        // size_approx() controls the budget only; it never decides whether to leave the primary queue.
+        return num < count;
     }
 
     template<class T>
     void DefaultExecutor<T>::Dispose() {
-        ExecutableType item;
-        while (queue_.try_dequeue(item)) {
-            // DO Nothing
+        // Global shutdown may be observed before its registry scan marks this executor.
+        terminated_.test_and_set(std::memory_order_acq_rel);
+        // Retain the worker's ownership and acquire submissions published after the batch began.
+        // This does not wait for producers that passed IsRunning but have not published yet.
+        actived_.exchange(kRunning, std::memory_order_acq_rel);
+
+        {
+            ExecutableType item;
+            while (queue_.try_dequeue(item)) {
+                // Discard pending work, including the last item, before invoking the close callback.
+            }
         }
 
         if (close_cb_) {
@@ -93,37 +77,21 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultExecutor<T>::Shutdown() {
-        using detail::DefaultExecutorState;
+        if (terminated_.test_and_set(std::memory_order_acq_rel)) {
+            return;
+        }
 
-        // Termination wins over every schedulable or worker-owned state.
-        auto expect = state_.load(std::memory_order_acquire);
-        while (expect == DefaultExecutorState::kIdle
-            || expect == DefaultExecutorState::kPending
-            || expect == DefaultExecutorState::kRunning
-            || expect == DefaultExecutorState::kDirty
-        ) {
-            if (state_.compare_exchange_weak(expect,
-                DefaultExecutorState::kTerminated,
-                std::memory_order_acq_rel,
-                std::memory_order_acquire)
-            ) {
-                // When the Executor is in the kRunning or kDirty state,
-                // calling ::Shutdown to change the state will interrupt ::Process and re-enqueue it at the end of the loop.
-                // Only when the Executor is in the kIdle state does it need to be enqueued here.
-                if (expect == DefaultExecutorState::kIdle) {
-                    // Idle executors need an explicit primary cleanup token.
-                    auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop());
-                    loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
-                }
-                return;
-            }
+        // Check membership and worker ownership under the primary lock, even if currently running.
+        // This also synchronizes termination with the worker's final decision to release ownership.
+        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 
     template<class T>
     bool DefaultExecutor<T>::IsRunning() const {
         // Short-circuit on executor termination before touching the non-owning loop pointer.
-        return state_.load(std::memory_order_acquire) != detail::DefaultExecutorState::kTerminated
+        return !terminated_.test(std::memory_order_acquire)
             && GetEventLoop()->IsRunning();
     }
 }
