@@ -80,6 +80,7 @@ namespace uranus::eventloop {
     AbstractEventLoop<T>::AbstractEventLoop()
         : loop_id_(detail::EventLoopIdentFactory::Instance().AcquireID()),
           id_alloc_(1) {
+        static_assert(std::derived_from<T, AbstractExecutor>);
     }
 
     template<ExecutorType T>
