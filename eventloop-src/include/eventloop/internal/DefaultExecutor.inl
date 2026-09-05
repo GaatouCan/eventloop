@@ -57,7 +57,7 @@ namespace uranus::eventloop {
 
     template<class T>
     void DefaultExecutor<T>::Dispose() {
-        // Global shutdown may be observed before its registry scan marks this executor.
+        // Keep retained executor handles closed after registry ownership is removed.
         terminated_.test_and_set(std::memory_order_acq_rel);
         // Retain the worker's ownership and acquire submissions published after the batch began.
         // This does not wait for producers that passed IsRunning but have not published yet.

@@ -211,7 +211,8 @@ namespace uranus::eventloop {
                         continue;
                     }
 
-                    // A worker keeps ownership through disposal; otherwise provide a cleanup node.
+                    // Running workers enqueue themselves for cleanup after their batch.
+                    // Executors without a worker or primary node need a cleanup node here.
                     exec->terminated_.test_and_set(std::memory_order_acq_rel);
                     if (!exec->queued_
                         && !(exec->actived_.load(std::memory_order_acquire) & ExecutorType::kRunning)) {
@@ -308,7 +309,8 @@ namespace uranus::eventloop {
                 unique_lock lock(mtx_);
                 // Shutdown makes the predicate true even when no cleanup node remains.
                 cv_.wait(lock, [this] {
-                    return !(state_.load(std::memory_order_acquire) == DefaultEventLoopState::kRunning && pending_.empty());
+                    return !pending_.empty()
+                        || state_.load(std::memory_order_acquire) != DefaultEventLoopState::kRunning;
                 });
 
                 if (pending_.empty())
@@ -327,13 +329,9 @@ namespace uranus::eventloop {
 
             const auto id = node.id;
 
-            if (exec == nullptr) {
-                this->DestroyExecutor(id);
-                continue;
-            }
-
-            // Cleanup retains Running so late producers cannot queue this executor again.
-            if (exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
+            // Before Process starts, stopped executors can be disposed immediately.
+            // Running stays set throughout disposal to exclude late requeueing.
+            if (exec == nullptr || exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
                 this->DestroyExecutor(id);
                 continue;
             }
@@ -341,16 +339,14 @@ namespace uranus::eventloop {
             const bool drained = exec->Process(weight);
 
             unique_lock lock(mtx_);
-            if (exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
-                // Process and its batch objects have finished; dispose outside both scheduler locks.
-                lock.unlock();
-                this->DestroyExecutor(id);
-                continue;
-            }
 
             // A producer before this exchange sets Dirty for us; one after it must enqueue itself.
             const auto previous = exec->actived_.exchange(0, std::memory_order_acq_rel);
-            if (!drained || (previous & ExecutorType::kDirty)) {
+            // Read shutdown flags only when the batch result and Dirty do not already require requeueing.
+            if (!drained || (previous & ExecutorType::kDirty)
+                || exec->terminated_.test(std::memory_order_acquire) || !IsRunning()) {
+                // Give terminated executors one final queue turn before disposal.
+                // Publish directly under the lock so global shutdown cannot reject this cleanup node.
                 pending_.emplace_back(id, exec);
                 exec->queued_ = true;
                 lock.unlock();
