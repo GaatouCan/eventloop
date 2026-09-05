@@ -67,11 +67,11 @@ namespace uranus::eventloop {
 
         // Primary-queue membership; every access is protected by EventLoopType::mtx_.
         bool queued_ = false;
-        std::atomic_flag terminated_ = ATOMIC_FLAG_INIT;
+        std::atomic_flag terminated_;
 
         // Running and Dirty share one atomic so submission and worker release cannot miss each other.
         // Running covers execution and disposal, and stays set once disposal has been claimed.
-        atomic<unsigned> actived_{0};
+        atomic<unsigned> actived_;
         ConcurrentQueue<ExecutableType> queue_;
 
         Runnable close_cb_;
@@ -79,7 +79,8 @@ namespace uranus::eventloop {
 
     template<class T>
     DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
-        : AbstractExecutor(loop, id) {
+        : AbstractExecutor(loop, id),
+          actived_(0) {
 
     }
 
