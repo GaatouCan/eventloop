@@ -95,9 +95,6 @@ namespace uranus::eventloop {
         /** Returns whether this event loop currently accepts and processes work. */
         [[nodiscard]] bool IsRunning() const override;
 
-        /** Builds an executor while excluding concurrent loop-wide shutdown. */
-        // shared_ptr<Executor> BuildExecutor() override;
-
         /** Submits work through an arbitrary registered executor. */
         void Execute(ExecutableType &&elem);
 
@@ -197,11 +194,6 @@ namespace uranus::eventloop {
                 // Freeze the registry so every successfully built executor is covered.
                 unique_lock executor_lock(this->exec_mtx_);
                 for (const auto &exec: this->exec_map_ | std::views::values) {
-                    // auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
-                    // if (exec == nullptr) {
-                    //     continue;
-                    // }
-
                     // Running workers enqueue themselves for cleanup after their batch.
                     // Executors without a worker or primary node need a cleanup node here.
                     const auto previous = exec->state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
@@ -221,17 +213,6 @@ namespace uranus::eventloop {
     bool DefaultEventLoop<T>::IsRunning() const {
         return state_.load(std::memory_order_acquire) == detail::DefaultEventLoopState::kRunning;
     }
-
-    // template<class T>
-    // shared_ptr<Executor> DefaultEventLoop<T>::BuildExecutor() {
-    //     // Keep registry publication inside the same lifecycle boundary as Shutdown's scan.
-    //     unique_lock lock(mtx_);
-    //     if (!IsRunning()) {
-    //         return nullptr;
-    //     }
-    //
-    //     return AbstractEventLoop::BuildExecutor();
-    // }
 
     template<class T>
     void DefaultEventLoop<T>::Execute(ExecutableType &&elem) {
