@@ -216,11 +216,13 @@ namespace uranus::eventloop {
                         continue;
                     }
 
-                    // Running callbacks may finish, but no remaining task may start.
-                    exec->state_.store(DefaultExecutorState::kTerminated, std::memory_order_release);
-                    // Existing primary nodes already provide a cleanup opportunity.
-                    if (queued_.insert(id).second) {
-                        pending_.emplace_back(id, exec);
+                    // // Running callbacks may finish, but no remaining task may start.
+                    auto state = exec->state_.exchange(DefaultExecutorState::kTerminated);
+                    if (state == DefaultExecutorState::kIdle || state == DefaultExecutorState::kPending) {
+                        // Existing primary nodes already provide a cleanup opportunity.
+                        if (queued_.insert(id).second) {
+                            pending_.emplace_back(id, exec);
+                        }
                     }
                 }
             }

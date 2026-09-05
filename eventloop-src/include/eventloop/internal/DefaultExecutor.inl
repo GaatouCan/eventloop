@@ -56,7 +56,7 @@ namespace uranus::eventloop {
     template<class T>
     bool DefaultExecutor<T>::Process(int weight) {
         // Capture a bounded batch so one executor cannot monopolize a worker.
-        const int length = queue_.size_approx();
+        const size_t length = queue_.size_approx();
         int count = std::ceil(length / weight);
         count = count > 1 ? count : 1;
 
@@ -75,7 +75,7 @@ namespace uranus::eventloop {
             this->OnExecute(std::move(bulk[idx]));
         }
 
-        const size_t rest = queue_.size_approx();
+        const size_t rest = length - num;
         return rest == 0;
     }
 
