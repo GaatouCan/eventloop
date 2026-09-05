@@ -62,16 +62,16 @@ namespace uranus::eventloop {
 
 
     private:
-        static constexpr unsigned kRunning = 1u << 0;
-        static constexpr unsigned kDirty = 1u << 1;
-        static constexpr unsigned kTerminated = 1u << 2;
+        static constexpr unsigned kRunning      = 1u << 0;
+        static constexpr unsigned kDirty        = 1u << 1;
+        static constexpr unsigned kTerminated   = 1u << 2;
 
         // Primary-queue membership; every access is protected by EventLoopType::mtx_.
         bool queued_ = false;
 
         // Running, Dirty and Terminated share one atomic ownership handoff. Terminated is never cleared.
         // Running covers execution and disposal, and stays set once disposal has been claimed.
-        atomic<unsigned> actived_;
+        atomic<unsigned> state_;
         ConcurrentQueue<ExecutableType> queue_;
 
         Runnable close_cb_;
@@ -80,7 +80,7 @@ namespace uranus::eventloop {
     template<class T>
     DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor(loop, id),
-          actived_(0) {
+          state_(0) {
 
     }
 
