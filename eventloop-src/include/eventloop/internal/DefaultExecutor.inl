@@ -18,6 +18,13 @@ namespace uranus::eventloop {
     }
 
     template<class T>
+    void DefaultExecutor<T>::Start() {
+        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+            loop->RegisterExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+        }
+    }
+
+    template<class T>
     void DefaultExecutor<T>::Execute(ExecutableType &&elem) {
         using detail::DefaultExecutorFlag;
 

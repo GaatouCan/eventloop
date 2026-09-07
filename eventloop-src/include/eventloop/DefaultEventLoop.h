@@ -297,7 +297,7 @@ namespace uranus::eventloop {
             // Before Process starts, stopped executors can be disposed immediately.
             // Running stays set throughout disposal to exclude late requeueing.
             if ((exec->state_.load(std::memory_order_acquire) & (unsigned)DefaultExecutorFlag::kTerminated) || !IsRunning()) {
-                this->DestroyExecutor(exec);
+                this->RemoveExecutor(exec);
                 continue;
             }
 

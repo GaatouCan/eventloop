@@ -10,9 +10,10 @@ namespace uranus::eventloop {
 
     namespace detail {
         enum class DefaultExecutorFlag: unsigned {
-            kRunning      = 1u << 0,
-            kDirty        = 1u << 1,
-            kTerminated   = 1u << 2,
+            kInitialed  = 1u << 0,
+            kRunning    = 1u << 1,
+            kDirty      = 1u << 2,
+            kTerminated = 1u << 3,
         };
     }
 
@@ -47,14 +48,16 @@ namespace uranus::eventloop {
         DefaultExecutor(EventLoopType *loop, const ExecutorID &id);
         ~DefaultExecutor() override;
 
-        /** Submits one task and schedules this executor when necessary. */
-        void Execute(ExecutableType &&elem);
+        void Start() override;
 
         /** Terminates this executor without starting its remaining queued tasks. */
         void Shutdown() override;
 
         /** Returns whether this executor and its owning event loop accept work. */
         [[nodiscard]] bool IsRunning() const override;
+
+        /** Submits one task and schedules this executor when necessary. */
+        void Execute(ExecutableType &&elem);
 
     protected:
         /** Processes one weighted batch; returns true when the batch was not filled. */

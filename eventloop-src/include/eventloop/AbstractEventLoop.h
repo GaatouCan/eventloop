@@ -62,10 +62,12 @@ namespace uranus::eventloop {
         /** Selects an arbitrary registered executor for loop-level submission. */
         [[nodiscard]] shared_ptr<T> RandomExecutor() const;
 
-        /** Removes registry ownership and recycles the executor identifier. */
-        virtual void DestroyExecutor(const ExecutorID &id);
+        virtual void RegisterExecutor(const shared_ptr<T> &exec);
 
-        virtual void DestroyExecutor(const shared_ptr<AbstractExecutor> &exec);
+        /** Removes registry ownership and recycles the executor identifier. */
+        virtual void RemoveExecutor(const ExecutorID &id);
+
+        virtual void RemoveExecutor(const shared_ptr<T> &exec);
 
     private:
         const int32_t loop_id_;
@@ -111,10 +113,10 @@ namespace uranus::eventloop {
             return nullptr;
         }
 
-        {
-            unique_lock lock(exec_mtx_);
-            exec_map_[id] = exec;
-        }
+        // {
+        //     unique_lock lock(exec_mtx_);
+        //     exec_map_[id] = exec;
+        // }
 
         return exec;
     }
@@ -155,7 +157,16 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType T>
-    void AbstractEventLoop<T>::DestroyExecutor(const ExecutorID &id) {
+    void AbstractEventLoop<T>::RegisterExecutor(const shared_ptr<T> &exec) {
+        if (exec == nullptr)
+            return;
+
+        unique_lock lock(exec_mtx_);
+        exec_map_[exec->GetExecutorID()] = exec;
+    }
+
+    template<ExecutorType T>
+    void AbstractEventLoop<T>::RemoveExecutor(const ExecutorID &id) {
         // Removing the registry entry allows weak application bindings to expire.
         shared_ptr<AbstractExecutor> exec;
 
@@ -174,7 +185,7 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType T>
-    void AbstractEventLoop<T>::DestroyExecutor(const shared_ptr<AbstractExecutor> &exec) {
+    void AbstractEventLoop<T>::RemoveExecutor(const shared_ptr<T> &exec) {
         if (exec == nullptr)
             return;
 
@@ -186,7 +197,10 @@ namespace uranus::eventloop {
             count = exec_map_.erase(id);
         }
 
-        exec->Dispose();
+        // exec->Dispose();
+        if (auto base = std::dynamic_pointer_cast<AbstractExecutor>(exec)) {
+            base->Dispose();
+        }
 
         if (count > 0)
             id_alloc_.RecycleID(id);

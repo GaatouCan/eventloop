@@ -31,6 +31,8 @@ namespace uranus::eventloop {
         /** Returns the non-owning pointer to the event loop that owns this executor. */
         [[nodiscard]] virtual EventLoop *GetEventLoop() const = 0;
 
+        virtual void Start() = 0;
+
         /** Stops this executor and prevents queued work from starting. */
         virtual void Shutdown() = 0;
 
