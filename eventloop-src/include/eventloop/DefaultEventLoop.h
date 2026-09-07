@@ -98,6 +98,9 @@ namespace uranus::eventloop {
         /** Submits work through an arbitrary registered executor. */
         void Execute(ExecutableType &&elem);
 
+    protected:
+        void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
+
     private:
         /** Queues an executor only when no primary node or worker already owns it. */
         bool EnqueueExecutor(const shared_ptr<ExecutorType> &exec);
@@ -221,6 +224,25 @@ namespace uranus::eventloop {
         if (exec != nullptr) {
             exec->Execute(std::move(elem));
         }
+    }
+
+    template<class T>
+    void DefaultEventLoop<T>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
+        using detail::DefaultEventLoopState;
+        using detail::DefaultExecutorFlag;
+
+        const auto state = exec->state_.load(std::memory_order_acquire);
+        if (state & (unsigned)DefaultExecutorFlag::kInitialed) {
+            return;
+        }
+
+        {
+            unique_lock lock(this->exec_mtx_);
+            this->exec_map_[exec->GetExecutorID()] = exec;
+            // TODO: Send flag
+        }
+
+        // TODO: if Dirty, enqueue it
     }
 
     template<class T>
