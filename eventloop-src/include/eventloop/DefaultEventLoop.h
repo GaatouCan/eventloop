@@ -156,7 +156,7 @@ namespace uranus::eventloop {
         if (num > 1) {
             workers_.reserve(num - 1);
             for (int idx = 0; idx < num - 1; idx++) {
-                workers_.emplace_back([this, &weight, idx] { WorkerLoop(weight[idx]); });
+                workers_.emplace_back([this, weight = weight[idx]] { WorkerLoop(weight); });
             }
         }
 
