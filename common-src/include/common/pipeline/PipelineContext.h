@@ -5,6 +5,8 @@
 
 namespace uranus {
 
+    class Pipeline;
+
     class COMMON_API PipelineContext {
 
     public:
@@ -14,6 +16,8 @@ namespace uranus {
         DISABLE_COPY_MOVE(PipelineContext)
 
         [[nodiscard]] virtual bool IsFire() const = 0;
+
+        [[nodiscard]] virtual Pipeline *GetPipeline() const = 0;
     };
 
 }
