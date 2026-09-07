@@ -19,9 +19,9 @@ namespace uranus::eventloop {
     /**
      * Base executor carrying a stable identifier and a non-owning loop pointer.
      *
-     * The owning EventLoop must outlive active executor operations. Long-lived
-     * application bindings should keep weak_ptr<Executor> and promote it only
-     * for the duration of one checked operation.
+     * The EventLoop must remain alive for operations that access it. The creator
+     * retains a strong executor reference through configuration and Start; later
+     * application bindings use weak_ptr and retain the executor during each call.
      */
     class AbstractExecutor : public Executor, public enable_shared_from_this<AbstractExecutor> {
 
@@ -31,6 +31,7 @@ namespace uranus::eventloop {
     public:
         AbstractExecutor() = delete;
 
+        /** Binds the loop and assigned ID without registering or starting the executor. */
         AbstractExecutor(EventLoop *loop, const ExecutorID &id);
         ~AbstractExecutor() override;
 
@@ -41,6 +42,7 @@ namespace uranus::eventloop {
         [[nodiscard]] ExecutorID GetExecutorID() const override { return id_; }
 
     private:
+        /** Non-owning link used for registration and scheduling; executor references do not keep the loop alive. */
         EventLoop *const loop_;
         const ExecutorID id_;
     };
