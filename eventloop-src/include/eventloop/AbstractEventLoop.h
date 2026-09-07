@@ -48,7 +48,7 @@ namespace uranus::eventloop {
         /** Returns the identifier shared by every executor owned by this loop. */
         [[nodiscard]] int32_t GetEventLoopID() const noexcept;
 
-        /** Creates an executor and installs the loop's strong registry reference. */
+        /** Creates an unregistered executor; the caller retains ownership until Start succeeds. */
         template<class Derived, ExecutorType Ex, class ... Args>
         shared_ptr<Ex> BuildExecutor(Args &&... args);
 
@@ -112,11 +112,6 @@ namespace uranus::eventloop {
             id_alloc_.RecycleID(idx);
             return nullptr;
         }
-
-        // {
-        //     unique_lock lock(exec_mtx_);
-        //     exec_map_[id] = exec;
-        // }
 
         return exec;
     }
@@ -197,12 +192,14 @@ namespace uranus::eventloop {
             count = exec_map_.erase(id);
         }
 
-        // exec->Dispose();
+        // An executor abandoned before Start has no registry ownership or disposal callback.
+        if (count == 0)
+            return;
+
         if (auto base = std::dynamic_pointer_cast<AbstractExecutor>(exec)) {
             base->Dispose();
         }
 
-        if (count > 0)
-            id_alloc_.RecycleID(id);
+        id_alloc_.RecycleID(id.index);
     }
 }

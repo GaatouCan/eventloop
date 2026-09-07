@@ -13,9 +13,9 @@ namespace uranus::eventloop {
     /**
      * Abstract handle for submitting work owned by an EventLoop.
      *
-     * Application components should retain weak_ptr<Executor>, not shared_ptr,
-     * for long-lived bindings. Before each operation, promote the weak pointer
-     * with lock() and verify that the executor is still alive and running.
+     * The creator retains shared ownership until configuration and Start complete.
+     * Application components then retain weak_ptr<Executor> for long-lived bindings
+     * and promote it with lock() for each operation. Work may be buffered before Start.
      */
     class EVENTLOOP_API Executor {
 
@@ -31,12 +31,13 @@ namespace uranus::eventloop {
         /** Returns the non-owning pointer to the event loop that owns this executor. */
         [[nodiscard]] virtual EventLoop *GetEventLoop() const = 0;
 
+        /** Registers a configured executor unless it has already been shut down. */
         virtual void Start() = 0;
 
         /** Stops this executor and prevents queued work from starting. */
         virtual void Shutdown() = 0;
 
-        /** Returns whether both this executor and its event loop accept work. */
+        /** Returns whether this executor has started and both it and its event loop are running. */
         [[nodiscard]] virtual bool IsRunning() const = 0;
 
     protected:

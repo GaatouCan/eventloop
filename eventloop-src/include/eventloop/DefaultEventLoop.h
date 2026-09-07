@@ -180,7 +180,7 @@ namespace uranus::eventloop {
         using detail::DefaultExecutorFlag;
 
         {
-            // Serialize shutdown with executor creation and primary-queue updates.
+            // Serialize shutdown with primary-queue updates.
             unique_lock lifecycle_lock(mtx_);
 
             // This transition is the shutdown linearization point for submissions.
@@ -194,7 +194,7 @@ namespace uranus::eventloop {
             }
 
             {
-                // Freeze the registry so every successfully built executor is covered.
+                // Registration checks loop shutdown under this lock, so every committed Start is covered.
                 unique_lock executor_lock(this->exec_mtx_);
                 for (const auto &exec: this->exec_map_ | std::views::values) {
                     // Running workers enqueue themselves for cleanup after their batch.
@@ -231,18 +231,46 @@ namespace uranus::eventloop {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
-        const auto state = exec->state_.load(std::memory_order_acquire);
-        if (state & (unsigned)DefaultExecutorFlag::kInitialed) {
-            return;
-        }
-
+        unsigned previous;
         {
             unique_lock lock(this->exec_mtx_);
-            this->exec_map_[exec->GetExecutorID()] = exec;
-            // TODO: Send flag
+
+            // A shutdown that has scanned the registry must reject later registrations.
+            // If shutdown starts after this check, its scan waits for this registration.
+            const auto loop_state = state_.load(std::memory_order_acquire);
+            if (loop_state == DefaultEventLoopState::kShuttingDown || loop_state == DefaultEventLoopState::kTerminated) {
+                return;
+            }
+
+            previous = exec->state_.load(std::memory_order_acquire);
+            if (previous & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)) {
+                return;
+            }
+
+            const auto [it, inserted] = this->exec_map_.try_emplace(exec->GetExecutorID(), exec);
+            if (!inserted) {
+                return;
+            }
+
+            // Publish Initialed only if Shutdown has not won; preserve every Dirty publication.
+            while (!exec->state_.compare_exchange_weak(previous,
+                previous | (unsigned)DefaultExecutorFlag::kInitialed,
+                std::memory_order_acq_rel,
+                std::memory_order_acquire)
+            ) {
+                if (previous & (unsigned)DefaultExecutorFlag::kTerminated) {
+                    // The entry was never published outside this lock. Abandon it without Dispose or ID recycling.
+                    this->exec_map_.erase(it);
+                    return;
+                }
+            }
         }
 
-        // TODO: if Dirty, enqueue it
+        // Earlier submissions are captured above; later producers observe Initialed and schedule themselves.
+        // Release the registry lock before acquiring the primary-queue lock in EnqueueExecutor.
+        if (previous & (unsigned)DefaultExecutorFlag::kDirty) {
+            this->EnqueueExecutor(exec);
+        }
     }
 
     template<class T>
@@ -255,8 +283,7 @@ namespace uranus::eventloop {
         if (state == DefaultEventLoopState::kShuttingDown || state == DefaultEventLoopState::kTerminated)
             return false;
 
-        const auto id = exec->GetExecutorID();
-        if (id.loop != this->GetEventLoopID())
+        if (const auto id = exec->GetExecutorID(); id.loop != this->GetEventLoopID())
             return false;
 
         {
@@ -268,9 +295,11 @@ namespace uranus::eventloop {
                 return false;
             }
 
+            // Unstarted executors only buffer tasks; they never acquire a primary-queue reference.
             // A worker may have claimed the executor after the producer published Dirty.
             // Running changes only under this lock, so this check also excludes active disposal.
-            if (exec->queued_ || (exec->state_.load(std::memory_order_acquire) & (unsigned)DefaultExecutorFlag::kRunning)) {
+            const auto exec_state = exec->state_.load(std::memory_order_acquire);
+            if (!(exec_state & (unsigned)DefaultExecutorFlag::kInitialed) || exec->queued_ || (exec_state & (unsigned)DefaultExecutorFlag::kRunning)) {
                 return false;
             }
 
@@ -305,7 +334,7 @@ namespace uranus::eventloop {
                 pending_.pop_front();
                 exec->queued_ = false;
 
-                // Claim Running and clear old Dirty publications without overwriting termination.
+                // Claim Running and clear old Dirty publications without overwriting the lifecycle flags.
                 auto expected = exec->state_.load(std::memory_order_relaxed);
                 while (!exec->state_.compare_exchange_weak(expected,
                     (expected & ~(unsigned)DefaultExecutorFlag::kDirty) | (unsigned)DefaultExecutorFlag::kRunning,
@@ -318,7 +347,7 @@ namespace uranus::eventloop {
 
             // Before Process starts, stopped executors can be disposed immediately.
             // Running stays set throughout disposal to exclude late requeueing.
-            if ((exec->state_.load(std::memory_order_acquire) & (unsigned)DefaultExecutorFlag::kTerminated) || !IsRunning()) {
+            if (!exec->IsRunning()) {
                 this->RemoveExecutor(exec);
                 continue;
             }

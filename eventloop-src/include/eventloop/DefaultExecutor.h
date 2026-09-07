@@ -30,8 +30,9 @@ namespace uranus::eventloop {
      * Executor implementation backed by a concurrent secondary task queue.
      *
      * Producers publish activity, while the owning DefaultEventLoop
-     * controls the primary executor queue. Consumers should retain weak_ptr
-     * bindings and promote them only immediately before submitting work.
+     * controls the primary executor queue. The creator retains shared ownership
+     * through configuration and Start; consumers then retain weak_ptr bindings
+     * and promote them only immediately before submitting work.
      */
     template<class T>
     class DefaultExecutor : public AbstractExecutor {
@@ -48,15 +49,16 @@ namespace uranus::eventloop {
         DefaultExecutor(EventLoopType *loop, const ExecutorID &id);
         ~DefaultExecutor() override;
 
+        /** Registers this executor and schedules buffered work unless shutdown has already won. */
         void Start() override;
 
-        /** Terminates this executor without starting its remaining queued tasks. */
+        /** Terminates this executor; before Start, abandons it without scheduling disposal. */
         void Shutdown() override;
 
-        /** Returns whether this executor and its owning event loop accept work. */
+        /** Returns whether this executor has started and both it and its event loop are running. */
         [[nodiscard]] bool IsRunning() const override;
 
-        /** Submits one task and schedules this executor when necessary. */
+        /** Buffers a task before Start, or schedules this executor when it has started. */
         void Execute(ExecutableType &&elem);
 
     protected:
@@ -75,7 +77,8 @@ namespace uranus::eventloop {
         // Primary-queue membership; every access is protected by EventLoopType::mtx_.
         bool queued_ = false;
 
-        // Running, Dirty and Terminated share one atomic ownership handoff. Terminated is never cleared.
+        // Initialed, Running, Dirty and Terminated share one atomic ownership handoff.
+        // Initialed and Terminated are never cleared.
         // Running covers execution and disposal, and stays set once disposal has been claimed.
         atomic<unsigned> state_;
         ConcurrentQueue<ExecutableType> queue_;
