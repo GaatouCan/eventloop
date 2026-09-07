@@ -7,7 +7,6 @@ namespace uranus::eventloop {
     DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor(loop, id),
           state_(0),
-          // producer_token_(queue_),
           consumer_token_(queue_) {
 
     }
@@ -97,12 +96,12 @@ namespace uranus::eventloop {
         using detail::DefaultExecutorFlag;
 
         // Keep retained handles closed, retain worker ownership and acquire completed publications.
-        // This does not wait for producers that passed IsRunning but have not published yet.
+        // This does not wait for producers that passed submission checks but have not published yet.
         state_.fetch_or((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
 
         bool ret = true;
         while (ret) {
-            // Discard pending work, including the last item, before invoking the close callback.
+            // The local item is destroyed after its cleanup hook, before the next dequeue.
             ExecutableType item;
             if (ret = queue_.try_dequeue(consumer_token_, item); ret) {
                 this->DisposeExecutable(std::move(item));
@@ -117,7 +116,7 @@ namespace uranus::eventloop {
         const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
         // A running worker captures Terminated when releasing Running and queues cleanup itself.
         // Before Start, retain Terminated to prevent registration, but never request disposal.
-        // Repeated shutdown requests already have a worker or caller responsible for cleanup.
+        // For started executors, repeated requests already have a worker or caller responsible for cleanup.
         if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed)
             || (previous & ((unsigned)DefaultExecutorFlag::kTerminated | (unsigned)DefaultExecutorFlag::kRunning))) {
             return;
@@ -133,7 +132,7 @@ namespace uranus::eventloop {
     bool DefaultExecutor<T>::IsRunning() const {
         using detail::DefaultExecutorFlag;
 
-        // Only a started, nonterminated executor can execute work or consult its loop.
+        // Return false for unstarted or terminated executors before consulting the non-owning loop pointer.
         const auto state = state_.load(std::memory_order_acquire);
         return (state & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated))
             == (unsigned)DefaultExecutorFlag::kInitialed

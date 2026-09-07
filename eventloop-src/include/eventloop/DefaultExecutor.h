@@ -10,9 +10,13 @@ namespace uranus::eventloop {
 
     namespace detail {
         enum class DefaultExecutorFlag: unsigned {
+            /** Start committed registry ownership; retained even after removal. */
             kInitialed  = 1u << 0,
+            /** A worker owns dispatch or disposal; remains set after disposal is claimed. */
             kRunning    = 1u << 1,
+            /** Records task publication for Start/worker scheduling; does not count queued tasks. */
             kDirty      = 1u << 2,
+            /** Permanent shutdown request, including when it precedes Start. */
             kTerminated = 1u << 3,
         };
     }
@@ -47,42 +51,64 @@ namespace uranus::eventloop {
         DefaultExecutor() = delete;
 
         DefaultExecutor(EventLoopType *loop, const ExecutorID &id);
+        /** Destroys remaining task objects through queue destruction, without invoking disposal hooks. */
         ~DefaultExecutor() override;
 
-        /** Registers this executor and schedules buffered work unless shutdown has already won. */
+        /**
+         * Publishes completed configuration, registers once and schedules buffered work.
+         * Prior executor shutdown or loop shutdown prevents registration.
+         */
         void Start() override;
 
-        /** Terminates this executor; before Start, abandons it without scheduling disposal. */
+        /**
+         * Sets kTerminated without waiting for worker cleanup. Before Start, only marks
+         * the executor as abandoned; no primary-queue entry or Dispose call is requested.
+         */
         void Shutdown() override;
 
         /** Returns whether this executor has started and both it and its event loop are running. */
         [[nodiscard]] bool IsRunning() const override;
 
-        /** Buffers a task before Start, or schedules this executor when it has started. */
+        /**
+         * Buffers work before Start unless terminated, setting Dirty without entering the primary queue.
+         * After Start, accepts work while both executor and loop are running. The caller retains
+         * a strong executor reference throughout the submission.
+         */
         void Execute(ExecutableType &&elem);
 
     protected:
-        /** Processes one weighted batch; returns true when the batch was not filled. */
+        /**
+         * Processes one batch with positive weight as its size divisor. Returns false for
+         * a full batch or observed shutdown; true permits idling only if no publication requires requeueing.
+         */
         bool Process(int weight) override;
 
-        /** Executes one concrete task after all shutdown checks pass. */
+        /** Worker callback for one task after its shutdown check; invoked without scheduler or registry locks. */
         virtual void ProcessExecutable(ExecutableType &&elem) = 0;
 
+        /** Cleanup hook for each task dequeued by Dispose; the default implementation is empty. */
         virtual void DisposeExecutable(ExecutableType &&elem);
 
+        /**
+         * Drains queued work through DisposeExecutable after unregistration, outside loop locks.
+         * Retains Running/Terminated to prevent rescheduling; does not wait for in-flight producers.
+         */
         void Dispose() override;
 
     private:
 
-        // Primary-queue membership; every access is protected by EventLoopType::mtx_.
+        /** Primary-queue membership, cleared on worker claim; every access uses EventLoopType::mtx_. */
         bool queued_ = false;
 
-        // Initialed, Running, Dirty and Terminated share one atomic ownership handoff.
-        // Initialed and Terminated are never cleared.
-        // Running covers execution and disposal, and stays set once disposal has been claimed.
+        /**
+         * Combines lifecycle flags and the task-publication handoff for producers, Start and workers.
+         * Initialed and Terminated are never cleared; worker claim/release clears Dirty.
+         */
         atomic<unsigned> state_;
+        /** Secondary task storage, including work buffered before Start. */
         ConcurrentQueue<ExecutableType> queue_;
-        // moodycamel::ProducerToken producer_token_;
+
+        /** Reused by Process and Dispose; the scheduler serializes their use even when the worker thread changes. */
         moodycamel::ConsumerToken consumer_token_;
     };
 }
