@@ -1,6 +1,6 @@
-#include "common/pipeline/PipelineContext.h"
+#include "pipeline/PipelineContext.h"
 
-namespace uranus {
+namespace uranus::pipeline {
     PipelineContext::PipelineContext() = default;
     PipelineContext::~PipelineContext() = default;
 }

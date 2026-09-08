@@ -1,11 +1,12 @@
 #pragma once
 
-#include "common/common.export.h"
-#include "common/noncopy.h"
+#include "pipeline.export.h"
 
-namespace uranus {
+#include <common/noncopy.h>
 
-    class COMMON_API PipelineHandler {
+namespace uranus::pipeline {
+
+    class PIPELINE_API PipelineHandler {
 
     public:
         PipelineHandler();
@@ -15,5 +16,4 @@ namespace uranus {
 
         [[nodiscard]] virtual int GetMask() const = 0;
     };
-
 }

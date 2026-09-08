@@ -1,6 +1,6 @@
-#include "common/pipeline/Pipeline.h"
+#include "pipeline/Pipeline.h"
 
-namespace uranus {
+namespace uranus::pipeline {
     Pipeline::Pipeline() = default;
     Pipeline::~Pipeline() = default;
 }

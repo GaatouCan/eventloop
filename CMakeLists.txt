@@ -37,5 +37,6 @@ find_package(spdlog CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
 
 add_subdirectory(common-src)
+add_subdirectory(pipeline-src)
 add_subdirectory(eventloop-src)
 add_subdirectory(network-src)
