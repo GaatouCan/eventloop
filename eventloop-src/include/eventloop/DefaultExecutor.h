@@ -35,8 +35,8 @@ namespace uranus::eventloop {
      * through configuration and Start; consumers then retain weak_ptr bindings
      * and promote them only immediately before submitting work.
      */
-    template<class Derived, class Ex, class LoopType>
-    class DefaultExecutor : public AbstractExecutor<Ex, LoopType> {
+    template<class Derived, class Ex, class Lp>
+    class DefaultExecutor : public AbstractExecutor<Ex, Lp> {
 
         template<class E, class D>
         friend class DefaultEventLoop;
@@ -46,7 +46,7 @@ namespace uranus::eventloop {
 
     public:
         using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
-        using EventLoopType = LoopType;
+        using EventLoopType = Lp;
 
         DefaultExecutor() = delete;
 

@@ -102,7 +102,7 @@ namespace uranus::eventloop {
         [[nodiscard]] bool IsRunning() const override;
 
         /** Submits through an arbitrary registered executor; does nothing when the registry is empty. */
-        void Execute(ExecutableType &&elem);
+        void Execute(ExecutableType &&elem) override;
 
     protected:
         /**
@@ -149,7 +149,8 @@ namespace uranus::eventloop {
 namespace uranus::eventloop {
     template<class Derived, class Ex>
     DefaultEventLoop<Derived, Ex>::DefaultEventLoop() {
-
+        static_assert(std::derived_from<Derived, DefaultEventLoop>);
+        static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType, Derived>>);
     }
 
 

@@ -13,6 +13,8 @@ namespace uranus::eventloop {
         friend class RunnableEventLoop;
 
     public:
+        using ExecutableType = Runnable;
+
         RunnableExecutor(RunnableEventLoop *loop, const ExecutorID &id);
         ~RunnableExecutor() override;
 
