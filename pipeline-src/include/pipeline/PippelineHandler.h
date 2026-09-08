@@ -3,6 +3,7 @@
 #include "pipeline.export.h"
 
 #include <common/noncopy.h>
+#include <concepts>
 
 namespace uranus::pipeline {
 
@@ -16,4 +17,7 @@ namespace uranus::pipeline {
 
         [[nodiscard]] virtual int GetMask() const = 0;
     };
+
+    template<class T>
+    concept PipelineHandlerType = std::derived_from<T, PipelineHandler>;
 }
