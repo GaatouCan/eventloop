@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ExecutorID.h"
+#include "EventLoop.h"
 
 #include <common/noncopy.h>
 
@@ -19,7 +20,7 @@ namespace uranus::eventloop {
 
     public:
         using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
-        using EventLoopType = EventLoop<ExecutableType>;
+        using EventLoopType = typename EventLoop<typename ExecutableType>;
 
         Executor() = default;
         virtual ~Executor() = default;

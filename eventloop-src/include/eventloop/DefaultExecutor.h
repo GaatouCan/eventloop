@@ -46,7 +46,7 @@ namespace uranus::eventloop {
 
     public:
         using ExecutableType = std::remove_cvref_t<std::remove_all_extents_t<Ex>>;
-        using EventLoopType = EventLoop<ExecutableType>;
+        using EventLoopType = typename EventLoop<typename ExecutableType>;
 
         DefaultExecutor() = delete;
 

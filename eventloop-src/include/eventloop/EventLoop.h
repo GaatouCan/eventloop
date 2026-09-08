@@ -28,8 +28,8 @@ namespace uranus::eventloop {
     class EventLoop {
 
     public:
-        using ExecutorType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
-        using ExecutableType = typename ExecutorType::ExecutableType;
+        // using ExecutorType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
+        using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
 
         EventLoop() = default;
         virtual ~EventLoop() = default;
@@ -45,10 +45,10 @@ namespace uranus::eventloop {
         /** Returns whether the loop still accepts and processes work. */
         [[nodiscard]] virtual bool IsRunning() const = 0;
 
-        [[nodiscard]] virtual shared_ptr<ExecutorType> FindExecutor(const ExecutorID &id) const = 0;
+        // [[nodiscard]] virtual shared_ptr<ExecutorType> FindExecutor(const ExecutorID &id) const = 0;
 
         /** Returns a snapshot whose strong references keep the listed executors alive. */
-        [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> GetAllExecutors() const = 0;
+        // [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> GetAllExecutors() const = 0;
 
         virtual void Execute(ExecutableType &&) = 0;
     };

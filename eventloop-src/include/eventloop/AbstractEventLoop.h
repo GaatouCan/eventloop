@@ -41,7 +41,7 @@ namespace uranus::eventloop {
      * use weak_ptr and acquire a temporary strong reference for each operation.
      */
     template<class Ex>
-    class AbstractEventLoop : public EventLoop<Ex> {
+    class AbstractEventLoop : public EventLoop<typename Ex::ExecutableType> {
 
     public:
         using ExecutorType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
@@ -63,10 +63,10 @@ namespace uranus::eventloop {
         shared_ptr<ExecutorType> BuildExecutor(Args &&... args);
 
         /** Returns a retained registry entry, or nullptr if the ID is not registered. */
-        [[nodiscard]] shared_ptr<ExecutorType> FindExecutor(const ExecutorID &id) const override;
+        [[nodiscard]] shared_ptr<ExecutorType> FindExecutor(const ExecutorID &id) const;
 
         /** Returns a snapshot whose strong references keep the listed executors alive. */
-        [[nodiscard]] vector<shared_ptr<ExecutorType>> GetAllExecutors() const override;
+        [[nodiscard]] vector<shared_ptr<ExecutorType>> GetAllExecutors() const;
 
     protected:
         /** Returns the first registry entry, or nullptr when empty; selection follows map iteration order. */

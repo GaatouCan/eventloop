@@ -26,7 +26,7 @@ namespace uranus::eventloop {
             return;
         }
 
-        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+        if (auto *loop = dynamic_cast<DefaultEventLoop<Derived> *>(this->GetEventLoop())) {
             loop->RegisterExecutor(std::dynamic_pointer_cast<Derived>(this->shared_from_this()));
         }
     }
@@ -56,7 +56,7 @@ namespace uranus::eventloop {
         }
 
         // Without a worker owner, this producer owes a primary-queue opportunity.
-        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+        if (auto *loop = dynamic_cast<DefaultEventLoop<Derived> *>(this->GetEventLoop())) {
             loop->EnqueueExecutor(std::dynamic_pointer_cast<Derived>(this->shared_from_this()));
         }
     }
@@ -123,7 +123,7 @@ namespace uranus::eventloop {
         }
 
         // With no worker owner, request a cleanup node; primary-queue membership is checked under its lock.
-        if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
+        if (auto *loop = dynamic_cast<DefaultEventLoop<Derived> *>(this->GetEventLoop())) {
             loop->EnqueueExecutor(std::dynamic_pointer_cast<Derived>(this->shared_from_this()));
         }
     }

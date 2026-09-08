@@ -76,7 +76,7 @@ namespace uranus::eventloop {
     template<class Ex>
     class DefaultEventLoop : public AbstractEventLoop<Ex> {
 
-        template<class D, class E, class L>
+        template<class D, class E>
         friend class DefaultExecutor;
 
     public:
