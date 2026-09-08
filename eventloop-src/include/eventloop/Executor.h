@@ -14,12 +14,12 @@ namespace uranus::eventloop {
      * Application components then retain weak_ptr<Executor> for long-lived bindings
      * and promote it with lock() for each operation. Work may be buffered before Start.
      */
-    template<class Ex, class Lp>
+    template<class Ex>
     class Executor {
 
     public:
         using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
-        using EventLoopType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Lp>>>;
+        using EventLoopType = EventLoop<ExecutableType>;
 
         Executor() = default;
         virtual ~Executor() = default;

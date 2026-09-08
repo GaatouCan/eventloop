@@ -15,8 +15,6 @@ namespace uranus::eventloop {
     using std::vector;
     using std::function;
 
-    // class Executor;
-
 
     /**
      * Abstract interface for an executor-owning event loop.

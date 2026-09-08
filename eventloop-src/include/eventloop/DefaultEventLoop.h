@@ -73,8 +73,8 @@ namespace uranus::eventloop {
      * Shutdown coordinates registered executors; objects still awaiting Start
      * remain under their callers' ownership.
      */
-    template<class Derived, class Ex>
-    class DefaultEventLoop : public AbstractEventLoop<Derived, Ex> {
+    template<class Ex>
+    class DefaultEventLoop : public AbstractEventLoop<Ex> {
 
         template<class D, class E, class L>
         friend class DefaultExecutor;
@@ -82,6 +82,7 @@ namespace uranus::eventloop {
     public:
         using ExecutorType = Ex;
         using ExecutableType = typename ExecutorType::ExecutableType;
+        using Derived = typename ExecutorType::EventLoopType;
         
         DefaultEventLoop();
         ~DefaultEventLoop() override;
@@ -147,15 +148,15 @@ namespace uranus::eventloop {
 #include "eventloop/internal/DefaultExecutor.inl"
 
 namespace uranus::eventloop {
-    template<class Derived, class Ex>
-    DefaultEventLoop<Derived, Ex>::DefaultEventLoop() {
+    template<class Ex>
+    DefaultEventLoop<Ex>::DefaultEventLoop() {
         static_assert(std::derived_from<Derived, DefaultEventLoop>);
-        static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType, Derived>>);
+        static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType>>);
     }
 
 
-    template<class Derived, class Ex>
-    DefaultEventLoop<Derived, Ex>::~DefaultEventLoop() {
+    template<class Ex>
+    DefaultEventLoop<Ex>::~DefaultEventLoop() {
         for (auto &th: workers_) {
             if (th.joinable()) {
                 th.join();
@@ -163,8 +164,8 @@ namespace uranus::eventloop {
         }
     }
 
-    template<class Derived, class Ex>
-    void DefaultEventLoop<Derived, Ex>::Run(int num) {
+    template<class Ex>
+    void DefaultEventLoop<Ex>::Run(int num) {
         using detail::DefaultEventLoopState;
 
         // Only one caller may claim an event loop that has not been run before.
@@ -199,8 +200,8 @@ namespace uranus::eventloop {
         state_.store(DefaultEventLoopState::kTerminated, std::memory_order_release);
     }
 
-    template<class Derived, class Ex>
-    void DefaultEventLoop<Derived, Ex>::Shutdown() {
+    template<class Ex>
+    void DefaultEventLoop<Ex>::Shutdown() {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
@@ -237,13 +238,13 @@ namespace uranus::eventloop {
         cv_.notify_all();
     }
 
-    template<class Derived, class Ex>
-    bool DefaultEventLoop<Derived, Ex>::IsRunning() const {
+    template<class Ex>
+    bool DefaultEventLoop<Ex>::IsRunning() const {
         return state_.load(std::memory_order_acquire) == detail::DefaultEventLoopState::kRunning;
     }
 
-    template<class Derived, class Ex>
-    void DefaultEventLoop<Derived, Ex>::Execute(ExecutableType &&elem) {
+    template<class Ex>
+    void DefaultEventLoop<Ex>::Execute(ExecutableType &&elem) {
         // The registry returns a short-lived strong reference for this submission only.
         auto exec = this->RandomExecutor();
         if (exec != nullptr) {
@@ -251,8 +252,8 @@ namespace uranus::eventloop {
         }
     }
 
-    template<class Derived, class Ex>
-    void DefaultEventLoop<Derived, Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
+    template<class Ex>
+    void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
@@ -298,8 +299,8 @@ namespace uranus::eventloop {
         }
     }
 
-    template<class Derived, class Ex>
-    bool DefaultEventLoop<Derived, Ex>::EnqueueExecutor(const shared_ptr<ExecutorType> &exec) {
+    template<class Ex>
+    bool DefaultEventLoop<Ex>::EnqueueExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
@@ -336,8 +337,8 @@ namespace uranus::eventloop {
         return true;
     }
 
-    template<class Derived, class Ex>
-    void DefaultEventLoop<Derived, Ex>::WorkerLoop(int weight) {
+    template<class Ex>
+    void DefaultEventLoop<Ex>::WorkerLoop(int weight) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 

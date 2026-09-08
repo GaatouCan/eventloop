@@ -23,15 +23,15 @@ namespace uranus::eventloop {
      * retains a strong executor reference through configuration and Start; later
      * application bindings use weak_ptr and retain the executor during each call.
      */
-    template<class Ex, class Lp>
-    class AbstractExecutor : public Executor<Ex, Lp>, public enable_shared_from_this<AbstractExecutor<Ex, Lp>> {
+    template<class Ex>
+    class AbstractExecutor : public Executor<Ex>, public enable_shared_from_this<AbstractExecutor<Ex>> {
 
-        template<class E, class D>
+        template<class E>
         friend class AbstractEventLoop;
 
     public:
         using ExecutableType = std::remove_cvref_t<std::remove_all_extents_t<Ex>>;
-        using EventLoopType = std::remove_cvref_t<std::remove_all_extents_t<Lp>>;
+        using EventLoopType = EventLoop<ExecutableType>;
 
         AbstractExecutor() = delete;
 
@@ -51,13 +51,13 @@ namespace uranus::eventloop {
         const ExecutorID id_;
     };
 
-    template<class Ex, class LoopType>
-    AbstractExecutor<Ex, LoopType>::AbstractExecutor(EventLoopType *loop, const ExecutorID &id)
+    template<class Ex>
+    AbstractExecutor<Ex>::AbstractExecutor(EventLoopType *loop, const ExecutorID &id)
         : loop_(loop),
           id_(id){
 
     }
 
-    template<class Ex, class LoopType>
-    AbstractExecutor<Ex, LoopType>::~AbstractExecutor() = default;
+    template<class Ex>
+    AbstractExecutor<Ex>::~AbstractExecutor() = default;
 }
