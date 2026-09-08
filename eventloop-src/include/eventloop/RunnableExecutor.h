@@ -1,13 +1,14 @@
 #pragma once
 
 #include "DefaultExecutor.h"
+#include "eventloop.export.h"
 
 namespace uranus::eventloop {
 
     class RunnableEventLoop;
 
 
-    class EVENTLOOP_API RunnableExecutor final : public DefaultExecutor<Runnable> {
+    class EVENTLOOP_API RunnableExecutor final : public DefaultExecutor<RunnableExecutor, Runnable, RunnableEventLoop> {
 
         friend class RunnableEventLoop;
 

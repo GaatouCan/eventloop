@@ -27,9 +27,6 @@ namespace uranus::eventloop {
     using MoveOnlyRunnable = move_only_function<void()>;
     using Runnable = function<void()>;
 
-    template<class T>
-    class DefaultEventLoop;
-
     /**
      * Executor implementation backed by a concurrent secondary task queue.
      *
@@ -38,15 +35,18 @@ namespace uranus::eventloop {
      * through configuration and Start; consumers then retain weak_ptr bindings
      * and promote them only immediately before submitting work.
      */
-    template<class T>
-    class DefaultExecutor : public AbstractExecutor {
+    template<class Derived, class Ex, class LoopType>
+    class DefaultExecutor : public AbstractExecutor<Ex, LoopType> {
 
-        template<class U>
+        template<class E, class D>
         friend class DefaultEventLoop;
 
+        template<class E, class D>
+        friend class AbstractEventLoop;
+
     public:
-        using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
-        using EventLoopType = DefaultEventLoop<ExecutableType>;
+        using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
+        using EventLoopType = LoopType;
 
         DefaultExecutor() = delete;
 
@@ -74,7 +74,7 @@ namespace uranus::eventloop {
          * After Start, accepts work while both executor and loop are running. The caller retains
          * a strong executor reference throughout the submission.
          */
-        void Execute(ExecutableType &&elem);
+        void Execute(ExecutableType &&elem) override;
 
     protected:
         /**

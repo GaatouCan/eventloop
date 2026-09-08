@@ -3,21 +3,21 @@
 #include "eventloop/DefaultExecutor.h"
 
 namespace uranus::eventloop {
-    template<class T>
-    DefaultExecutor<T>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
-        : AbstractExecutor(loop, id),
+    template<class Derived, class Ex, class LoopType>
+    DefaultExecutor<Derived, Ex, LoopType>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
+        : AbstractExecutor<Ex, LoopType>(loop, id),
           state_(0),
           consumer_token_(queue_) {
 
     }
 
-    template<class T>
-    DefaultExecutor<T>::~DefaultExecutor() {
+    template<class Derived, class Ex, class LoopType>
+    DefaultExecutor<Derived, Ex, LoopType>::~DefaultExecutor() {
 
     }
 
-    template<class T>
-    void DefaultExecutor<T>::Start() {
+    template<class Derived, class Ex, class LoopType>
+    void DefaultExecutor<Derived, Ex, LoopType>::Start() {
         using detail::DefaultExecutorFlag;
 
         // Shutdown before Start permanently abandons this executor without scheduling disposal.
@@ -27,18 +27,18 @@ namespace uranus::eventloop {
         }
 
         if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
-            loop->RegisterExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->RegisterExecutor(std::dynamic_pointer_cast<Derived>(this->shared_from_this()));
         }
     }
 
-    template<class T>
-    void DefaultExecutor<T>::Execute(ExecutableType &&elem) {
+    template<class Derived, class Ex, class LoopType>
+    void DefaultExecutor<Derived, Ex, LoopType>::Execute(ExecutableType &&elem) {
         using detail::DefaultExecutorFlag;
 
         // Unstarted executors may buffer work without entering the scheduler.
         const auto state = state_.load(std::memory_order_acquire);
         if ((state & (unsigned)DefaultExecutorFlag::kTerminated)
-            || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !GetEventLoop()->IsRunning())) {
+            || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->GetEventLoop()->IsRunning())) {
             return;
         }
 
@@ -57,12 +57,12 @@ namespace uranus::eventloop {
 
         // Without a worker owner, this producer owes a primary-queue opportunity.
         if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
-            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->EnqueueExecutor(std::dynamic_pointer_cast<Derived>(this->shared_from_this()));
         }
     }
 
-    template<class T>
-    bool DefaultExecutor<T>::Process(int weight) {
+    template<class Derived, class Ex, class LoopType>
+    bool DefaultExecutor<Derived, Ex, LoopType>::Process(int weight) {
         // Capture a bounded batch so one executor cannot monopolize a worker.
         const size_t length = queue_.size_approx();
         const auto divisor = static_cast<size_t>(weight);
@@ -86,13 +86,13 @@ namespace uranus::eventloop {
         return num < count;
     }
 
-    template<class T>
-    void DefaultExecutor<T>::DisposeExecutable(ExecutableType &&elem) {
+    template<class Derived, class Ex, class LoopType>
+    void DefaultExecutor<Derived, Ex, LoopType>::DisposeExecutable(ExecutableType &&elem) {
 
     }
 
-    template<class T>
-    void DefaultExecutor<T>::Dispose() {
+    template<class Derived, class Ex, class LoopType>
+    void DefaultExecutor<Derived, Ex, LoopType>::Dispose() {
         using detail::DefaultExecutorFlag;
 
         // Keep retained handles closed, retain worker ownership and acquire completed publications.
@@ -109,8 +109,8 @@ namespace uranus::eventloop {
         }
     }
 
-    template<class T>
-    void DefaultExecutor<T>::Shutdown() {
+    template<class Derived, class Ex, class LoopType>
+    void DefaultExecutor<Derived, Ex, LoopType>::Shutdown() {
         using detail::DefaultExecutorFlag;
 
         const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
@@ -124,18 +124,18 @@ namespace uranus::eventloop {
 
         // With no worker owner, request a cleanup node; primary-queue membership is checked under its lock.
         if (auto *loop = dynamic_cast<EventLoopType *>(this->GetEventLoop())) {
-            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->EnqueueExecutor(std::dynamic_pointer_cast<Derived>(this->shared_from_this()));
         }
     }
 
-    template<class T>
-    bool DefaultExecutor<T>::IsRunning() const {
+    template<class Derived, class Ex, class LoopType>
+    bool DefaultExecutor<Derived, Ex, LoopType>::IsRunning() const {
         using detail::DefaultExecutorFlag;
 
         // Return false for unstarted or terminated executors before consulting the non-owning loop pointer.
         const auto state = state_.load(std::memory_order_acquire);
         return (state & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated))
             == (unsigned)DefaultExecutorFlag::kInitialed
-            && GetEventLoop()->IsRunning();
+            && this->GetEventLoop()->IsRunning();
     }
 }

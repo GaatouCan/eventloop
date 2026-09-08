@@ -26,11 +26,15 @@ namespace uranus::eventloop {
      * weak_ptr<Executor> instead, call lock() immediately before use, and skip
      * the operation when the executor has expired.
      */
-    class EVENTLOOP_API EventLoop {
+    template<class Ex>
+    class EventLoop {
 
     public:
-        EventLoop();
-        virtual ~EventLoop();
+        // using ExecutorType = std::remove_cvref_t<std::remove_all_extents_t<Ex>>;
+        // using ExecutableType = typename ExecutorType::ExecutableType;
+
+        EventLoop() = default;
+        virtual ~EventLoop() = default;
 
         DISABLE_COPY_MOVE(EventLoop)
 
