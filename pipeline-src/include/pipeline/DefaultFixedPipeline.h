@@ -4,17 +4,28 @@
 #include "DefaultPipelineContext.h"
 
 #include <vector>
+#include <stdexcept>
+
+#include "PipelineInboundHandler.h"
+#include "PipelineOutboundHandler.h"
 
 namespace uranus::pipeline {
 
     using std::vector;
+    using std::unique_ptr;
 
-    template<class Ctx>
-    class DefaultFixedPipeline : public virtual Pipeline<typename Ctx::HandlerType> {
+    template<PipelineHandlerType T>
+    class DefaultFixedPipeline : public virtual Pipeline<T> {
+
+        struct PipelineNode final {
+            size_t index;
+            int inbound_mask;
+            int outbound_mask;
+            unique_ptr<T> handler;
+        };
 
     public:
-        using HandlerType = Ctx::HandlerType;
-        using ContextType = Ctx;
+        using HandlerType = T;
 
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
@@ -22,47 +33,74 @@ namespace uranus::pipeline {
         Pipeline<HandlerType> &AddLast(HandlerType *handler) override;
 
     protected:
-        // ContextType *FindNextInboundHandler(int mask, ContextType *cur);
-        // ContextType *FindPreviousOutboundHandler(int mask, ContextType *cur);
+        template<typename Func>
+        void ForeachInboundHandler(int mask, Func &&func) const;
+
+        template<typename Func>
+        void ForeachOutboundHandler(int mask, Func &&func) const;
 
     private:
-        vector<Ctx> handlers_;
+        vector<PipelineNode> nodes_;
     };
 
-    template<class Ctx>
-    DefaultFixedPipeline<Ctx>::DefaultFixedPipeline() {
-        static_assert(std::derived_from<Ctx, DefaultPipelineContext<HandlerType>>);
+    template<PipelineHandlerType T>
+    DefaultFixedPipeline<T>::DefaultFixedPipeline() {
     }
 
-    template<class Ctx>
-    DefaultFixedPipeline<Ctx>::~DefaultFixedPipeline() = default;
+    template<PipelineHandlerType T>
+    DefaultFixedPipeline<T>::~DefaultFixedPipeline() {
+    }
 
-    template<class Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::AddLast(HandlerType *handler) {
+    template<PipelineHandlerType T>
+    Pipeline<T> &DefaultFixedPipeline<T>::AddLast(HandlerType *handler) {
         if (handler == nullptr)
-            return this;
+            throw std::invalid_argument("Handler must not be nullptr");
 
-        handlers_.emplace_back(this, handlers_.size(), handler);
-        return this;
+        PipelineNode node;
+        node.index = nodes_.size();
+
+        if (const auto *inbound = dynamic_cast<PipelineInboundHandler *>(handler)) {
+            node.inbound_mask = inbound->GetInboundMask();
+        }
+
+        if (const auto *outbound = dynamic_cast<PipelineOutboundHandler *>(handler)) {
+            node.outbound_mask = outbound->GetOutboundMask();
+        }
+
+        node.handler = unique_ptr<T>(handler);
+        nodes_.emplace_back(std::move(node));
+
+        return *this;
     }
 
-    // template<class Ctx>
-    // DefaultFixedPipeline<Ctx>::ContextType *DefaultFixedPipeline<Ctx>::FindNextInboundHandler(int mask, ContextType *cur) {
-    //     size_t idx = cur == nullptr ? 0 : cur->index_;
-    //     while (idx++ < handlers_.size()) {
-    //         if (handlers_[idx].inbound_mask_ & mask)
-    //             return &handlers_[idx];
-    //     }
-    //     return nullptr;
-    // }
-    //
-    // template<class Ctx>
-    // DefaultFixedPipeline<Ctx>::ContextType *DefaultFixedPipeline<Ctx>::FindPreviousOutboundHandler(int mask, ContextType *cur) {
-    //     size_t idx = cur == nullptr ? handlers_.size() - 1 : cur->index_ - 1;
-    //     do {
-    //         if (handlers_[idx].outbound_mask_ & mask)
-    //             return &handlers_[idx];
-    //     } while (idx-- != 0);
-    //     return nullptr;
-    // }
+    template<PipelineHandlerType T>
+    template<typename Func>
+    void DefaultFixedPipeline<T>::ForeachInboundHandler(int mask, Func &&func) const {
+        for (const auto &node : nodes_) {
+            if (node.inbound_mask == 0)
+                continue;
+
+            if (node.inbound_mask & mask) {
+                T *handler = node.handler.get();
+                if (const bool ret = std::invoke(func, handler); !ret)
+                    return;
+            }
+        }
+    }
+
+    template<PipelineHandlerType T>
+    template<typename Func>
+    void DefaultFixedPipeline<T>::ForeachOutboundHandler(int mask, Func &&func) const {
+        for (auto it = nodes_.crbegin(); it != nodes_.crend(); ++it) {
+            const auto &node = *it;
+            if (node.outbound_mask == 0)
+                continue;
+
+            if (node.outbound_mask & mask) {
+                T *handler = node.handler.get();
+                if (const bool ret = std::invoke(func, handler); !ret)
+                    return;
+            }
+        }
+    }
 }
