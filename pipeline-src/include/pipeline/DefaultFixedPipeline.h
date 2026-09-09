@@ -13,12 +13,17 @@ namespace uranus::pipeline {
     class DefaultFixedPipeline : public virtual Pipeline<typename Ctx::HandlerType> {
 
     public:
-        using HandlerType = typename Ctx::HandlerType;
+        using HandlerType = Ctx::HandlerType;
+        using ContextType = Ctx;
 
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
 
         Pipeline<HandlerType> &AddLast(HandlerType *handler) override;
+
+    protected:
+        ContextType *FindNextInboundHandler(int mask, const ContextType &cur);
+        ContextType *FindPreviousOutboundHandler(int mask, const ContextType &cur);
 
     private:
         vector<Ctx> handlers_;
@@ -30,15 +35,34 @@ namespace uranus::pipeline {
     }
 
     template<class Ctx>
-    DefaultFixedPipeline<Ctx>::~DefaultFixedPipeline() {
-    }
+    DefaultFixedPipeline<Ctx>::~DefaultFixedPipeline() = default;
 
     template<class Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::AddLast(HandlerType *handler) {
         if (handler == nullptr)
             return this;
 
-        handlers_.emplace_back(this, handler);
+        handlers_.emplace_back(this, handlers_.size(), handler);
         return this;
+    }
+
+    template<class Ctx>
+    Ctx *DefaultFixedPipeline<Ctx>::FindNextInboundHandler(int mask, const Ctx &cur) {
+        size_t idx = cur.index_;
+        while (idx++ < handlers_.size()) {
+            if (handlers_[idx].inbound_mask_ & mask)
+                return &handlers_[idx];
+        }
+        return nullptr;
+    }
+
+    template<class Ctx>
+    Ctx *DefaultFixedPipeline<Ctx>::FindPreviousOutboundHandler(int mask, const Ctx &cur) {
+        int idx = cur.index_;
+        while (idx-- >= 0) {
+            if (handlers_[idx].outbound_mask_ & mask)
+                return &handlers_[idx];
+        }
+        return nullptr;
     }
 }

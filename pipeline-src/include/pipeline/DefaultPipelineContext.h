@@ -16,7 +16,7 @@ namespace uranus::pipeline {
     public:
         using HandlerType = T;
 
-        DefaultPipelineContext(Pipeline<T> *pipeline, T *handler);
+        DefaultPipelineContext(Pipeline<T> *pipeline, size_t index, T *handler);
         ~DefaultPipelineContext() override;
 
         [[nodiscard]] T *GetHandler() const override { return handler_.get(); }
@@ -27,6 +27,8 @@ namespace uranus::pipeline {
     private:
         Pipeline<T> *const pipeline_;
 
+        const size_t index_;
+
         const int inbound_mask_;
         const int outbound_mask_;
 
@@ -34,8 +36,9 @@ namespace uranus::pipeline {
     };
 
     template<PipelineHandlerType T>
-    DefaultPipelineContext<T>::DefaultPipelineContext(Pipeline<T> *pipeline, T *handler)
+    DefaultPipelineContext<T>::DefaultPipelineContext(Pipeline<T> *pipeline, size_t index, T *handler)
         : pipeline_(pipeline),
+          index_(index),
           inbound_mask_(handler->GetInboundMask()),
           outbound_mask_(handler->GetOutboundMask()),
           handler_(handler) {
