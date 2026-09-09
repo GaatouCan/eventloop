@@ -14,20 +14,30 @@ namespace uranus::pipeline {
     class DefaultPipelineContext : public virtual PipelineContext<T> {
 
     public:
+        using HandlerType = T;
+
         DefaultPipelineContext(Pipeline<T> *pipeline, T *handler);
         ~DefaultPipelineContext() override;
+
+        [[nodiscard]] T *GetHandler() const override { return handler_.get(); }
+
+        [[nodiscard]] int GetInboundMask() const override { return inbound_mask_; }
+        [[nodiscard]] int GetOutboundMask() const override { return outbound_mask_; }
 
     private:
         Pipeline<T> *const pipeline_;
 
-        const int mask_;
+        const int inbound_mask_;
+        const int outbound_mask_;
+
         unique_ptr<T> handler_;
     };
 
     template<PipelineHandlerType T>
     DefaultPipelineContext<T>::DefaultPipelineContext(Pipeline<T> *pipeline, T *handler)
         : pipeline_(pipeline),
-          mask_(handler->GetMask()),
+          inbound_mask_(handler->GetInboundMask()),
+          outbound_mask_(handler->GetOutboundMask()),
           handler_(handler) {
     }
 

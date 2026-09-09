@@ -9,6 +9,8 @@ namespace uranus::pipeline {
     public:
         PipelineOutboundHandler();
         ~PipelineOutboundHandler() override;
+
+        [[nodiscard]] virtual int GetOutboundMask() const = 0;
     };
 
 }

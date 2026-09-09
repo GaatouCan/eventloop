@@ -15,7 +15,9 @@ namespace uranus::pipeline {
         virtual ~PipelineContext() = default;
 
         [[nodiscard]] virtual T *GetHandler() const = 0;
-        [[nodiscard]] virtual int GetHandlerMask() const = 0;
+
+        [[nodiscard]] virtual int GetInboundMask() const = 0;
+        [[nodiscard]] virtual int GetOutboundMask() const = 0;
     };
 
 }
