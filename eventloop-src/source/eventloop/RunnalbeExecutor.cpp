@@ -4,7 +4,8 @@
 
 namespace uranus::eventloop {
     RunnableExecutor::RunnableExecutor(EventLoop<Runnable> *loop, const ExecutorID &id)
-        : DefaultExecutor(loop, id) {
+        : AbstractExecutor(loop, id),
+          DefaultExecutor(loop, id) {
     }
 
     RunnableExecutor::~RunnableExecutor() = default;
