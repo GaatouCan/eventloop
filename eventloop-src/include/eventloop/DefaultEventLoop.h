@@ -78,8 +78,7 @@ namespace uranus::eventloop {
 
     public:
         using ExecutorType = Ex;
-        using ExecutableType = typename ExecutorType::ExecutableType;
-        using Derived = typename ExecutorType::EventLoopType;
+        using ExecutableType = ExecutorType::ExecutableType;
         
         DefaultEventLoop();
         ~DefaultEventLoop() override;
@@ -147,7 +146,6 @@ namespace uranus::eventloop {
 namespace uranus::eventloop {
     template<ExecutorType Ex>
     DefaultEventLoop<Ex>::DefaultEventLoop() {
-        static_assert(std::derived_from<Derived, DefaultEventLoop>);
         static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType>>);
     }
 
