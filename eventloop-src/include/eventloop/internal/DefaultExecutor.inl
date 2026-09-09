@@ -22,7 +22,8 @@ namespace uranus::eventloop {
 
         // Shutdown before Start permanently abandons this executor without scheduling disposal.
         if (state_.load(std::memory_order_acquire)
-            & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)) {
+            & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)
+        ) {
             return;
         }
 

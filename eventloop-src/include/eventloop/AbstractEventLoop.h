@@ -1,6 +1,7 @@
 #pragma once
 
 #include "eventloop.export.h"
+
 #include "EventLoop.h"
 #include "AbstractExecutor.h"
 
@@ -32,89 +33,64 @@ namespace uranus::eventloop {
     using absl::flat_hash_map;
 
 
-    /**
-     * Base implementation that owns the executor registry and its identifiers.
-     *
-     * BuildExecutor only allocates an ID and constructs an executor. Registration
-     * during Start gives the registry a strong reference until RemoveExecutor.
-     * The creator retains ownership through startup; later application bindings
-     * use weak_ptr and acquire a temporary strong reference for each operation.
-     */
-    template<class Ex>
-    class AbstractEventLoop : public EventLoop<typename Ex::ExecutableType> {
+    template<ExecutorType Exec>
+    class AbstractEventLoop : public EventLoop<typename Exec::ExecutableType> {
 
     public:
-        using ExecutorType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
+        using ExecutorType = kClearType<Exec>;
         using ExecutableType = ExecutorType::ExecutableType;
-        using Derived = ExecutorType::EventLoopType;
 
         AbstractEventLoop();
         ~AbstractEventLoop() override;
 
-        /** Returns the identifier shared by every executor owned by this loop. */
         [[nodiscard]] int32_t GetEventLoopID() const noexcept;
 
-        /**
-         * Constructs Ex with a Derived loop pointer and a new ID, without registering it.
-         * The caller retains ownership through configuration and Start. Abandoning an
-         * unstarted executor destroys it normally without Dispose or ID recycling.
-         */
-        template<class ... Args>
+
+        template<class... Args>
         shared_ptr<ExecutorType> BuildExecutor(Args &&... args);
 
-        /** Returns a retained registry entry, or nullptr if the ID is not registered. */
-        [[nodiscard]] shared_ptr<Executor<ExecutableType>> FindExecutor(const ExecutorID &id) const override;
 
-        /** Returns a snapshot whose strong references keep the listed executors alive. */
+        [[nodiscard]] shared_ptr<Executor<ExecutableType>> FindExecutor(const ExecutorID &id) const override;
         [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> GetAllExecutors() const override;
 
     protected:
-        /** Returns the first registry entry, or nullptr when empty; selection follows map iteration order. */
-        [[nodiscard]] shared_ptr<Ex> RandomExecutor() const;
+        [[nodiscard]] shared_ptr<ExecutorType> RandomExecutor() const;
 
-        /** Stores a nonnull executor under the registry lock; derived classes handle activation and scheduling. */
-        virtual void RegisterExecutor(const shared_ptr<Ex> &exec);
+        virtual void RegisterExecutor(const shared_ptr<ExecutorType> &exec);
 
-        /** Unregisters the ID, invokes Dispose outside the registry lock, then recycles its index. */
         virtual void RemoveExecutor(const ExecutorID &id);
-
-        /** Removes a retained executor with the same cleanup sequence; absent entries require no cleanup. */
-        virtual void RemoveExecutor(const shared_ptr<Ex> &exec);
+        virtual void RemoveExecutor(const shared_ptr<ExecutorType> &exec);
 
     private:
-        /** Allocated by the process-wide factory and recycled when this loop is destroyed. */
         const int32_t loop_id_;
-        /** Allocates per-loop executor indices; indices abandoned before Start are intentionally not recycled. */
         IdentAllocator<int32_t, true> id_alloc_;
 
     protected:
-        /** Protects registry access; Dispose runs after this lock has been released. */
         mutable shared_mutex exec_mtx_;
-        /** Strong references acquired by registration; BuildExecutor alone does not insert an entry. */
-        flat_hash_map<ExecutorID, shared_ptr<Ex>> exec_map_;
+        flat_hash_map<ExecutorID, shared_ptr<ExecutorType>> exec_map_;
     };
 
-    template<class Ex>
+    template<ExecutorType Ex>
     AbstractEventLoop<Ex>::AbstractEventLoop()
         : loop_id_(detail::EventLoopIdentFactory::Instance().AcquireID()),
           id_alloc_(1) {
-        static_assert(std::derived_from<Ex, AbstractExecutor<ExecutableType>>);
+        static_assert(std::derived_from<ExecutorType, AbstractExecutor<ExecutableType>>);
     }
 
-    template<class Ex>
+    template<ExecutorType Ex>
     AbstractEventLoop<Ex>::~AbstractEventLoop() {
         detail::EventLoopIdentFactory::Instance().RecycleID(loop_id_);
     }
 
-    template<class Ex>
+    template<ExecutorType Ex>
     int32_t AbstractEventLoop<Ex>::GetEventLoopID() const noexcept {
         return loop_id_;
     }
 
-    template<class Ex>
+    template<ExecutorType Ex>
     template<class... Args>
     shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::BuildExecutor(Args &&...args) {
-        auto *self = dynamic_cast<Derived *>(this);
+        auto *self = dynamic_cast<EventLoop<ExecutableType> *>(this);
         if (self == nullptr) {
             throw std::bad_cast();
         }
@@ -132,7 +108,7 @@ namespace uranus::eventloop {
         return exec;
     }
 
-    template<class Ex>
+    template<ExecutorType Ex>
     shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>> AbstractEventLoop<Ex>::FindExecutor(const ExecutorID &id) const {
         // The returned strong reference is intended for immediate, bounded use.
         std::shared_lock lock(exec_mtx_);
@@ -140,7 +116,7 @@ namespace uranus::eventloop {
         return it == exec_map_.end() ? nullptr : it->second;
     }
 
-    template<class Ex>
+    template<ExecutorType Ex>
     vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::GetAllExecutors() const {
         // Hold the registry lock only while copying a consistent snapshot.
         vector<shared_ptr<Executor<ExecutableType>>> result;
@@ -156,8 +132,8 @@ namespace uranus::eventloop {
         return result;
     }
 
-    template<class Ex>
-    shared_ptr<Ex> AbstractEventLoop<Ex>::RandomExecutor() const {
+    template<ExecutorType Ex>
+    shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::RandomExecutor() const {
         // Copy one temporary strong reference while the registry is stable.
         shared_lock lock(exec_mtx_);
         const auto it = exec_map_.begin();
@@ -167,8 +143,8 @@ namespace uranus::eventloop {
         return it->second;
     }
 
-    template<class Ex>
-    void AbstractEventLoop<Ex>::RegisterExecutor(const shared_ptr<Ex> &exec) {
+    template<ExecutorType Ex>
+    void AbstractEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
             return;
 
@@ -176,7 +152,7 @@ namespace uranus::eventloop {
         exec_map_[exec->GetExecutorID()] = exec;
     }
 
-    template<class Ex>
+    template<ExecutorType Ex>
     void AbstractEventLoop<Ex>::RemoveExecutor(const ExecutorID &id) {
         // Removing registry ownership still lets existing strong references postpone object destruction.
         shared_ptr<Ex> exec;
@@ -195,8 +171,8 @@ namespace uranus::eventloop {
         }
     }
 
-    template<class Ex>
-    void AbstractEventLoop<Ex>::RemoveExecutor(const shared_ptr<Ex> &exec) {
+    template<ExecutorType Ex>
+    void AbstractEventLoop<Ex>::RemoveExecutor(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
             return;
 

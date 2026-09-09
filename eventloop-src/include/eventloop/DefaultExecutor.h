@@ -38,15 +38,15 @@ namespace uranus::eventloop {
     template<class Derived, class Ex>
     class DefaultExecutor : public AbstractExecutor<Ex> {
 
-        template<class E>
+        template<ExecutorType E>
         friend class DefaultEventLoop;
 
-        template<class E>
+        template<ExecutorType E>
         friend class AbstractEventLoop;
 
     public:
-        using ExecutableType = std::remove_cvref_t<std::remove_all_extents_t<Ex>>;
-        using EventLoopType = typename EventLoop<typename ExecutableType>;
+        using ExecutableType = kClearType<Ex>;
+        using EventLoopType = EventLoop<ExecutableType>;
 
         DefaultExecutor() = delete;
 
