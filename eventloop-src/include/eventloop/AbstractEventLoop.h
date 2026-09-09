@@ -45,8 +45,8 @@ namespace uranus::eventloop {
 
     public:
         using ExecutorType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
-        using ExecutableType = typename ExecutorType::ExecutableType;
-        using Derived = typename ExecutorType::EventLoopType;
+        using ExecutableType = ExecutorType::ExecutableType;
+        using Derived = ExecutorType::EventLoopType;
 
         AbstractEventLoop();
         ~AbstractEventLoop() override;
@@ -63,10 +63,10 @@ namespace uranus::eventloop {
         shared_ptr<ExecutorType> BuildExecutor(Args &&... args);
 
         /** Returns a retained registry entry, or nullptr if the ID is not registered. */
-        [[nodiscard]] shared_ptr<ExecutorType> FindExecutor(const ExecutorID &id) const;
+        [[nodiscard]] shared_ptr<Executor<ExecutableType>> FindExecutor(const ExecutorID &id) const override;
 
         /** Returns a snapshot whose strong references keep the listed executors alive. */
-        [[nodiscard]] vector<shared_ptr<ExecutorType>> GetAllExecutors() const;
+        [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> GetAllExecutors() const override;
 
     protected:
         /** Returns the first registry entry, or nullptr when empty; selection follows map iteration order. */
@@ -133,7 +133,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::FindExecutor(const ExecutorID &id) const {
+    shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>> AbstractEventLoop<Ex>::FindExecutor(const ExecutorID &id) const {
         // The returned strong reference is intended for immediate, bounded use.
         std::shared_lock lock(exec_mtx_);
         const auto it = exec_map_.find(id);
@@ -141,9 +141,9 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    vector<shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType>> AbstractEventLoop<Ex>::GetAllExecutors() const {
+    vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::GetAllExecutors() const {
         // Hold the registry lock only while copying a consistent snapshot.
-        vector<shared_ptr<ExecutorType>> result;
+        vector<shared_ptr<Executor<ExecutableType>>> result;
 
         {
             shared_lock lock(exec_mtx_);

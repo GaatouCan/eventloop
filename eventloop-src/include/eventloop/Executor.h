@@ -1,12 +1,14 @@
 #pragma once
 
 #include "ExecutorID.h"
-#include "EventLoop.h"
 
 #include <common/noncopy.h>
 
 
 namespace uranus::eventloop {
+
+    template<class Ex>
+    class EventLoop;
 
     /**
      * Abstract handle for submitting work owned by an EventLoop.
@@ -20,7 +22,7 @@ namespace uranus::eventloop {
 
     public:
         using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
-        using EventLoopType = typename EventLoop<typename ExecutableType>;
+        using EventLoopType = EventLoop<ExecutableType>;
 
         Executor() = default;
         virtual ~Executor() = default;
