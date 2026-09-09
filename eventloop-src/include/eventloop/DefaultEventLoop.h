@@ -61,6 +61,9 @@ namespace uranus::eventloop {
     using std::shared_ptr;
     using std::atomic;
     using std::make_shared;
+    
+    template<class E>
+    class DefaultExecutor;
 
     /**
      * Two-level event-loop scheduler for a concrete executable type.
@@ -70,15 +73,15 @@ namespace uranus::eventloop {
      * Shutdown coordinates registered executors; objects still awaiting Start
      * remain under their callers' ownership.
      */
-    template<ExecutorType Ex>
-    class DefaultEventLoop : public AbstractEventLoop<Ex> {
+    template<class Ex>
+    class DefaultEventLoop : public AbstractEventLoop<DefaultExecutor<Ex>> {
 
-        template<class D, class E>
+        template<class E>
         friend class DefaultExecutor;
 
     public:
-        using ExecutorType = Ex;
-        using ExecutableType = ExecutorType::ExecutableType;
+        using ExecutableType = kClearType<Ex>;
+        using ExecutorType = DefaultExecutor<ExecutableType>;
         
         DefaultEventLoop();
         ~DefaultEventLoop() override;
@@ -144,13 +147,13 @@ namespace uranus::eventloop {
 #include "eventloop/internal/DefaultExecutor.inl"
 
 namespace uranus::eventloop {
-    template<ExecutorType Ex>
+    template<class Ex>
     DefaultEventLoop<Ex>::DefaultEventLoop() {
-        static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType>>);
+        // static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType>>);
     }
 
 
-    template<ExecutorType Ex>
+    template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
         for (auto &th: workers_) {
             if (th.joinable()) {
@@ -159,7 +162,7 @@ namespace uranus::eventloop {
         }
     }
 
-    template<ExecutorType Ex>
+    template<class Ex>
     void DefaultEventLoop<Ex>::Run(int num) {
         using detail::DefaultEventLoopState;
 
@@ -195,7 +198,7 @@ namespace uranus::eventloop {
         state_.store(DefaultEventLoopState::kTerminated, std::memory_order_release);
     }
 
-    template<ExecutorType Ex>
+    template<class Ex>
     void DefaultEventLoop<Ex>::Shutdown() {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
@@ -233,12 +236,12 @@ namespace uranus::eventloop {
         cv_.notify_all();
     }
 
-    template<ExecutorType Ex>
+    template<class Ex>
     bool DefaultEventLoop<Ex>::IsRunning() const {
         return state_.load(std::memory_order_acquire) == detail::DefaultEventLoopState::kRunning;
     }
 
-    template<ExecutorType Ex>
+    template<class Ex>
     void DefaultEventLoop<Ex>::Execute(ExecutableType &&elem) {
         // The registry returns a short-lived strong reference for this submission only.
         auto exec = this->RandomExecutor();
@@ -247,7 +250,7 @@ namespace uranus::eventloop {
         }
     }
 
-    template<ExecutorType Ex>
+    template<class Ex>
     void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
@@ -294,7 +297,7 @@ namespace uranus::eventloop {
         }
     }
 
-    template<ExecutorType Ex>
+    template<class Ex>
     bool DefaultEventLoop<Ex>::EnqueueExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
@@ -332,7 +335,7 @@ namespace uranus::eventloop {
         return true;
     }
 
-    template<ExecutorType Ex>
+    template<class Ex>
     void DefaultEventLoop<Ex>::WorkerLoop(int weight) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;

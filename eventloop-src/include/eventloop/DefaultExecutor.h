@@ -35,10 +35,10 @@ namespace uranus::eventloop {
      * through configuration and Start; consumers then retain weak_ptr bindings
      * and promote them only immediately before submitting work.
      */
-    template<class Derived, class Ex>
+    template<class Ex>
     class DefaultExecutor : public AbstractExecutor<Ex> {
 
-        template<ExecutorType E>
+        template<class E>
         friend class DefaultEventLoop;
 
         template<ExecutorType E>

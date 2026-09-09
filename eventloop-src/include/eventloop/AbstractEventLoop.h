@@ -46,8 +46,8 @@ namespace uranus::eventloop {
         [[nodiscard]] int32_t GetEventLoopID() const noexcept;
 
 
-        template<class... Args>
-        shared_ptr<ExecutorType> BuildExecutor(Args &&... args);
+        template<class T, class... Args>
+        shared_ptr<kClearType<T>> BuildExecutor(Args &&... args);
 
 
         [[nodiscard]] shared_ptr<Executor<ExecutableType>> FindExecutor(const ExecutorID &id) const override;
@@ -88,8 +88,10 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Ex>
-    template<class... Args>
-    shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::BuildExecutor(Args &&...args) {
+    template<class T, class... Args>
+    shared_ptr<kClearType<T>> AbstractEventLoop<Ex>::BuildExecutor(Args &&...args) {
+        static_assert(std::derived_from<kClearType<T>, ExecutorType>);
+
         auto *self = dynamic_cast<EventLoop<ExecutableType> *>(this);
         if (self == nullptr) {
             throw std::bad_cast();
@@ -98,7 +100,7 @@ namespace uranus::eventloop {
         const int32_t idx = id_alloc_.AcquireID();
         const ExecutorID id(loop_id_, idx);
 
-        auto exec = make_shared<Ex>(self, id, std::forward<Args>(args)...);
+        auto exec = make_shared<kClearType<T>>(self, id, std::forward<Args>(args)...);
 
         if (exec == nullptr) {
             id_alloc_.RecycleID(idx);
