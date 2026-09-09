@@ -9,6 +9,8 @@ namespace uranus::pipeline {
     class PIPELINE_API PipelineContext {
 
     public:
+        using HandlerType = T;
+
         PipelineContext() = default;
         virtual ~PipelineContext() = default;
 
