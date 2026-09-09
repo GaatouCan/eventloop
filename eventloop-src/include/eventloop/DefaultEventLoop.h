@@ -65,6 +65,9 @@ namespace uranus::eventloop {
     template<class E>
     class DefaultExecutor;
 
+    template<class Ex>
+    class AbstractExecutor;
+
     /**
      * Two-level event-loop scheduler for a concrete executable type.
      *
@@ -74,7 +77,7 @@ namespace uranus::eventloop {
      * remain under their callers' ownership.
      */
     template<class Ex>
-    class DefaultEventLoop : public virtual AbstractEventLoop<DefaultExecutor<Ex>> {
+    class DefaultEventLoop : public virtual AbstractEventLoop<AbstractExecutor<Ex>> {
 
         template<class E>
         friend class DefaultExecutor;
@@ -109,7 +112,7 @@ namespace uranus::eventloop {
          * Registers once and publishes kInitialed unless the executor or loop has shut down.
          * Schedules buffered work after releasing exec_mtx_.
          */
-        void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
+        void RegisterExecutor(const shared_ptr<AbstractExecutor<ExecutableType>> &val) override;
 
     private:
         /**
@@ -220,7 +223,11 @@ namespace uranus::eventloop {
             {
                 // Registration checks loop shutdown under this lock, so every committed Start is covered.
                 unique_lock executor_lock(this->exec_mtx_);
-                for (const auto &exec: this->exec_map_ | std::views::values) {
+                for (const auto &val: this->exec_map_ | std::views::values) {
+                    const auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
+                    if (exec == nullptr)
+                        continue;
+
                     // Running workers enqueue themselves for cleanup after their batch.
                     // Executors without a worker or primary node need a cleanup node here.
                     const auto previous = exec->state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
@@ -251,9 +258,13 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
+    void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<AbstractExecutor<ExecutableType>> &val) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
+
+        auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
+        if (exec == nullptr)
+            return;
 
         unsigned previous;
         {

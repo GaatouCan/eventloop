@@ -83,7 +83,7 @@ namespace uranus::eventloop {
         bool Process(int weight) override;
 
         /** Worker callback for one task after its shutdown check; invoked without scheduler or registry locks. */
-        virtual void ProcessExecutable(ExecutableType &&elem) = 0;
+        void ProcessExecutable(ExecutableType &&elem) override = 0;
 
         /** Cleanup hook for each task dequeued by Dispose; the default implementation is empty. */
         virtual void DisposeExecutable(ExecutableType &&elem);
