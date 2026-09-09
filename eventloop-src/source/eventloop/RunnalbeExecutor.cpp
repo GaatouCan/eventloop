@@ -3,7 +3,7 @@
 
 
 namespace uranus::eventloop {
-    RunnableExecutor::RunnableExecutor(RunnableEventLoop *loop, const ExecutorID &id)
+    RunnableExecutor::RunnableExecutor(EventLoop<Runnable> *loop, const ExecutorID &id)
         : DefaultExecutor(loop, id) {
     }
 
