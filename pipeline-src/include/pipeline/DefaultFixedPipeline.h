@@ -22,8 +22,8 @@ namespace uranus::pipeline {
         Pipeline<HandlerType> &AddLast(HandlerType *handler) override;
 
     protected:
-        ContextType *FindNextInboundHandler(int mask, const ContextType &cur);
-        ContextType *FindPreviousOutboundHandler(int mask, const ContextType &cur);
+        // ContextType *FindNextInboundHandler(int mask, ContextType *cur);
+        // ContextType *FindPreviousOutboundHandler(int mask, ContextType *cur);
 
     private:
         vector<Ctx> handlers_;
@@ -46,23 +46,23 @@ namespace uranus::pipeline {
         return this;
     }
 
-    template<class Ctx>
-    Ctx *DefaultFixedPipeline<Ctx>::FindNextInboundHandler(int mask, const Ctx &cur) {
-        size_t idx = cur.index_;
-        while (idx++ < handlers_.size()) {
-            if (handlers_[idx].inbound_mask_ & mask)
-                return &handlers_[idx];
-        }
-        return nullptr;
-    }
-
-    template<class Ctx>
-    Ctx *DefaultFixedPipeline<Ctx>::FindPreviousOutboundHandler(int mask, const Ctx &cur) {
-        size_t idx = cur.index_ - 1;
-        do {
-            if (handlers_[idx].outbound_mask_ & mask)
-                return &handlers_[idx];
-        } while (idx-- != 0);
-        return nullptr;
-    }
+    // template<class Ctx>
+    // DefaultFixedPipeline<Ctx>::ContextType *DefaultFixedPipeline<Ctx>::FindNextInboundHandler(int mask, ContextType *cur) {
+    //     size_t idx = cur == nullptr ? 0 : cur->index_;
+    //     while (idx++ < handlers_.size()) {
+    //         if (handlers_[idx].inbound_mask_ & mask)
+    //             return &handlers_[idx];
+    //     }
+    //     return nullptr;
+    // }
+    //
+    // template<class Ctx>
+    // DefaultFixedPipeline<Ctx>::ContextType *DefaultFixedPipeline<Ctx>::FindPreviousOutboundHandler(int mask, ContextType *cur) {
+    //     size_t idx = cur == nullptr ? handlers_.size() - 1 : cur->index_ - 1;
+    //     do {
+    //         if (handlers_[idx].outbound_mask_ & mask)
+    //             return &handlers_[idx];
+    //     } while (idx-- != 0);
+    //     return nullptr;
+    // }
 }
