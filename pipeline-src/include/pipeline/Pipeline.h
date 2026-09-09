@@ -1,19 +1,27 @@
 #pragma once
 
-#include "pipeline.export.h"
+#include "PippelineHandler.h"
 
 #include <common/noncopy.h>
 
 
 namespace uranus::pipeline {
 
-    class PIPELINE_API Pipeline {
+
+    template<PipelineHandlerType T>
+    class Pipeline {
 
     public:
-        Pipeline();
-        virtual ~Pipeline();
+        Pipeline() = default;
+        virtual ~Pipeline() = default;
 
         DISABLE_COPY_MOVE(Pipeline)
+
+        virtual Pipeline &AddFirst(T *) = 0;
+        virtual Pipeline &AddLast(T *) = 0;
+
+        virtual Pipeline &RemoveFirst(T *) = 0;
+        virtual Pipeline &RemoveLast(T *) = 0;
     };
 
 }

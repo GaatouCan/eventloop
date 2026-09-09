@@ -1,11 +1,11 @@
 #pragma once
 
-#include "AbstractPipeline.h"
+#include "Pipeline.h"
 
 namespace uranus::pipeline {
 
     template<PipelineHandlerType T>
-    class DefaultFixedPipeline : public virtual AbstractPipeline<T> {
+    class DefaultFixedPipeline : public virtual Pipeline<T> {
 
     };
 }
