@@ -58,11 +58,11 @@ namespace uranus::pipeline {
 
     template<class Ctx>
     Ctx *DefaultFixedPipeline<Ctx>::FindPreviousOutboundHandler(int mask, const Ctx &cur) {
-        int idx = cur.index_;
-        while (idx-- >= 0) {
+        size_t idx = cur.index_ - 1;
+        do {
             if (handlers_[idx].outbound_mask_ & mask)
                 return &handlers_[idx];
-        }
+        } while (idx-- != 0);
         return nullptr;
     }
 }
