@@ -8,7 +8,7 @@ namespace uranus::eventloop {
         : AbstractExecutor<ExecutableType>(loop, id),
           state_(0),
           consumer_token_(queue_) {
-        // static_assert(std::derived_from<Derived, DefaultExecutor>);
+
     }
 
     template<class Ex>
