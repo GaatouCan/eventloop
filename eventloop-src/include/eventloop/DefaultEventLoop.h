@@ -264,7 +264,7 @@ namespace uranus::eventloop {
 
         auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
         if (exec == nullptr)
-            return;
+            throw std::runtime_error("Invalid executor type");
 
         unsigned previous;
         {
