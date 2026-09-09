@@ -5,7 +5,6 @@
 #include <memory>
 
 namespace uranus::pipeline {
-
     using std::unique_ptr;
 
     template<PipelineHandlerType T>
@@ -19,9 +18,21 @@ namespace uranus::pipeline {
         ~DefaultPipelineContext() override;
 
     private:
-        Pipeline<T> * const pipeline_;
+        Pipeline<T> *const pipeline_;
 
-        int mask_;
+        const int mask_;
         unique_ptr<T> handler_;
     };
+
+    template<PipelineHandlerType T>
+    DefaultPipelineContext<T>::DefaultPipelineContext(Pipeline<T> *pipeline, T *handler)
+        : pipeline_(pipeline),
+          mask_(handler->GetMask()),
+          handler_(handler) {
+    }
+
+    template<PipelineHandlerType T>
+    DefaultPipelineContext<T>::~DefaultPipelineContext() {
+
+    }
 }
