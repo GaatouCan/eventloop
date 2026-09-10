@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Pipeline.h"
-#include "DefaultPipelineContext.h"
 
 #include <vector>
+#include <memory>
 #include <stdexcept>
 
 #include "PipelineInboundHandler.h"
@@ -25,7 +25,7 @@ namespace uranus::pipeline {
         };
 
     public:
-        using HandlerType = T;
+        using HandlerType = kClearType<T>;
 
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
@@ -52,7 +52,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    Pipeline<T> &DefaultFixedPipeline<T>::AddLast(HandlerType *handler) {
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::AddLast(HandlerType *handler) {
         if (handler == nullptr)
             throw std::invalid_argument("Handler must not be nullptr");
 

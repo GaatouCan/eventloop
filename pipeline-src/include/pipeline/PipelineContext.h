@@ -6,18 +6,21 @@
 namespace uranus::pipeline {
 
     template<PipelineHandlerType T>
-    class PIPELINE_API PipelineContext {
+    class Pipeline;
+
+    template<PipelineHandlerType T>
+    class PipelineContext {
 
     public:
-        using HandlerType = T;
+        using HandlerType = kClearType<T>;
 
         PipelineContext() = default;
         virtual ~PipelineContext() = default;
 
-        [[nodiscard]] virtual T *GetHandler() const = 0;
+        [[nodiscard]] virtual Pipeline<HandlerType> *GetPipeline() const = 0;
 
-        [[nodiscard]] virtual int GetInboundMask() const = 0;
-        [[nodiscard]] virtual int GetOutboundMask() const = 0;
+        virtual void Fire() = 0;
+        [[nodiscard]] virtual bool IsFired() const = 0;
     };
 
 }
