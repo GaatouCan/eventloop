@@ -32,6 +32,12 @@ namespace uranus::pipeline {
 
         Pipeline<HandlerType> &AddLast(HandlerType *handler) override;
 
+        Pipeline<T> &AddFirst(T *) override;
+
+        Pipeline<T> &RemoveFirst(T *) override;
+
+        Pipeline<T> &RemoveLast(T *) override;
+
     protected:
         template<typename Func>
         void ForeachInboundHandler(int mask, Func &&func) const;
@@ -70,6 +76,21 @@ namespace uranus::pipeline {
         node.handler = unique_ptr<T>(handler);
         nodes_.emplace_back(std::move(node));
 
+        return *this;
+    }
+
+    template<PipelineHandlerType T>
+    Pipeline<T> & DefaultFixedPipeline<T>::AddFirst(T *) {
+        return *this;
+    }
+
+    template<PipelineHandlerType T>
+    Pipeline<T> & DefaultFixedPipeline<T>::RemoveFirst(T *) {
+        return *this;
+    }
+
+    template<PipelineHandlerType T>
+    Pipeline<T> & DefaultFixedPipeline<T>::RemoveLast(T *) {
         return *this;
     }
 
