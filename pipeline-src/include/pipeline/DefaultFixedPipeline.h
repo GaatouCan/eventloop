@@ -18,7 +18,7 @@ namespace uranus::pipeline {
     class DefaultFixedPipeline : public virtual Pipeline<T> {
 
         struct PipelineNode final {
-            size_t index;
+            // size_t index;
             int inbound_mask;
             int outbound_mask;
             unique_ptr<T> handler;
@@ -32,11 +32,11 @@ namespace uranus::pipeline {
 
         Pipeline<HandlerType> &AddLast(HandlerType *handler) override;
 
-        Pipeline<T> &AddFirst(T *) override;
+        Pipeline<HandlerType> &AddFirst(HandlerType *handler) override;
 
-        Pipeline<T> &RemoveFirst(T *) override;
+        Pipeline<HandlerType> &RemoveFirst(HandlerType *handler) override;
 
-        Pipeline<T> &RemoveLast(T *) override;
+        Pipeline<HandlerType> &RemoveLast(HandlerType *handler) override;
 
     protected:
         template<typename Func>
@@ -63,7 +63,7 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Handler must not be nullptr");
 
         PipelineNode node;
-        node.index = nodes_.size();
+        // node.index = nodes_.size();
 
         if (const auto *inbound = dynamic_cast<PipelineInboundHandler *>(handler)) {
             node.inbound_mask = inbound->GetInboundMask();
@@ -80,17 +80,34 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    Pipeline<T> & DefaultFixedPipeline<T>::AddFirst(T *) {
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::AddFirst(HandlerType *handler) {
+        if (handler == nullptr)
+            throw std::invalid_argument("Handler must not be nullptr");
+
+        PipelineNode node;
+        // node.index = nodes_.size();
+
+        if (const auto *inbound = dynamic_cast<PipelineInboundHandler *>(handler)) {
+            node.inbound_mask = inbound->GetInboundMask();
+        }
+
+        if (const auto *outbound = dynamic_cast<PipelineOutboundHandler *>(handler)) {
+            node.outbound_mask = outbound->GetOutboundMask();
+        }
+
+        node.handler = unique_ptr<T>(handler);
+        nodes_.insert(nodes_.begin(), std::move(node));
+
         return *this;
     }
 
     template<PipelineHandlerType T>
-    Pipeline<T> & DefaultFixedPipeline<T>::RemoveFirst(T *) {
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::RemoveFirst(HandlerType *handler) {
         return *this;
     }
 
     template<PipelineHandlerType T>
-    Pipeline<T> & DefaultFixedPipeline<T>::RemoveLast(T *) {
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::RemoveLast(HandlerType *handler) {
         return *this;
     }
 
@@ -102,7 +119,7 @@ namespace uranus::pipeline {
                 continue;
 
             if (node.inbound_mask & mask) {
-                T *handler = node.handler.get();
+                HandlerType *handler = node.handler.get();
                 if (const bool ret = std::invoke(func, handler); !ret)
                     return;
             }
@@ -118,7 +135,7 @@ namespace uranus::pipeline {
                 continue;
 
             if (node.outbound_mask & mask) {
-                T *handler = node.handler.get();
+                HandlerType *handler = node.handler.get();
                 if (const bool ret = std::invoke(func, handler); !ret)
                     return;
             }
