@@ -209,7 +209,7 @@ namespace uranus::pipeline {
 
             if (node.inbound_mask & mask) {
                 HandlerType *handler = node.handler.get();
-                if (const bool ret = std::invoke(func, handler); !ret)
+                if (const bool ret = std::invoke(func, node.name, handler); !ret)
                     return;
             }
         }
@@ -225,7 +225,7 @@ namespace uranus::pipeline {
 
             if (node.outbound_mask & mask) {
                 HandlerType *handler = node.handler.get();
-                if (const bool ret = std::invoke(func, handler); !ret)
+                if (const bool ret = std::invoke(func, node.name, handler); !ret)
                     return;
             }
         }
