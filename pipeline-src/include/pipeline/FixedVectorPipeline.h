@@ -15,20 +15,12 @@ namespace uranus::pipeline {
     using std::unique_ptr;
 
     template<PipelineHandlerType T>
-    class DefaultFixedPipeline : public virtual Pipeline<T> {
-
-        struct PipelineNode final {
-            std::string name;
-            int inbound_mask = 0;
-            int outbound_mask = 0;
-            unique_ptr<T> handler;
-        };
-
+    class FixedVectorPipeline : public virtual Pipeline<T> {
     public:
         using HandlerType = kClearType<T>;
 
-        DefaultFixedPipeline();
-        ~DefaultFixedPipeline() override;
+        FixedVectorPipeline();
+        ~FixedVectorPipeline() override;
 
         Pipeline<HandlerType> &AddLast(HandlerType *handler) override;
         Pipeline<HandlerType> &AddFirst(HandlerType *handler) override;
@@ -49,19 +41,26 @@ namespace uranus::pipeline {
         void ForeachOutboundHandler(int mask, Func &&func) const;
 
     private:
+        struct PipelineNode final {
+            std::string name;
+            int inbound_mask = 0;
+            int outbound_mask = 0;
+            unique_ptr<HandlerType> handler;
+        };
+
         vector<PipelineNode> nodes_;
     };
 
     template<PipelineHandlerType T>
-    DefaultFixedPipeline<T>::DefaultFixedPipeline() {
+    FixedVectorPipeline<T>::FixedVectorPipeline() {
     }
 
     template<PipelineHandlerType T>
-    DefaultFixedPipeline<T>::~DefaultFixedPipeline() {
+    FixedVectorPipeline<T>::~FixedVectorPipeline() {
     }
 
     template<PipelineHandlerType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::AddLast(HandlerType *handler) {
+    Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::AddLast(HandlerType *handler) {
         if (handler == nullptr)
             throw std::invalid_argument("Handler must not be nullptr");
 
@@ -83,7 +82,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::AddFirst(HandlerType *handler) {
+    Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::AddFirst(HandlerType *handler) {
         if (handler == nullptr)
             throw std::invalid_argument("Handler must not be nullptr");
 
@@ -105,25 +104,54 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::RemoveFirst(HandlerType *handler) {
+    Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::RemoveFirst(HandlerType *handler) {
         return *this;
     }
 
     template<PipelineHandlerType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::RemoveLast(HandlerType *handler) {
+    Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::RemoveLast(HandlerType *handler) {
         return *this;
     }
 
     template<PipelineHandlerType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::AddBefore(
+    Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::AddBefore(
         const std::string &name,
         HandlerType *handler
     ) {
+        if (name.empty()) {
+            this->AddFirst(handler);
+            return *this;
+        }
 
+        const auto it = std::find_if(nodes_.begin(), nodes_.end(), [&](const auto &node) {
+            return !node.name.empty() && node.name == name;
+        });
+
+        if (it == nodes_.end()) {
+            this->AddLast(handler);
+            return *this;
+        }
+
+        PipelineNode node;
+
+        if (const auto *inbound = dynamic_cast<PipelineInboundHandler *>(handler)) {
+            node.inbound_mask = inbound->GetInboundMask();
+        }
+
+        if (const auto *outbound = dynamic_cast<PipelineOutboundHandler *>(handler)) {
+            node.outbound_mask = outbound->GetOutboundMask();
+        }
+
+        node.name = name;
+        node.handler = unique_ptr<T>(handler);
+
+        nodes_.insert(--it, node);
+
+        return *this;
     }
 
     template<PipelineHandlerType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::AddAfter(
+    Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::AddAfter(
         const std::string &name,
         HandlerType *handler
     ) {
@@ -160,7 +188,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::Remove(const std::string &name) {
+    Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::Remove(const std::string &name) {
         if (name.empty()) {
             return *this;
         }
@@ -174,7 +202,7 @@ namespace uranus::pipeline {
 
     template<PipelineHandlerType T>
     template<typename Func>
-    void DefaultFixedPipeline<T>::ForeachInboundHandler(int mask, Func &&func) const {
+    void FixedVectorPipeline<T>::ForeachInboundHandler(int mask, Func &&func) const {
         for (const auto &node : nodes_) {
             if (node.inbound_mask == 0)
                 continue;
@@ -189,7 +217,7 @@ namespace uranus::pipeline {
 
     template<PipelineHandlerType T>
     template<typename Func>
-    void DefaultFixedPipeline<T>::ForeachOutboundHandler(int mask, Func &&func) const {
+    void FixedVectorPipeline<T>::ForeachOutboundHandler(int mask, Func &&func) const {
         for (auto it = nodes_.crbegin(); it != nodes_.crend(); ++it) {
             const auto &node = *it;
             if (node.outbound_mask == 0)
