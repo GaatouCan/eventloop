@@ -36,7 +36,8 @@ namespace uranus::eventloop {
      * and promote them only immediately before submitting work.
      */
     template<class Ex>
-    class DefaultExecutor : public virtual AbstractExecutor<Ex> {
+    class alignas(std::hardware_destructive_interference_size)
+    DefaultExecutor : public virtual AbstractExecutor<Ex> {
 
         template<class E>
         friend class DefaultEventLoop;
