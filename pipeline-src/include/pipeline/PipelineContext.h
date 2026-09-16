@@ -18,9 +18,6 @@ namespace uranus::pipeline {
         virtual ~PipelineContext() = default;
 
         [[nodiscard]] virtual Pipeline<HandlerType> *GetPipeline() const = 0;
-
-        virtual void Fire() = 0;
-        [[nodiscard]] virtual bool IsFired() const = 0;
     };
 
 }
