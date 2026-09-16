@@ -3,6 +3,7 @@
 #include "PippelineHandler.h"
 
 #include <common/noncopy.h>
+#include <string>
 
 
 namespace uranus::pipeline {
@@ -22,6 +23,11 @@ namespace uranus::pipeline {
 
         virtual Pipeline &RemoveFirst(T *) = 0;
         virtual Pipeline &RemoveLast(T *) = 0;
+
+        virtual Pipeline &AddBefore(const std::string &name, T *) = 0;
+        virtual Pipeline &AddAfter(const std::string &name, T *) = 0;
+
+        virtual Pipeline &Remove(const std::string &name) = 0;
     };
 
 }
