@@ -105,11 +105,31 @@ namespace uranus::pipeline {
 
     template<PipelineHandlerType T>
     Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::RemoveFirst(HandlerType *handler) {
+        if (handler == nullptr) {
+            return *this;
+        }
+
+        std::erase_if(nodes_, [&](const auto &node) {
+            return node.handler.get() == handler;
+        });
+
         return *this;
     }
 
     template<PipelineHandlerType T>
     Pipeline<typename FixedVectorPipeline<T>::HandlerType> &FixedVectorPipeline<T>::RemoveLast(HandlerType *handler) {
+        if (handler == nullptr) {
+            return *this;
+        }
+
+        for (auto it = nodes_.end(); it != nodes_.begin();) {
+            --it;
+            if (it->handler.get() == handler) {
+                nodes_.erase(it);
+                break;
+            }
+        }
+
         return *this;
     }
 
