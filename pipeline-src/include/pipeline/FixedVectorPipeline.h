@@ -75,7 +75,7 @@ namespace uranus::pipeline {
             node.outbound_mask = outbound->GetOutboundMask();
         }
 
-        node.handler = unique_ptr<T>(handler);
+        node.handler = unique_ptr<HandlerType>(handler);
         nodes_.emplace_back(std::move(node));
 
         return *this;
@@ -97,7 +97,7 @@ namespace uranus::pipeline {
             node.outbound_mask = outbound->GetOutboundMask();
         }
 
-        node.handler = unique_ptr<T>(handler);
+        node.handler = unique_ptr<HandlerType>(handler);
         nodes_.insert(nodes_.begin(), std::move(node));
 
         return *this;
@@ -163,7 +163,7 @@ namespace uranus::pipeline {
         }
 
         node.name = name;
-        node.handler = unique_ptr<T>(handler);
+        node.handler = unique_ptr<HandlerType>(handler);
 
         nodes_.insert(--it, node);
 
@@ -200,7 +200,7 @@ namespace uranus::pipeline {
         }
 
         node.name = name;
-        node.handler = unique_ptr<T>(handler);
+        node.handler = unique_ptr<HandlerType>(handler);
 
         nodes_.insert(it, node);
 
