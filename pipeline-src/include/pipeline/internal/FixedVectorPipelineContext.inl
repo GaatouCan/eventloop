@@ -30,4 +30,14 @@ namespace uranus::pipeline {
     template<PipelineHandlerType T, PipelineContextType<T> Derived>
     FixedVectorPipelineContext<T, Derived>::~FixedVectorPipelineContext() {
     }
+
+    template<PipelineHandlerType T, PipelineContextType<T> Derived>
+    FixedVectorPipelineContext<T, Derived> *FixedVectorPipelineContext<T, Derived>::FindNextInboundHandler() {
+
+    }
+
+    template<PipelineHandlerType T, PipelineContextType<T> Derived>
+    FixedVectorPipelineContext<T, Derived> *FixedVectorPipelineContext<T, Derived>::FindPreviousOutboundHandler() {
+
+    }
 }

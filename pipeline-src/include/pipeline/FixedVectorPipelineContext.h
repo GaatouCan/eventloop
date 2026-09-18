@@ -26,6 +26,10 @@ namespace uranus::pipeline {
         FixedVectorPipelineContext(PipelineType *pipeline, size_t index, std::string name, HandlerType *handler);
         ~FixedVectorPipelineContext() override;
 
+    protected:
+        FixedVectorPipelineContext *FindNextInboundHandler();
+        FixedVectorPipelineContext *FindPreviousOutboundHandler();
+
     private:
         PipelineType * const pipeline_;
         const size_t index_;
