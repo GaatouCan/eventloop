@@ -77,7 +77,7 @@ namespace uranus::eventloop {
      * remain under their callers' ownership.
      */
     template<class Ex>
-    class DefaultEventLoop : public virtual AbstractEventLoop<AbstractExecutor<Ex>> {
+    class DefaultEventLoop : public virtual AbstractEventLoop<DefaultExecutor<Ex>> {
 
         template<class E>
         friend class DefaultExecutor;
@@ -112,7 +112,7 @@ namespace uranus::eventloop {
          * Registers once and publishes kInitialed unless the executor or loop has shut down.
          * Schedules buffered work after releasing exec_mtx_.
          */
-        void RegisterExecutor(const shared_ptr<AbstractExecutor<ExecutableType>> &val) override;
+        void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
     private:
         /**
@@ -258,13 +258,13 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<AbstractExecutor<ExecutableType>> &val) {
+    void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
-        auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
-        if (exec == nullptr)
-            throw std::runtime_error("Invalid executor type");
+        // auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
+        // if (exec == nullptr)
+        //     throw std::runtime_error("Invalid executor type");
 
         unsigned previous;
         {
