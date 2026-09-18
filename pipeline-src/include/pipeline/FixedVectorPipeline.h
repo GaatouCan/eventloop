@@ -1,18 +1,24 @@
 #pragma once
 
 #include "Pipeline.h"
+#include "FixedVectorPipelineContext.h"
+#include "PipelineInboundHandler.h"
+#include "PipelineOutboundHandler.h"
 
 #include <vector>
 #include <memory>
 #include <stdexcept>
 
-#include "PipelineInboundHandler.h"
-#include "PipelineOutboundHandler.h"
 
 namespace uranus::pipeline {
 
     using std::vector;
     using std::unique_ptr;
+
+    template<PipelineHandlerType T, PipelineContextType<T> C>
+    class FixedVectorPipeline : public virtual Pipeline<T> {
+
+    };
 
     // template<PipelineHandlerType T>
     // class FixedVectorPipeline : public virtual Pipeline<T> {
