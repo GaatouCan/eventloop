@@ -23,7 +23,7 @@ namespace uranus::pipeline {
         using HandlerType = kClearType<T>;
         using PipelineType = FixedVectorPipeline<HandlerType, Derived>;
 
-        FixedVectorPipelineContext(PipelineType *pipeline, size_t index, const std::string &name, HandlerType *handler);
+        FixedVectorPipelineContext(PipelineType *pipeline, size_t index, std::string name, HandlerType *handler);
         ~FixedVectorPipelineContext() override;
 
     private:
