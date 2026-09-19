@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AbstractPipelineHandlerContext.h"
+#include "AbstractHandlerContext.h"
 
 #include <memory>
 #include <string>
@@ -14,7 +14,7 @@ namespace uranus::pipeline {
     class DefaultFixedPipeline;
 
     template<PipelineHandlerType T>
-    class DefaultFixedPipelineHandlerContext : public AbstractPipelineHandlerContext<T> {
+    class DefaultFixedHandlerContext : public AbstractHandlerContext<T> {
 
         template<PipelineContextType Ctx>
         friend class DefaultFixedPipeline;
@@ -22,11 +22,11 @@ namespace uranus::pipeline {
     public:
         using HandlerType = kClearType<T>;
 
-        DefaultFixedPipelineHandlerContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle);
-        ~DefaultFixedPipelineHandlerContext() override;
+        DefaultFixedHandlerContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle);
+        ~DefaultFixedHandlerContext() override;
 
-        DefaultFixedPipelineHandlerContext(DefaultFixedPipelineHandlerContext &&rhs) noexcept;
-        DefaultFixedPipelineHandlerContext &operator=(DefaultFixedPipelineHandlerContext &&rhs) noexcept;
+        DefaultFixedHandlerContext(DefaultFixedHandlerContext &&rhs) noexcept;
+        DefaultFixedHandlerContext &operator=(DefaultFixedHandlerContext &&rhs) noexcept;
 
     private:
         size_t index_;
@@ -39,12 +39,12 @@ namespace uranus::pipeline {
     };
 
     template<PipelineHandlerType T>
-    DefaultFixedPipelineHandlerContext<T>::DefaultFixedPipelineHandlerContext(
+    DefaultFixedHandlerContext<T>::DefaultFixedHandlerContext(
         AbstractPipeline<HandlerType> *pipeline,
         const size_t index,
         string name,
         HandlerType *handle
-    ) : AbstractPipelineHandlerContext<T>(pipeline),
+    ) : AbstractHandlerContext<T>(pipeline),
         index_(index),
         name(std::move(name)),
         handler_(handle) {
@@ -53,12 +53,12 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    DefaultFixedPipelineHandlerContext<T>::~DefaultFixedPipelineHandlerContext() {
+    DefaultFixedHandlerContext<T>::~DefaultFixedHandlerContext() {
     }
 
     template<PipelineHandlerType T>
-    DefaultFixedPipelineHandlerContext<T>::DefaultFixedPipelineHandlerContext(DefaultFixedPipelineHandlerContext &&rhs) noexcept
-        : AbstractPipelineHandlerContext<T>(std::move(rhs)),
+    DefaultFixedHandlerContext<T>::DefaultFixedHandlerContext(DefaultFixedHandlerContext &&rhs) noexcept
+        : AbstractHandlerContext<T>(std::move(rhs)),
           index_(rhs.index_),
           name(std::move(rhs.name)),
           inbound_mask_(rhs.inbound_mask_),
@@ -67,7 +67,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    DefaultFixedPipelineHandlerContext<T> &DefaultFixedPipelineHandlerContext<T>::operator=(DefaultFixedPipelineHandlerContext &&rhs) noexcept {
+    DefaultFixedHandlerContext<T> &DefaultFixedHandlerContext<T>::operator=(DefaultFixedHandlerContext &&rhs) noexcept {
         if (this != &rhs) {
             index_ = rhs.index_;
             name = std::move(rhs.name);

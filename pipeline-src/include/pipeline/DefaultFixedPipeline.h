@@ -1,7 +1,7 @@
 #pragma once
 
 #include "AbstractPipeline.h"
-#include "DefaultFixedPipelineHandlerContext.h"
+#include "DefaultFixedHandlerContext.h"
 
 #include <algorithm>
 #include <iterator>
@@ -35,8 +35,8 @@ namespace uranus::pipeline {
         Pipeline<HandlerType> &Remove(const string &name) override;
 
     protected:
-        AbstractPipelineHandlerContext<HandlerType> *FindNextInboundContext(int mask, const AbstractPipelineHandlerContext<HandlerType> *cur) override;
-        AbstractPipelineHandlerContext<HandlerType> *FindPreviousOutboundContext(int mask, const AbstractPipelineHandlerContext<HandlerType> *cur) override;
+        AbstractHandlerContext<HandlerType> *FindNextInboundContext(int mask, const AbstractHandlerContext<HandlerType> *cur) override;
+        AbstractHandlerContext<HandlerType> *FindPreviousOutboundContext(int mask, const AbstractHandlerContext<HandlerType> *cur) override;
 
     private:
         vector<ContextType> list_;
@@ -44,7 +44,7 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     DefaultFixedPipeline<Ctx>::DefaultFixedPipeline() {
-        static_assert(std::derived_from<Ctx, DefaultFixedPipelineHandlerContext<HandlerType>>);
+        static_assert(std::derived_from<Ctx, DefaultFixedHandlerContext<HandlerType>>);
     }
 
     template<PipelineContextType Ctx>
@@ -198,9 +198,9 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    AbstractPipelineHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindNextInboundContext(
+    AbstractHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindNextInboundContext(
         const int mask,
-        const AbstractPipelineHandlerContext<HandlerType> *cur
+        const AbstractHandlerContext<HandlerType> *cur
     ) {
         const auto *temp = dynamic_cast<const ContextType *>(cur);
         if (temp == nullptr) {
@@ -220,9 +220,9 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    AbstractPipelineHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindPreviousOutboundContext(
+    AbstractHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindPreviousOutboundContext(
         const int mask,
-        const AbstractPipelineHandlerContext<HandlerType> *cur
+        const AbstractHandlerContext<HandlerType> *cur
     ) {
         const auto *temp = dynamic_cast<const ContextType *>(cur);
         if (temp == nullptr) {
