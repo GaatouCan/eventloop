@@ -37,7 +37,7 @@ namespace uranus::eventloop {
      */
     template<class Ex>
     class alignas(std::hardware_destructive_interference_size)
-    DefaultExecutor : public virtual AbstractExecutor<Ex> {
+    DefaultExecutor : public AbstractExecutor<Ex> {
 
         template<class E>
         friend class DefaultEventLoop;

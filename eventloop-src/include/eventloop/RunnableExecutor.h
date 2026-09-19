@@ -1,19 +1,18 @@
 #pragma once
 
+#include <functional>
+
 #include "eventloop.export.h"
-#include "DefaultExecutor.h"
+#include "Executor.h"
 
 namespace uranus::eventloop {
 
-    class EVENTLOOP_API RunnableExecutor final : public DefaultExecutor<Runnable> {
+    using Runnable = std::function<void()>;
+
+    class EVENTLOOP_API RunnableExecutor : public virtual Executor<Runnable> {
 
     public:
-        // using ExecutableType = Runnable;
-
-        RunnableExecutor(EventLoop<Runnable> *loop, const ExecutorID &id);
+        RunnableExecutor();
         ~RunnableExecutor() override;
-
-    protected:
-        void ProcessExecutable(Runnable &&elem) override;
     };
 }

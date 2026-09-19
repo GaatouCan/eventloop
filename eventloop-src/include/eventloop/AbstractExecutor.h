@@ -15,7 +15,7 @@ namespace uranus::eventloop {
 
 
     template<class Ex>
-    class AbstractExecutor : public Executor<Ex>, public enable_shared_from_this<AbstractExecutor<Ex>> {
+    class AbstractExecutor : public virtual Executor<Ex>, public enable_shared_from_this<AbstractExecutor<Ex>> {
 
         template<ExecutorType E>
         friend class AbstractEventLoop;
