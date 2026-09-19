@@ -9,17 +9,17 @@ namespace uranus::pipeline {
     class Pipeline;
 
     template<PipelineHandlerType T>
-    class PipelineContext {
+    class PipelineHandlerContext {
 
     public:
         using HandlerType = kClearType<T>;
 
-        PipelineContext() = default;
-        virtual ~PipelineContext() = default;
+        PipelineHandlerContext() = default;
+        virtual ~PipelineHandlerContext() = default;
 
         [[nodiscard]] virtual Pipeline<HandlerType> *GetPipeline() const = 0;
     };
 
     template<class T>
-    concept PipelineContextType = std::derived_from<T, PipelineContext<typename T::HandlerType>>;
+    concept PipelineContextType = std::derived_from<T, PipelineHandlerContext<typename T::HandlerType>>;
 }

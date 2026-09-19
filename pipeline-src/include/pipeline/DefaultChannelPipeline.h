@@ -2,12 +2,12 @@
 
 #include "ChannelPipeline.h"
 #include "DefaultFixedPipeline.h"
-#include "DefaultChannelPipelineContext.h"
+#include "DefaultChannelPipelineHandlerContext.h"
 
 
 namespace uranus::pipeline {
 
-    class PIPELINE_API DefaultChannelPipeline : public ChannelPipeline, public DefaultFixedPipeline<DefaultChannelPipelineContext> {
+    class PIPELINE_API DefaultChannelPipeline : public ChannelPipeline, public DefaultFixedPipeline<DefaultChannelPipelineHandlerContext> {
 
     };
 }

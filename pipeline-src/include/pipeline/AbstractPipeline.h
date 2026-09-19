@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Pipeline.h"
-#include "AbstractPipelineContext.h"
+#include "AbstractPipelineHandlerContext.h"
 
 namespace uranus::pipeline {
 
@@ -9,11 +9,11 @@ namespace uranus::pipeline {
     class AbstractPipeline : public virtual Pipeline<T> {
 
         template<PipelineHandlerType U>
-        friend class AbstractPipelineContext;
+        friend class AbstractPipelineHandlerContext;
 
     public:
         using HandlerType = kClearType<T>;
-        using ContextType = AbstractPipelineContext<T>;
+        using ContextType = AbstractPipelineHandlerContext<T>;
 
     protected:
         virtual ContextType *FindNextInboundContext(const ContextType *cur) = 0;
@@ -21,4 +21,4 @@ namespace uranus::pipeline {
     };
 }
 
-#include "internal/AbstractPipelineContext.inl"
+#include "internal/AbstractPipelineHandlerContext.inl"

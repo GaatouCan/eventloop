@@ -1,7 +1,7 @@
 #pragma once
 
 #include "AbstractPipeline.h"
-#include "DefaultPipelineContext.h"
+#include "DefaultPipelineHandlerContext.h"
 
 #include <vector>
 
@@ -14,7 +14,7 @@ namespace uranus::pipeline {
 
     public:
         using ContextType = kClearType<T>;
-        using HandlerType = typename ContextType::HandlerType;
+        using HandlerType = ContextType::HandlerType;
 
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
@@ -25,14 +25,14 @@ namespace uranus::pipeline {
         Pipeline<HandlerType> &RemoveFirst(HandlerType *) override;
         Pipeline<HandlerType> &RemoveLast(HandlerType *) override;
 
-        Pipeline<HandlerType> &AddBefore(const std::string &name, HandlerType *handler) override;
-        Pipeline<HandlerType> &AddAfter(const std::string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &AddBefore(const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &AddAfter(const string &name, HandlerType *handler) override;
 
-        Pipeline<HandlerType> &Remove(const std::string &name) override;
+        Pipeline<HandlerType> &Remove(const string &name) override;
 
     protected:
-        AbstractPipelineContext<HandlerType> *FindNextInboundContext(const AbstractPipelineContext<HandlerType> *cur) override;
-        AbstractPipelineContext<HandlerType> *FindPreviousOutboundContext(const AbstractPipelineContext<HandlerType> *cur) override;
+        AbstractPipelineHandlerContext<HandlerType> *FindNextInboundContext(const AbstractPipelineHandlerContext<HandlerType> *cur) override;
+        AbstractPipelineHandlerContext<HandlerType> *FindPreviousOutboundContext(const AbstractPipelineHandlerContext<HandlerType> *cur) override;
 
     private:
         vector<ContextType> list_;
@@ -40,7 +40,7 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     DefaultFixedPipeline<Ctx>::DefaultFixedPipeline() {
-        static_assert(std::derived_from<Ctx, DefaultPipelineContext<HandlerType>>);
+        static_assert(std::derived_from<Ctx, DefaultPipelineHandlerContext<HandlerType>>);
     }
 
     template<PipelineContextType Ctx>
@@ -69,31 +69,36 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::AddBefore(
-        const std::string &name, HandlerType *handler) {
+        const string &name,
+        HandlerType *handler
+    ) {
         return *this;
     }
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::AddAfter(
-        const std::string &name, HandlerType *handler) {
+        const string &name,
+        HandlerType *handler
+    ) {
         return *this;
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::Remove(
-        const std::string &name) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::Remove(const string &name) {
         return *this;
     }
 
     template<PipelineContextType Ctx>
-    AbstractPipelineContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::
-    FindNextInboundContext(const AbstractPipelineContext<HandlerType> *cur) {
+    AbstractPipelineHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindNextInboundContext(
+        const AbstractPipelineHandlerContext<HandlerType> *cur
+    ) {
         return nullptr;
     }
 
     template<PipelineContextType Ctx>
-    AbstractPipelineContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::
-    FindPreviousOutboundContext(const AbstractPipelineContext<HandlerType> *cur) {
+    AbstractPipelineHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindPreviousOutboundContext(
+        const AbstractPipelineHandlerContext<HandlerType> *cur
+    ) {
         return nullptr;
     }
 }

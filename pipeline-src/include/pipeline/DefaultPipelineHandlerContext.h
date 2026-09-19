@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AbstractPipelineContext.h"
+#include "AbstractPipelineHandlerContext.h"
 
 #include <memory>
 #include <string>
@@ -14,7 +14,7 @@ namespace uranus::pipeline {
     class DefaultFixedPipeline;
 
     template<PipelineHandlerType T>
-    class DefaultPipelineContext : public AbstractPipelineContext<T> {
+    class DefaultPipelineHandlerContext : public AbstractPipelineHandlerContext<T> {
 
         template<PipelineContextType Ctx>
         friend class DefaultFixedPipeline;
@@ -22,8 +22,8 @@ namespace uranus::pipeline {
     public:
         using HandlerType = kClearType<T>;
 
-        DefaultPipelineContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle);
-        ~DefaultPipelineContext() override;
+        DefaultPipelineHandlerContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle);
+        ~DefaultPipelineHandlerContext() override;
 
     private:
         size_t index_;
@@ -36,12 +36,12 @@ namespace uranus::pipeline {
     };
 
     template<PipelineHandlerType T>
-    DefaultPipelineContext<T>::DefaultPipelineContext(
+    DefaultPipelineHandlerContext<T>::DefaultPipelineHandlerContext(
         AbstractPipeline<HandlerType> *pipeline,
         const size_t index,
         string name,
         HandlerType *handle
-    ) : AbstractPipelineContext<T>(pipeline),
+    ) : AbstractPipelineHandlerContext<T>(pipeline),
         index_(index),
         name(std::move(name)),
         handler_(handle) {
@@ -50,6 +50,6 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    DefaultPipelineContext<T>::~DefaultPipelineContext() {
+    DefaultPipelineHandlerContext<T>::~DefaultPipelineHandlerContext() {
     }
 }
