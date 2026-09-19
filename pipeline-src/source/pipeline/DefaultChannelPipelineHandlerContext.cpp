@@ -6,7 +6,7 @@ namespace uranus::pipeline {
         const size_t index,
         string name,
         ChannelHandler *handle
-    ) : DefaultPipelineHandlerContext(pipeline, index, std::move(name), handle) {
+    ) : DefaultFixedPipelineHandlerContext(pipeline, index, std::move(name), handle) {
     }
 
     DefaultChannelPipelineHandlerContext::~DefaultChannelPipelineHandlerContext() {
@@ -14,14 +14,14 @@ namespace uranus::pipeline {
 
     DefaultChannelPipelineHandlerContext::DefaultChannelPipelineHandlerContext(
         DefaultChannelPipelineHandlerContext &&rhs
-    ) noexcept : DefaultPipelineHandlerContext(std::move(rhs)) {
+    ) noexcept : DefaultFixedPipelineHandlerContext(std::move(rhs)) {
     }
 
     DefaultChannelPipelineHandlerContext &DefaultChannelPipelineHandlerContext::operator=(
         DefaultChannelPipelineHandlerContext &&rhs
     ) noexcept {
         if (this != &rhs) {
-            DefaultPipelineHandlerContext::operator=(std::move(rhs));
+            DefaultFixedPipelineHandlerContext::operator=(std::move(rhs));
         }
 
         return *this;

@@ -5,7 +5,7 @@
 
 namespace uranus::pipeline {
 
-    class PIPELINE_API DefaultChannelPipelineHandlerContext : public ChannelPipelineHandlerContext, public DefaultPipelineHandlerContext<ChannelHandler> {
+    class PIPELINE_API DefaultChannelPipelineHandlerContext : public ChannelPipelineHandlerContext, public DefaultFixedPipelineHandlerContext<ChannelHandler> {
 
     public:
         DefaultChannelPipelineHandlerContext(AbstractPipeline<ChannelHandler> *pipeline, size_t index, string name, ChannelHandler *handle);

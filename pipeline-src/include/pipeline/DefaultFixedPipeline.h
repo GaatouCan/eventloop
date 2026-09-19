@@ -1,7 +1,7 @@
 #pragma once
 
 #include "AbstractPipeline.h"
-#include "DefaultPipelineHandlerContext.h"
+#include "DefaultFixedPipelineHandlerContext.h"
 
 #include <vector>
 #include <exception>
@@ -42,7 +42,7 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     DefaultFixedPipeline<Ctx>::DefaultFixedPipeline() {
-        static_assert(std::derived_from<Ctx, DefaultPipelineHandlerContext<HandlerType>>);
+        static_assert(std::derived_from<Ctx, DefaultFixedPipelineHandlerContext<HandlerType>>);
     }
 
     template<PipelineContextType Ctx>
