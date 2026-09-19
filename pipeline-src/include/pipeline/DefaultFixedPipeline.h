@@ -3,6 +3,8 @@
 #include "AbstractPipeline.h"
 #include "DefaultFixedPipelineHandlerContext.h"
 
+#include <algorithm>
+#include <iterator>
 #include <vector>
 #include <exception>
 #include <stdexcept>
@@ -55,8 +57,11 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Handler is nullptr");
         }
 
-        ContextType ctx(this, list_.size(), "", handler);
-        list_.insert(list_.begin(), std::move(ctx));
+        ContextType ctx(this, 0, "", handler);
+        auto it = list_.insert(list_.begin(), std::move(ctx));
+        for (++it; it != list_.end(); ++it) {
+            ++it->index_;
+        }
 
         return *this;
     }
@@ -75,12 +80,37 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveFirst(HandlerType *handler) {
+        if (handler == nullptr) {
+            throw std::invalid_argument("Handler is nullptr");
+        }
+
+        auto it = std::find_if(list_.begin(), list_.end(), [handler](const ContextType &ctx) {
+            return ctx.handler_.get() == handler;
+        });
+        if (it != list_.end()) {
+            for (it = list_.erase(it); it != list_.end(); ++it) {
+                --it->index_;
+            }
+        }
 
         return *this;
     }
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveLast(HandlerType *handler) {
+        if (handler == nullptr) {
+            throw std::invalid_argument("Handler is nullptr");
+        }
+
+        auto it = std::find_if(list_.rbegin(), list_.rend(), [handler](const ContextType &ctx) {
+            return ctx.handler_.get() == handler;
+        });
+        if (it != list_.rend()) {
+            for (auto next = list_.erase(std::prev(it.base())); next != list_.end(); ++next) {
+                --next->index_;
+            }
+        }
+
         return *this;
     }
 
@@ -98,6 +128,19 @@ namespace uranus::pipeline {
             return *this;
         }
 
+        auto it = std::find_if(list_.begin(), list_.end(), [&name](const ContextType &ctx) {
+            return ctx.name == name;
+        });
+        if (it == list_.end()) {
+            throw std::invalid_argument("Handler name not found");
+        }
+
+        ContextType ctx(this, it->index_, "", handler);
+        it = list_.insert(it, std::move(ctx));
+        for (++it; it != list_.end(); ++it) {
+            ++it->index_;
+        }
+
         return *this;
     }
 
@@ -106,11 +149,42 @@ namespace uranus::pipeline {
         const string &name,
         HandlerType *handler
     ) {
+        if (handler == nullptr) {
+            throw std::invalid_argument("Handler is nullptr");
+        }
+
+        if (name.empty()) {
+            this->AddLast(handler);
+            return *this;
+        }
+
+        auto it = std::find_if(list_.begin(), list_.end(), [&name](const ContextType &ctx) {
+            return ctx.name == name;
+        });
+        if (it == list_.end()) {
+            throw std::invalid_argument("Handler name not found");
+        }
+
+        ContextType ctx(this, it->index_ + 1, "", handler);
+        it = list_.insert(std::next(it), std::move(ctx));
+        for (++it; it != list_.end(); ++it) {
+            ++it->index_;
+        }
+
         return *this;
     }
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::Remove(const string &name) {
+        auto it = std::find_if(list_.begin(), list_.end(), [&name](const ContextType &ctx) {
+            return ctx.name == name;
+        });
+        if (it != list_.end()) {
+            for (it = list_.erase(it); it != list_.end(); ++it) {
+                --it->index_;
+            }
+        }
+
         return *this;
     }
 
