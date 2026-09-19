@@ -51,6 +51,13 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::AddFirst(HandlerType *handler) {
+        if (handler == nullptr) {
+            throw std::invalid_argument("Handler is nullptr");
+        }
+
+        ContextType ctx(this, list_.size(), "", handler);
+        list_.insert(list_.begin(), std::move(ctx));
+
         return *this;
     }
 
