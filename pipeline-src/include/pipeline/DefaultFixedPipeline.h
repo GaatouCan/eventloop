@@ -74,12 +74,13 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveFirst(HandlerType *) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveFirst(HandlerType *handler) {
+
         return *this;
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveLast(HandlerType *) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveLast(HandlerType *handler) {
         return *this;
     }
 
@@ -88,6 +89,15 @@ namespace uranus::pipeline {
         const string &name,
         HandlerType *handler
     ) {
+        if (handler == nullptr) {
+            throw std::invalid_argument("Handler is nullptr");
+        }
+
+        if (name.empty()) {
+            this->AddFirst(handler);
+            return *this;
+        }
+
         return *this;
     }
 
