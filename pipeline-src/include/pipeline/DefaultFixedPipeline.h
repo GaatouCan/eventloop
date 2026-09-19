@@ -87,6 +87,7 @@ namespace uranus::pipeline {
         auto it = std::find_if(list_.begin(), list_.end(), [handler](const ContextType &ctx) {
             return ctx.handler_.get() == handler;
         });
+
         if (it != list_.end()) {
             for (it = list_.erase(it); it != list_.end(); ++it) {
                 --it->index_;
@@ -105,6 +106,7 @@ namespace uranus::pipeline {
         auto it = std::find_if(list_.rbegin(), list_.rend(), [handler](const ContextType &ctx) {
             return ctx.handler_.get() == handler;
         });
+
         if (it != list_.rend()) {
             for (auto next = list_.erase(std::prev(it.base())); next != list_.end(); ++next) {
                 --next->index_;
@@ -131,8 +133,10 @@ namespace uranus::pipeline {
         auto it = std::find_if(list_.begin(), list_.end(), [&name](const ContextType &ctx) {
             return ctx.name == name;
         });
+
         if (it == list_.end()) {
-            throw std::invalid_argument("Handler name not found");
+            this->AddFirst(handler);
+            return *this;
         }
 
         ContextType ctx(this, it->index_, "", handler);
@@ -161,8 +165,10 @@ namespace uranus::pipeline {
         auto it = std::find_if(list_.begin(), list_.end(), [&name](const ContextType &ctx) {
             return ctx.name == name;
         });
+
         if (it == list_.end()) {
-            throw std::invalid_argument("Handler name not found");
+            this->AddAfter(handler);
+            return *this;
         }
 
         ContextType ctx(this, it->index_ + 1, "", handler);
