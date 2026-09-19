@@ -34,7 +34,7 @@ namespace uranus::eventloop {
 
 
     template<ExecutorType Exec>
-    class AbstractEventLoop : public EventLoop<typename Exec::ExecutableType> {
+    class AbstractEventLoop : public virtual EventLoop<typename Exec::ExecutableType> {
 
     public:
         using ExecutorType = kClearType<Exec>;

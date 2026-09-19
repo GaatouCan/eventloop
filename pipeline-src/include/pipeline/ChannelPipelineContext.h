@@ -5,7 +5,9 @@
 
 namespace uranus::pipeline {
 
-    class PIPELINE_API ChannelPipelineContext : public FixedVectorPipelineContext<ChannelHandler, ChannelPipelineContext> {
+    class PIPELINE_API ChannelPipelineContext : public FixedVectorPipelineContext<ChannelHandler> {
 
+    public:
+        using HandlerType = ChannelHandler;
     };
 }

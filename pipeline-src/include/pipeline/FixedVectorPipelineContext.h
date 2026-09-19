@@ -9,11 +9,11 @@ namespace uranus::pipeline {
 
     using std::unique_ptr;
 
-    template<PipelineHandlerType T, class C>
+    template<PipelineHandlerType T>
     class FixedVectorPipeline;
 
 
-    template<PipelineHandlerType T, class Derived>
+    template<PipelineHandlerType T>
     class FixedVectorPipelineContext : public virtual PipelineContext<T> {
 
         // template<PipelineHandlerType U, PipelineContextType<T> C>
@@ -21,7 +21,7 @@ namespace uranus::pipeline {
 
     public:
         using HandlerType = kClearType<T>;
-        using PipelineType = FixedVectorPipeline<HandlerType, Derived>;
+        using PipelineType = FixedVectorPipeline<HandlerType>;
 
         FixedVectorPipelineContext(PipelineType *pipeline, size_t index, std::string name, HandlerType *handler);
         ~FixedVectorPipelineContext() override;

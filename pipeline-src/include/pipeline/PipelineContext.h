@@ -20,6 +20,6 @@ namespace uranus::pipeline {
         [[nodiscard]] virtual Pipeline<HandlerType> *GetPipeline() const = 0;
     };
 
-    template<class T, class Derived>
-    concept PipelineContextType = std::derived_from<Derived, PipelineContext<T>>;
+    template<class T>
+    concept PipelineContextType = std::derived_from<T, PipelineContext<typename T::HandlerType>>;
 }

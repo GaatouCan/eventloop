@@ -1,10 +1,12 @@
 #pragma once
 
-#include "DefaultEventLoop.h"
+#include "EventLoop.h"
 
 namespace uranus::eventloop {
 
-    class EVENTLOOP_API RunnableEventLoop final : public DefaultEventLoop<Runnable> {
+    using Runnable = function<void()>;
+
+    class EVENTLOOP_API RunnableEventLoop : public virtual EventLoop<Runnable> {
 
     };
 }
