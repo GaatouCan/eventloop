@@ -182,6 +182,9 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::Remove(const string &name) {
+        if (name.empty())
+            return *this;
+
         auto it = std::find_if(list_.begin(), list_.end(), [&name](const ContextType &ctx) {
             return ctx.name == name;
         });
@@ -200,20 +203,17 @@ namespace uranus::pipeline {
         const AbstractPipelineHandlerContext<HandlerType> *cur
     ) {
         const auto *temp = dynamic_cast<const ContextType *>(cur);
-        if (temp == nullptr)
+        if (temp == nullptr) {
             return nullptr;
+        }
 
         size_t index = temp->index_ + 1;
         while (index < list_.size()) {
             auto &ctx = list_[index++];
 
-            if (ctx.inbound_mask_ == 0)
-                continue;
-
-            if ((ctx.inbound_mask_ & mask) == 0)
-                continue;
-
-            return &ctx;
+            if ((ctx.inbound_mask_ & mask) != 0) {
+                return &ctx;
+            }
         }
 
         return nullptr;
@@ -224,6 +224,20 @@ namespace uranus::pipeline {
         const int mask,
         const AbstractPipelineHandlerContext<HandlerType> *cur
     ) {
+        const auto *temp = dynamic_cast<const ContextType *>(cur);
+        if (temp == nullptr) {
+            return nullptr;
+        }
+
+        size_t index = temp->index_;
+        while (index > 0) {
+            auto &ctx = list_[--index];
+
+            if ((ctx.outbound_mask_ & mask) != 0) {
+                return &ctx;
+            }
+        }
+
         return nullptr;
     }
 }
