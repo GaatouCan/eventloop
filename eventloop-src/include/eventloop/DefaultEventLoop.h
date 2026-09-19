@@ -77,7 +77,7 @@ namespace uranus::eventloop {
      * remain under their callers' ownership.
      */
     template<class Ex>
-    class DefaultEventLoop : public virtual AbstractEventLoop<DefaultExecutor<Ex>> {
+    class DefaultEventLoop : public AbstractEventLoop<DefaultExecutor<Ex>> {
 
         template<class E>
         friend class DefaultExecutor;
