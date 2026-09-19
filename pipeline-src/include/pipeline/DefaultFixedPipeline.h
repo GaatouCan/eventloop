@@ -35,8 +35,8 @@ namespace uranus::pipeline {
         Pipeline<HandlerType> &Remove(const string &name) override;
 
     protected:
-        AbstractPipelineHandlerContext<HandlerType> *FindNextInboundContext(const AbstractPipelineHandlerContext<HandlerType> *cur) override;
-        AbstractPipelineHandlerContext<HandlerType> *FindPreviousOutboundContext(const AbstractPipelineHandlerContext<HandlerType> *cur) override;
+        AbstractPipelineHandlerContext<HandlerType> *FindNextInboundContext(int mask, const AbstractPipelineHandlerContext<HandlerType> *cur) override;
+        AbstractPipelineHandlerContext<HandlerType> *FindPreviousOutboundContext(int mask, const AbstractPipelineHandlerContext<HandlerType> *cur) override;
 
     private:
         vector<ContextType> list_;
@@ -167,7 +167,7 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->AddAfter(handler);
+            this->AddLast(handler);
             return *this;
         }
 
@@ -196,13 +196,32 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     AbstractPipelineHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindNextInboundContext(
+        const int mask,
         const AbstractPipelineHandlerContext<HandlerType> *cur
     ) {
+        const auto *temp = dynamic_cast<const ContextType *>(cur);
+        if (temp == nullptr)
+            return nullptr;
+
+        size_t index = temp->index_ + 1;
+        while (index < list_.size()) {
+            auto &ctx = list_[index++];
+
+            if (ctx.inbound_mask_ == 0)
+                continue;
+
+            if ((ctx.inbound_mask_ & mask) == 0)
+                continue;
+
+            return &ctx;
+        }
+
         return nullptr;
     }
 
     template<PipelineContextType Ctx>
     AbstractPipelineHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindPreviousOutboundContext(
+        const int mask,
         const AbstractPipelineHandlerContext<HandlerType> *cur
     ) {
         return nullptr;

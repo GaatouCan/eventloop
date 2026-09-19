@@ -25,8 +25,8 @@ namespace uranus::pipeline {
         AbstractPipelineHandlerContext &operator=(AbstractPipelineHandlerContext &&rhs) noexcept;
 
     protected:
-        AbstractPipelineHandlerContext<T> *FindNextPipelineContext();
-        AbstractPipelineHandlerContext<T> *FindPreviousOutboundContext();
+        AbstractPipelineHandlerContext *FindNextPipelineContext(int mask);
+        AbstractPipelineHandlerContext *FindPreviousOutboundContext(int mask);
 
     protected:
         AbstractPipeline<T> *const pipeline_;

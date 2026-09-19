@@ -16,8 +16,8 @@ namespace uranus::pipeline {
         using ContextType = AbstractPipelineHandlerContext<T>;
 
     protected:
-        virtual ContextType *FindNextInboundContext(const ContextType *cur) = 0;
-        virtual ContextType *FindPreviousOutboundContext(const ContextType *cur) = 0;
+        virtual ContextType *FindNextInboundContext(int mask, const ContextType *cur) = 0;
+        virtual ContextType *FindPreviousOutboundContext(int mask, const ContextType *cur) = 0;
     };
 }
 
