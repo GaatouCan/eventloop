@@ -12,7 +12,7 @@ namespace uranus::pipeline {
     using std::vector;
     using std::unique_ptr;
 
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     class FixedVectorPipeline : public virtual Pipeline<T> {
     public:
         using HandlerType = kClearType<T>;
@@ -37,8 +37,24 @@ namespace uranus::pipeline {
 #include "internal/FixedVectorPipelineContext.inl"
 
 namespace uranus::pipeline {
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::AddFirst(HandlerType *handler) {
+        if (handler == nullptr) {
+            throw std::invalid_argument("Pipeline handler is null");
+        }
+
+        ContextType ctx(this, 0, "", handler);
+
+        for (auto &node : list_) {
+            node.index_ += 1;
+        }
+        list_.emplace(list_.begin(), std::move(ctx));
+
+        return *this;
+    }
+
+    template<PipelineHandlerType T, class C>
+    Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::AddLast(HandlerType *handler) {
         if (handler == nullptr) {
             throw std::invalid_argument("Pipeline handler is null");
         }
@@ -49,22 +65,17 @@ namespace uranus::pipeline {
         return *this;
     }
 
-    template<PipelineHandlerType T, PipelineContextType<T> C>
-    Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::AddLast(HandlerType *handler) {
-        return *this;
-    }
-
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::RemoveFirst(HandlerType *handler) {
         return *this;
     }
 
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::RemoveLast(HandlerType *handler) {
         return *this;
     }
 
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::AddBefore(
         const std::string &name,
         HandlerType *handler
@@ -72,7 +83,7 @@ namespace uranus::pipeline {
         return *this;
     }
 
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::AddAfter(
         const std::string &name,
         HandlerType *handler
@@ -80,7 +91,7 @@ namespace uranus::pipeline {
         return *this;
     }
 
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     Pipeline<typename FixedVectorPipeline<T, C>::HandlerType> &FixedVectorPipeline<T, C>::Remove(
         const std::string &name
     ) {

@@ -9,15 +9,15 @@ namespace uranus::pipeline {
 
     using std::unique_ptr;
 
-    template<PipelineHandlerType T, PipelineContextType<T> C>
+    template<PipelineHandlerType T, class C>
     class FixedVectorPipeline;
 
 
-    template<PipelineHandlerType T, PipelineContextType<T> Derived>
+    template<PipelineHandlerType T, class Derived>
     class FixedVectorPipelineContext : public virtual PipelineContext<T> {
 
-        template<PipelineHandlerType U, PipelineContextType<T> C>
-        friend class FixedVectorPipeline;
+        // template<PipelineHandlerType U, PipelineContextType<T> C>
+        // friend class FixedVectorPipeline;
 
     public:
         using HandlerType = kClearType<T>;

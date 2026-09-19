@@ -18,6 +18,9 @@ namespace uranus::pipeline {
         virtual ~PipelineHandler();
 
         DISABLE_COPY_MOVE(PipelineHandler)
+
+        [[nodiscard]] virtual int GetInboundMask() const { return 0; }
+        [[nodiscard]] virtual int GetOutboundMask() const { return 0; }
     };
 
     template<class T>
