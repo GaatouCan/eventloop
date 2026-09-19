@@ -12,6 +12,11 @@ namespace uranus::pipeline {
     AbstractPipelineContext<T>::~AbstractPipelineContext() = default;
 
     template<PipelineHandlerType T>
+    Pipeline<T> *AbstractPipelineContext<T>::GetPipeline() const {
+        return pipeline_;
+    }
+
+    template<PipelineHandlerType T>
     AbstractPipelineContext<T> *AbstractPipelineContext<T>::FindNextPipelineContext() {
         return pipeline_->FindNextInboundContext(this);
     }

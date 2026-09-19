@@ -17,7 +17,7 @@ namespace uranus::pipeline {
         explicit AbstractPipelineContext(AbstractPipeline<T> *pipeline);
         ~AbstractPipelineContext() override;
 
-        [[nodiscard]] Pipeline<T> *GetPipeline() const override { return pipeline_; }
+        [[nodiscard]] Pipeline<T> *GetPipeline() const override;
 
     protected:
         AbstractPipelineContext<T> *FindNextPipelineContext();

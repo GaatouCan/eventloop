@@ -10,14 +10,14 @@ namespace uranus::pipeline {
     using std::unique_ptr;
     using std::string;
 
-    template<PipelineHandlerType T, class Ctx>
-    class DefaultPipeline;
+    template<PipelineContextType Ctx>
+    class DefaultFixedPipeline;
 
     template<PipelineHandlerType T>
     class DefaultPipelineContext : public AbstractPipelineContext<T> {
 
-        template<PipelineHandlerType U, class Ctx>
-        friend class DefaultPipeline;
+        template<PipelineContextType Ctx>
+        friend class DefaultFixedPipeline;
 
     public:
         using HandlerType = kClearType<T>;
@@ -41,7 +41,7 @@ namespace uranus::pipeline {
         const size_t index,
         string name,
         HandlerType *handle
-    ) : AbstractPipelineContext<T>(),
+    ) : AbstractPipelineContext<T>(pipeline),
         index_(index),
         name(std::move(name)),
         handler_(handle) {
