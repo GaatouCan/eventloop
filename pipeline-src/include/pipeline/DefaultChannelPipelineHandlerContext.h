@@ -10,5 +10,8 @@ namespace uranus::pipeline {
     public:
         DefaultChannelPipelineHandlerContext(AbstractPipeline<ChannelHandler> *pipeline, size_t index, string name, ChannelHandler *handle);
         ~DefaultChannelPipelineHandlerContext() override;
+
+        DefaultChannelPipelineHandlerContext(DefaultChannelPipelineHandlerContext &&rhs) noexcept;
+        DefaultChannelPipelineHandlerContext &operator=(DefaultChannelPipelineHandlerContext &&rhs) noexcept;
     };
 }

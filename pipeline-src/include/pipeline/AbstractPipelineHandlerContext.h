@@ -19,6 +19,11 @@ namespace uranus::pipeline {
 
         [[nodiscard]] Pipeline<T> *GetPipeline() const override;
 
+        DISABLE_COPY(AbstractPipelineHandlerContext)
+
+        AbstractPipelineHandlerContext(AbstractPipelineHandlerContext &&rhs) noexcept;
+        AbstractPipelineHandlerContext &operator=(AbstractPipelineHandlerContext &&rhs) noexcept;
+
     protected:
         AbstractPipelineHandlerContext<T> *FindNextPipelineContext();
         AbstractPipelineHandlerContext<T> *FindPreviousOutboundContext();

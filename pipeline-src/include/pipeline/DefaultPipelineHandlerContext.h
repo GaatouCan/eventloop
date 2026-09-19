@@ -25,6 +25,9 @@ namespace uranus::pipeline {
         DefaultPipelineHandlerContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle);
         ~DefaultPipelineHandlerContext() override;
 
+        DefaultPipelineHandlerContext(DefaultPipelineHandlerContext &&rhs) noexcept;
+        DefaultPipelineHandlerContext &operator=(DefaultPipelineHandlerContext &&rhs) noexcept;
+
     private:
         size_t index_;
         string name;
@@ -51,5 +54,28 @@ namespace uranus::pipeline {
 
     template<PipelineHandlerType T>
     DefaultPipelineHandlerContext<T>::~DefaultPipelineHandlerContext() {
+    }
+
+    template<PipelineHandlerType T>
+    DefaultPipelineHandlerContext<T>::DefaultPipelineHandlerContext(DefaultPipelineHandlerContext &&rhs) noexcept
+        : AbstractPipelineHandlerContext<T>(std::move(rhs)),
+          index_(rhs.index_),
+          name(std::move(rhs.name)),
+          inbound_mask_(rhs.inbound_mask_),
+          outbound_mask_(rhs.outbound_mask_),
+          handler_(std::move(rhs.handler_)) {
+    }
+
+    template<PipelineHandlerType T>
+    DefaultPipelineHandlerContext<T> &DefaultPipelineHandlerContext<T>::operator=(DefaultPipelineHandlerContext &&rhs) noexcept {
+        if (this != &rhs) {
+            index_ = rhs.index_;
+            name = std::move(rhs.name);
+            inbound_mask_ = rhs.inbound_mask_;
+            outbound_mask_ = rhs.outbound_mask_;
+            handler_ = std::move(rhs.handler_);
+        }
+
+        return *this;
     }
 }

@@ -4,6 +4,8 @@
 #include "DefaultPipelineHandlerContext.h"
 
 #include <vector>
+#include <exception>
+#include <stdexcept>
 
 namespace uranus::pipeline {
 
@@ -54,6 +56,13 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::AddLast(HandlerType *handler) {
+        if (handler == nullptr) {
+            throw std::invalid_argument("Handler is nullptr");
+        }
+
+        ContextType ctx(this, list_.size(), "", handler);
+        list_.push_back(std::move(ctx));
+
         return *this;
     }
 
