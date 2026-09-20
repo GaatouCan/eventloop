@@ -18,6 +18,9 @@ namespace uranus::network {
         using Wrapper = PacketTraits<T>::Wrapper;
         using PipelineType = Pipeline<ChannelHandler<T>>;
 
+        explicit AbstractChannel(TcpSocket &&socket);
+        ~AbstractChannel() override;
+
         [[nodiscard]] ChannelOutboundInvoker<T>::PipelineType *GetPipeline() const override;
 
         template<class Type, class... Args>
@@ -25,8 +28,18 @@ namespace uranus::network {
         void SetPipeline(Args &&...args);
 
     private:
+        TcpSocket socket_;
         unique_ptr<PipelineType> pipeline_;
     };
+
+    template<PacketType T>
+    AbstractChannel<T>::AbstractChannel(TcpSocket &&socket)
+        : socket_(std::move(socket)) {
+    }
+
+    template<PacketType T>
+    AbstractChannel<T>::~AbstractChannel() {
+    }
 
     template<PacketType T>
     ChannelOutboundInvoker<T>::PipelineType *AbstractChannel<T>::GetPipeline() const {

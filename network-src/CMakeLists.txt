@@ -13,6 +13,7 @@ if (MSVC)
     endforeach()
 endif ()
 
+
 add_library(network SHARED ${NETWORK_SOURCE_FILES})
 add_library(uranus::network ALIAS network)
 
@@ -20,6 +21,11 @@ generate_export_header(network
         EXPORT_MACRO_NAME NETWORK_API
         EXPORT_FILE_NAME ${CMAKE_CURRENT_SOURCE_DIR}/include/network/network.export.h
 )
+
+target_compile_definitions(network PUBLIC ASIO_STANDALONE ASIO_HAS_CO_AWAIT)
+if (WIN32)
+    target_compile_definitions(network PUBLIC _WIN32_WINNT=0x0A00)
+endif ()
 
 target_compile_definitions(network PRIVATE network_EXPORTS)
 target_include_directories(network

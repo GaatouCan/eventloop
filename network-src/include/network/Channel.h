@@ -1,6 +1,7 @@
 #pragma once
 
 #include "network.export.h"
+#include "common.h"
 
 #include <common/AttributeMap.h>
 #include <common/noncopy.h>
@@ -18,5 +19,7 @@ namespace uranus::network {
 
         virtual void Connect() = 0;
         virtual void Close() = 0;
+
+        [[nodiscard]] virtual IPAddress GetIPAddress() const noexcept = 0;
     };
 }
