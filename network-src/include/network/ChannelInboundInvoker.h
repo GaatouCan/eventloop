@@ -2,10 +2,15 @@
 
 #include "Packet.h"
 
+#include <asio/awaitable.hpp>
 #include <system_error>
+
 
 namespace uranus::network {
 
+    using asio::awaitable;
+    using std::error_code;
+    using std::exception;
 
     template<PacketType T>
     class ChannelInboundInvoker {
@@ -19,10 +24,10 @@ namespace uranus::network {
         virtual void FireChannelActive() = 0;
         virtual void FireChannelInactive() = 0;
 
-        virtual void FireErrorCode(std::error_code ec) = 0;
-        virtual void FireExceptionCaught(const std::exception &) = 0;
+        virtual void FireErrorCode(error_code ec) = 0;
+        virtual void FireExceptionCaught(const exception &) = 0;
 
-        virtual void FirePacketReceived(Wrapper &&) = 0;
+        virtual awaitable<void> FirePacketReceived(Wrapper &&) = 0;
     };
 
     template<PacketType T>

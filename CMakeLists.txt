@@ -24,15 +24,15 @@ elseif (UNIX)
     set(THIRD_LIBRARY_DIR ~/文档/library/install)
 endif ()
 
-
 list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/mimalloc)
 list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/spdlog)
 list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/abseil-cpp)
-
+list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/asio)
 
 include(GenerateExportHeader)
 
 find_package(mimalloc CONFIG REQUIRED)
+find_package(asio CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
 

@@ -8,7 +8,6 @@
 
 namespace uranus::network {
 
-
     class NETWORK_API Channel : public virtual AttributeMap {
 
     public:
