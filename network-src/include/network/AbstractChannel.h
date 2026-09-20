@@ -20,10 +20,13 @@ namespace uranus::network {
 
     public:
         using Wrapper = PacketTraits<T>::Wrapper;
-        using PipelineType = Pipeline<ChannelHandler<T>>;
+
+        AbstractChannel() = delete;
 
         explicit AbstractChannel(TcpSocket &&socket);
         ~AbstractChannel() override;
+
+        DISABLE_COPY_MOVE(AbstractChannel)
 
         [[nodiscard]] TcpSocket &GetSocket() { return socket_; }
 
