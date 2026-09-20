@@ -1,26 +1,19 @@
 #pragma once
 
-#include "network.export.h"
-#include "common.h"
+#include "BaseChannel.h"
+#include "ChannelOutboundInvoker.h"
 
 #include <common/AttributeMap.h>
-#include <common/noncopy.h>
-
 
 namespace uranus::network {
 
-    class NETWORK_API Channel : public virtual AttributeMap {
+    template<PacketType T>
+    class ChannelPipeline;
+
+    template<PacketType T>
+    class Channel : public BaseChannel, public virtual AttributeMap, public ChannelOutboundInvoker<T> {
 
     public:
-        Channel();
-        ~Channel() override;
-
-        DISABLE_COPY_MOVE(Channel)
-
-        virtual void Connect() = 0;
-        virtual void Close() = 0;
-
-        [[nodiscard]] virtual IPAddress GetRemoteAddress() const noexcept = 0;
-        [[nodiscard]] virtual uint16_t GetRemotePort() const noexcept = 0;
+        [[nodiscard]] virtual ChannelPipeline<T> *GetPipeline() const = 0;
     };
 }

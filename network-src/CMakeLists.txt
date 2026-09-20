@@ -27,6 +27,7 @@ if (WIN32)
     target_compile_definitions(network PUBLIC _WIN32_WINNT=0x0A00)
 endif ()
 
+#target_compile_definitions(network PUBLIC URANUS_SSL)
 target_compile_definitions(network PRIVATE network_EXPORTS)
 target_include_directories(network
         PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include/network
