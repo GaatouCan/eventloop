@@ -20,6 +20,7 @@ namespace uranus::network {
         DISABLE_COPY_MOVE(ChannelAdapter)
 
         void Connect() override;
+        void Close() override;
 
         [[nodiscard]] ChannelOutboundInvoker<T>::PipelineType *GetPipeline() const override;
 
@@ -51,6 +52,11 @@ namespace uranus::network {
 
     template<PacketType T>
     void ChannelAdapter<T>::Connect() {
+    }
+
+    template<PacketType T>
+    void ChannelAdapter<T>::Close() {
+
     }
 
     template<PacketType T>
