@@ -1,18 +1,24 @@
 #pragma once
 
-#include "Packet.h"
+#include "ChannelHandler.h"
 
+#include <pipeline/Pipeline.h>
 
 namespace uranus::network {
+
+    using pipeline::Pipeline;
 
     template<PacketType T>
     class ChannelOutboundInvoker {
 
     public:
         using Wrapper = PacketTraits<T>::Wrapper;
+        using PipelineType = Pipeline<ChannelHandler<T>>;
 
         ChannelOutboundInvoker();
         virtual ~ChannelOutboundInvoker();
+
+        [[nodiscard]] virtual PipelineType *GetPipeline() const = 0;
 
         virtual void Disconnect() = 0;
         virtual void SendPacket(Wrapper &&) = 0;

@@ -29,6 +29,7 @@ target_include_directories(network
 )
 
 target_link_libraries(network PUBLIC common)
+target_link_libraries(network PUBLIC pipeline)
 
 set_target_properties(network PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(network PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
