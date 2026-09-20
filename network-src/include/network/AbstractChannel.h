@@ -34,6 +34,8 @@ namespace uranus::network {
 
         [[nodiscard]] bool IsRunning() const override;
 
+        TcpSocket *GetSocket() noexcept override;
+
         [[nodiscard]] ChannelPipeline<T> *GetPipeline() const override;
 
         template<class Type, class... Args>
@@ -118,6 +120,11 @@ namespace uranus::network {
 #else
         return socket_.is_open();
 #endif
+    }
+
+    template<PacketType T>
+    TcpSocket *AbstractChannel<T>::GetSocket() noexcept {
+        return &socket_;
     }
 
     template<PacketType T>

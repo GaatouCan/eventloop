@@ -7,11 +7,16 @@
 #include <pipeline/PipelineHandlerContext.h>
 
 namespace uranus::network {
+
     using pipeline::PipelineHandlerContext;
+
+    template<PacketType T>
+    class AbstractChannel;
 
     template<PacketType T>
     class ChannelHandlerContext : public virtual PipelineHandlerContext<ChannelHandler<T> >,
                                   public ChannelInboundInvoker<T>,
                                   public ChannelOutboundInvoker<T> {
+        [[nodiscard]] virtual AbstractChannel<T> *GetChannel() const = 0;
     };
 }
