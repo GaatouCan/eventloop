@@ -17,6 +17,7 @@ namespace uranus::network {
     class ChannelHandlerContext : public virtual PipelineHandlerContext<ChannelHandler<T> >,
                                   public ChannelInboundInvoker<T>,
                                   public ChannelOutboundInvoker<T> {
+    public:
         [[nodiscard]] virtual AbstractChannel<T> *GetChannel() const = 0;
     };
 }
