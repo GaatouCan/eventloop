@@ -20,6 +20,7 @@ namespace uranus::network {
         virtual void Connect() = 0;
         virtual void Close() = 0;
 
-        [[nodiscard]] virtual IPAddress GetIPAddress() const noexcept = 0;
+        [[nodiscard]] virtual IPAddress GetRemoteAddress() const noexcept = 0;
+        [[nodiscard]] virtual uint16_t GetRemotePort() const noexcept = 0;
     };
 }

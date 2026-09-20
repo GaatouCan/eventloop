@@ -9,6 +9,7 @@ namespace uranus {
 
         friend class AttributeMap;
 
+    public:
         AttributeKey();
         ~AttributeKey() = default;
 
