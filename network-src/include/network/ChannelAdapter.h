@@ -30,9 +30,6 @@ namespace uranus::network {
         void SendPacket(Type *pkt) override;
         void SendPacket(Wrapper &&pkt) override;
 
-        void SendPacketImmediately(Type *pkt) override;
-        void SendPacketImmediately(Wrapper &&pkt) override;
-
     protected:
         awaitable<void> ReadLoop() override;
         awaitable<void> WriteLoop() override;
