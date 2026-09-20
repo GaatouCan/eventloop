@@ -19,20 +19,20 @@ namespace uranus::pipeline {
 
         DISABLE_COPY_MOVE(Pipeline)
 
-        virtual Pipeline &AddFirst(T *) = 0;
-        virtual Pipeline &AddLast(T *) = 0;
+        virtual Pipeline &PushFront(T *) = 0;
+        virtual Pipeline &PushBack(T *) = 0;
 
-        virtual Pipeline &AddFirst(const string &name, T *) = 0;
-        virtual Pipeline &AddLast(const string &name, T *) = 0;
+        virtual Pipeline &PushFront(const string &name, T *) = 0;
+        virtual Pipeline &PushBack(const string &name, T *) = 0;
 
         virtual Pipeline &RemoveFirst(T *) = 0;
         virtual Pipeline &RemoveLast(T *) = 0;
 
-        virtual Pipeline &AddBefore(const string &targetName, T *) = 0;
-        virtual Pipeline &AddAfter(const string &targetName, T *) = 0;
+        virtual Pipeline &InsertBefore(const string &targetName, T *) = 0;
+        virtual Pipeline &InsertAfter(const string &targetName, T *) = 0;
 
-        virtual Pipeline &AddBefore(const string &targetName, const string &name, T *) = 0;
-        virtual Pipeline &AddAfter(const string &targetName, const string &name, T *) = 0;
+        virtual Pipeline &InsertBefore(const string &targetName, const string &name, T *) = 0;
+        virtual Pipeline &InsertAfter(const string &targetName, const string &name, T *) = 0;
 
         virtual Pipeline &Remove(const string &name) = 0;
     };

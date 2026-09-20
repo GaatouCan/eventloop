@@ -5,15 +5,22 @@
 
 namespace uranus::network {
 
-    class NETWORK_API ChannelOutboundInvoker {
+    template<PacketType T>
+    class ChannelOutboundInvoker {
 
     public:
+        using Wrapper = PacketTraits<T>::Wrapper;
+
         ChannelOutboundInvoker();
         virtual ~ChannelOutboundInvoker();
 
-        virtual void Connect() = 0;
-        virtual void Close() = 0;
-
-        virtual void SendPacket(Packet *) = 0;
+        virtual void Disconnect() = 0;
+        virtual void SendPacket(Wrapper &&) = 0;
     };
+
+    template<PacketType T>
+    ChannelOutboundInvoker<T>::ChannelOutboundInvoker() = default;
+
+    template<PacketType T>
+    ChannelOutboundInvoker<T>::~ChannelOutboundInvoker() = default;
 }

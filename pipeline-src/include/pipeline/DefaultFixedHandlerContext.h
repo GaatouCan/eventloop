@@ -53,8 +53,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    DefaultFixedHandlerContext<T>::~DefaultFixedHandlerContext() {
-    }
+    DefaultFixedHandlerContext<T>::~DefaultFixedHandlerContext() = default;
 
     template<PipelineHandlerType T>
     DefaultFixedHandlerContext<T>::DefaultFixedHandlerContext(DefaultFixedHandlerContext &&rhs) noexcept
