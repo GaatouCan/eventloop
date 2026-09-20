@@ -3,10 +3,12 @@
 #include "AbstractChannel.h"
 
 namespace uranus::network {
+
     template<PacketType T>
     class ChannelAdapter : public AbstractChannel<T>, public std::enable_shared_from_this<ChannelAdapter<T>> {
 
     public:
+        using Type = kClearType<T>;
         using Wrapper = PacketTraits<T>::Wrapper;
         using PipelineType = Pipeline<ChannelHandler<T>>;
 
@@ -25,7 +27,11 @@ namespace uranus::network {
         requires std::derived_from<Type, PipelineType>
         void SetPipeline(Args&&... args);
 
+        void SendPacket(Type *pkt) override;
         void SendPacket(Wrapper &&pkt) override;
+
+        void SendPacketImmediately(Type *pkt) override;
+        void SendPacketImmediately(Wrapper &&pkt) override;
 
     protected:
         awaitable<void> ReadLoop() override;
@@ -66,7 +72,22 @@ namespace uranus::network {
     }
 
     template<PacketType T>
+    void ChannelAdapter<T>::SendPacket(Type *pkt) {
+        if (pkt == nullptr)
+            return;
+
+        Wrapper wrapper(pkt);
+        this->SendPacket(std::move(wrapper));
+    }
+
+    template<PacketType T>
     void ChannelAdapter<T>::SendPacket(Wrapper &&pkt) {
+        if (pkt == nullptr)
+            return;
+
+        if (this->IsRunning() && output_.is_open()) {
+            output_.try_send_via_dispatch(error_code{}, std::move(pkt));
+        }
     }
 
     template<PacketType T>

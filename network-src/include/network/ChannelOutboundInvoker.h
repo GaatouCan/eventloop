@@ -12,6 +12,7 @@ namespace uranus::network {
     class ChannelOutboundInvoker {
 
     public:
+        using Type = kClearType<T>;
         using Wrapper = PacketTraits<T>::Wrapper;
         using PipelineType = Pipeline<ChannelHandler<T>>;
 
@@ -21,6 +22,8 @@ namespace uranus::network {
         [[nodiscard]] virtual PipelineType *GetPipeline() const = 0;
 
         virtual void Disconnect() = 0;
+
+        virtual void SendPacket(Type *) = 0;
         virtual void SendPacket(Wrapper &&) = 0;
     };
 

@@ -11,6 +11,7 @@ namespace uranus::network {
     using std::unique_ptr;
     using std::make_unique;
     using std::atomic_flag;
+    using std::error_code;
     using asio::awaitable;
 
     inline const auto kChannelKey = AttributeKey<std::string>();
