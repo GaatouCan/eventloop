@@ -139,7 +139,7 @@ namespace uranus::pipeline {
             return *this;
         }
 
-        ContextType ctx(this, it->index_, "", handler);
+        ContextType ctx(this, it->index_, name, handler);
         it = list_.insert(it, std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -171,7 +171,7 @@ namespace uranus::pipeline {
             return *this;
         }
 
-        ContextType ctx(this, it->index_ + 1, "", handler);
+        ContextType ctx(this, it->index_ + 1, name, handler);
         it = list_.insert(std::next(it), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -202,6 +202,10 @@ namespace uranus::pipeline {
         const int mask,
         const AbstractHandlerContext<HandlerType> *cur
     ) {
+        if (cur == nullptr) {
+            return list_.empty() ? nullptr : &list_.front();
+        }
+
         const auto *temp = dynamic_cast<const ContextType *>(cur);
         if (temp == nullptr) {
             return nullptr;
@@ -224,6 +228,10 @@ namespace uranus::pipeline {
         const int mask,
         const AbstractHandlerContext<HandlerType> *cur
     ) {
+        if (cur == nullptr) {
+            return list_.empty() ? nullptr : &list_.back();
+        }
+
         const auto *temp = dynamic_cast<const ContextType *>(cur);
         if (temp == nullptr) {
             return nullptr;
