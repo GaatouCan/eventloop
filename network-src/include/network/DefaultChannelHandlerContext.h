@@ -12,15 +12,15 @@ namespace uranus::network {
     using pipeline::DefaultFixedHandlerContext;
     using std::string;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelPipeline;
 
-    template<PacketType T>
+    template<MessageType T>
     class DefaultChannelHandlerContext : public ChannelHandlerContext<T>, public DefaultFixedHandlerContext<ChannelHandler<T>> {
 
     public:
         using Type = kClearType<T>;
-        using Wrapper = PacketTraits<T>::Wrapper;
+        using Wrapper = MessageTraits<T>::Wrapper;
 
         DefaultChannelHandlerContext(ChannelPipeline<T> *pipeline, size_t index, string name, ChannelHandler<T> *handle);
         ~DefaultChannelHandlerContext() override;
@@ -35,16 +35,16 @@ namespace uranus::network {
 
         void FireExceptionCaught(const exception &e) override;
 
-        awaitable<void> FireChannelRead(Wrapper &&pkt) override;
+        awaitable<void> FireChannelRead(Wrapper &&msg) override;
 
         void Disconnect() override;
         [[nodiscard]] bool IsRunning() const override;
 
-        awaitable<void> WriteImmediately(Type *pkt) override;
-        awaitable<void> WriteImmediately(Wrapper &&pkt) override;
+        awaitable<void> WriteImmediately(Type *msg) override;
+        awaitable<void> WriteImmediately(Wrapper &&msg) override;
     };
 
-    template<PacketType T>
+    template<MessageType T>
     DefaultChannelHandlerContext<T>::DefaultChannelHandlerContext(
         ChannelPipeline<T> *pipeline,
         size_t index,
@@ -53,15 +53,15 @@ namespace uranus::network {
     ) : DefaultFixedHandlerContext<ChannelHandler<T> >(pipeline, index, std::move(name), handle) {
     }
 
-    template<PacketType T>
+    template<MessageType T>
     DefaultChannelHandlerContext<T>::~DefaultChannelHandlerContext() = default;
 
-    template<PacketType T>
+    template<MessageType T>
     DefaultChannelHandlerContext<T>::DefaultChannelHandlerContext(DefaultChannelHandlerContext &&rhs) noexcept
         : DefaultFixedHandlerContext<ChannelHandler<T> >(std::move(rhs)) {
     }
 
-    template<PacketType T>
+    template<MessageType T>
     DefaultChannelHandlerContext<T> &DefaultChannelHandlerContext<T>::operator=(
         DefaultChannelHandlerContext &&rhs
     ) noexcept {
@@ -71,7 +71,7 @@ namespace uranus::network {
         return *this;
     }
 
-    template<PacketType T>
+    template<MessageType T>
     AbstractChannel<T> *DefaultChannelHandlerContext<T>::GetChannel() const {
         if (auto *pipeline = dynamic_cast<ChannelPipeline<T> *>(this->GetPipeline())) {
             return pipeline->GetChannel();
@@ -79,7 +79,7 @@ namespace uranus::network {
         return nullptr;
     }
 
-    template<PacketType T>
+    template<MessageType T>
     void DefaultChannelHandlerContext<T>::FireChannelActive() {
         auto *raw = this->FindNextPipelineContext(static_cast<int>(ChannelHandlerMask::kActive));
         if (raw == nullptr)
@@ -92,7 +92,7 @@ namespace uranus::network {
         }
     }
 
-    template<PacketType T>
+    template<MessageType T>
     void DefaultChannelHandlerContext<T>::FireChannelInactive() {
         auto *raw = this->FindNextPipelineContext(static_cast<int>(ChannelHandlerMask::kInactive));
         if (raw == nullptr)
@@ -105,7 +105,7 @@ namespace uranus::network {
         }
     }
 
-    template<PacketType T>
+    template<MessageType T>
     void DefaultChannelHandlerContext<T>::FireExceptionCaught(const exception &e) {
         auto *raw = this->FindNextPipelineContext(static_cast<int>(ChannelHandlerMask::kException));
         if (raw == nullptr)
@@ -118,21 +118,21 @@ namespace uranus::network {
         }
     }
 
-    template<PacketType T>
-    awaitable<void> DefaultChannelHandlerContext<T>::FireChannelRead(Wrapper &&pkt) {
+    template<MessageType T>
+    awaitable<void> DefaultChannelHandlerContext<T>::FireChannelRead(Wrapper &&msg) {
         auto *raw = this->FindNextPipelineContext(static_cast<int>(ChannelHandlerMask::kRead));
         if (raw == nullptr)
             co_return;
 
         if (auto *next = dynamic_cast<DefaultChannelHandlerContext *>(raw)) {
             if (auto *handler = dynamic_cast<ChannelInboundHandler<T *>>(next->GetHandler())) {
-                co_await handler->ChannelRead(next, std::move(pkt));
+                co_await handler->ChannelRead(next, std::move(msg));
             }
         }
         co_return;
     }
 
-    template<PacketType T>
+    template<MessageType T>
     void DefaultChannelHandlerContext<T>::Disconnect() {
         const auto *ch = this->GetChannel();
         if (ch != nullptr) {
@@ -140,7 +140,7 @@ namespace uranus::network {
         }
     }
 
-    template<PacketType T>
+    template<MessageType T>
     bool DefaultChannelHandlerContext<T>::IsRunning() const {
         const auto *ch = this->GetChannel();
         if (ch != nullptr) {
@@ -149,17 +149,17 @@ namespace uranus::network {
         return false;
     }
 
-    template<PacketType T>
-    awaitable<void> DefaultChannelHandlerContext<T>::WriteImmediately(Type *pkt) {
-        if (pkt == nullptr)
+    template<MessageType T>
+    awaitable<void> DefaultChannelHandlerContext<T>::WriteImmediately(Type *msg) {
+        if (msg == nullptr)
             co_return;
 
-        Wrapper wrapper(pkt);
+        Wrapper wrapper(msg);
         co_await this->WriteImmediately(std::move(wrapper));
     }
 
-    template<PacketType T>
-    awaitable<void> DefaultChannelHandlerContext<T>::WriteImmediately(Wrapper &&pkt) {
+    template<MessageType T>
+    awaitable<void> DefaultChannelHandlerContext<T>::WriteImmediately(Wrapper &&msg) {
         auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ChannelHandlerMask::kWrite));
         if (raw == nullptr)
             co_return;

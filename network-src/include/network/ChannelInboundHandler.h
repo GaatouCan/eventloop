@@ -10,14 +10,14 @@ namespace uranus::network {
     using asio::awaitable;
     using std::exception;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelHandlerContext;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelInboundHandler : public virtual ChannelHandler<T> {
 
     public:
-        using Wrapper = PacketTraits<T>::Wrapper;
+        using Wrapper = MessageTraits<T>::Wrapper;
 
         ChannelInboundHandler();
         ~ChannelInboundHandler() override;
@@ -32,9 +32,9 @@ namespace uranus::network {
         virtual void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) = 0;
     };
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelInboundHandler<T>::ChannelInboundHandler() = default;
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelInboundHandler<T>::~ChannelInboundHandler() = default;
 }

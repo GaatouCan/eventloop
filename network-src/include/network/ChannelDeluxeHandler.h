@@ -5,7 +5,7 @@
 
 namespace uranus::network {
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelDeluxeHandler : public ChannelInboundHandler<T>, public ChannelOutboundHandler<T> {
 
     };

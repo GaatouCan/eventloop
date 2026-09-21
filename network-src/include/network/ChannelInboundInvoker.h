@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Packet.h"
+#include "Message.h"
 
 #include <asio/awaitable.hpp>
 #include <system_error>
@@ -12,11 +12,11 @@ namespace uranus::network {
     using std::error_code;
     using std::exception;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelInboundInvoker {
 
     public:
-        using Wrapper = PacketTraits<T>::Wrapper;
+        using Wrapper = MessageTraits<T>::Wrapper;
 
         ChannelInboundInvoker();
         virtual ~ChannelInboundInvoker();
@@ -29,9 +29,9 @@ namespace uranus::network {
         virtual void FireExceptionCaught(const exception &) = 0;
     };
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelInboundInvoker<T>::ChannelInboundInvoker() = default;
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelInboundInvoker<T>::~ChannelInboundInvoker() = default;
 }

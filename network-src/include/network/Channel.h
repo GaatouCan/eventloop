@@ -7,10 +7,10 @@
 
 namespace uranus::network {
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelPipeline;
 
-    template<PacketType T>
+    template<MessageType T>
     class Channel : public BaseChannel, public virtual AttributeMap, public ChannelOutboundInvoker<T> {
 
     public:

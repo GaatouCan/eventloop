@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Packet.h"
+#include "Message.h"
 
 #include <pipeline/PipelineHandler.h>
 
@@ -19,10 +19,10 @@ namespace uranus::network {
         kWrite = 1 << 10,
     };
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelHandler : public PipelineHandler {
 
     public:
-        using Wrapper = PacketTraits<T>::Wrapper;
+        using Wrapper = MessageTraits<T>::Wrapper;
     };
 }

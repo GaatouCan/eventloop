@@ -3,7 +3,7 @@
 #include "AbstractChannel.h"
 
 namespace uranus::network {
-    template<PacketType T>
+    template<MessageType T>
     class ServerChannelAdapter : public AbstractChannel<T> {
     protected:
 #ifdef URANUS_SSL
@@ -12,7 +12,7 @@ namespace uranus::network {
     };
 
 #ifdef URANUS_SSL
-    template<PacketType T>
+    template<MessageType T>
     awaitable<error_code> ServerChannelAdapter<T>::Handshake() {
         const auto [ec] = co_await this->GetSocket()->async_handshake(asio::ssl::stream_base::server);
         co_return ec;

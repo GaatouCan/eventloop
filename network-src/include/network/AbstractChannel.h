@@ -20,12 +20,12 @@ namespace uranus::network {
     using asio::detached;
     using namespace asio::experimental::awaitable_operators;
 
-    template<PacketType T>
+    template<MessageType T>
     class AbstractChannel : public Channel<T>, public DefaultAttributeMap, public std::enable_shared_from_this<AbstractChannel<T>> {
 
     public:
         using Type = kClearType<T>;
-        using Wrapper = PacketTraits<T>::Wrapper;
+        using Wrapper = MessageTraits<T>::Wrapper;
 
         AbstractChannel() = delete;
 
@@ -37,7 +37,6 @@ namespace uranus::network {
         [[nodiscard]] IPAddress GetRemoteAddress() const noexcept override;
         [[nodiscard]] uint16_t GetRemotePort() const noexcept override;
 
-        void Connect() override;
         void Disconnect() override;
 
         [[nodiscard]] bool IsRunning() const override;
@@ -50,11 +49,14 @@ namespace uranus::network {
         requires std::derived_from<Type, ChannelPipeline<T>>
         void SetPipeline(Args&&... args);
 
-        void Write(Type *pkt) override;
-        void Write(Wrapper &&pkt) override;
+        void Write(Type *msg) override;
+        void Write(Wrapper &&msg) override;
 
-        awaitable<void> WriteImmediately(Type *pkt) override;
-        awaitable<void> WriteImmediately(Wrapper &&pkt) override;
+        awaitable<void> WriteImmediately(Type *msg) override;
+        awaitable<void> WriteImmediately(Wrapper &&msg) override;
+
+    private:
+        void Connect() override;
 
     protected:
 #ifdef URANUS_SSL
@@ -72,16 +74,16 @@ namespace uranus::network {
         unique_ptr<ChannelPipeline<T>> pipeline_;
     };
 
-    template<PacketType T>
+    template<MessageType T>
     AbstractChannel<T>::AbstractChannel(TcpSocket &&socket, size_t outputSize)
         : socket_(std::move(socket)),
           output_(socket_.get_executor(), outputSize) {
     }
 
-    template<PacketType T>
+    template<MessageType T>
     AbstractChannel<T>::~AbstractChannel() = default;
 
-    template<PacketType T>
+    template<MessageType T>
     IPAddress AbstractChannel<T>::GetRemoteAddress() const noexcept {
 #ifdef URANUS_SSL
         return socket_.next_layer().remote_endpoint().address();
@@ -90,7 +92,7 @@ namespace uranus::network {
 #endif
     }
 
-    template<PacketType T>
+    template<MessageType T>
     uint16_t AbstractChannel<T>::GetRemotePort() const noexcept {
 #ifdef URANUS_SSL
         return socket_.next_layer().remote_endpoint().port();
@@ -99,7 +101,7 @@ namespace uranus::network {
 #endif
     }
 
-    template<PacketType T>
+    template<MessageType T>
     void AbstractChannel<T>::Connect() {
         if (pipeline_ == nullptr)
             throw std::runtime_error("Channel pipeline is nullptr");
@@ -117,7 +119,7 @@ namespace uranus::network {
         }, detached);
     }
 
-    template<PacketType T>
+    template<MessageType T>
     void AbstractChannel<T>::Disconnect() {
         if (closed_.test_and_set(std::memory_order_acq_rel))
             return;
@@ -134,7 +136,7 @@ namespace uranus::network {
         pipeline_->FireChannelInactive();
     }
 
-    template<PacketType T>
+    template<MessageType T>
     bool AbstractChannel<T>::IsRunning() const {
         if (closed_.test(std::memory_order_acquire))
             return false;
@@ -146,17 +148,17 @@ namespace uranus::network {
 #endif
     }
 
-    template<PacketType T>
+    template<MessageType T>
     TcpSocket *AbstractChannel<T>::GetSocket() noexcept {
         return &socket_;
     }
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelPipeline<T> *AbstractChannel<T>::GetPipeline() const {
         return pipeline_.get();
     }
 
-    template<PacketType T>
+    template<MessageType T>
     template<class Type, class ... Args>
     requires std::derived_from<Type, ChannelPipeline<T>>
     void AbstractChannel<T>::SetPipeline(Args &&...args) {
@@ -166,44 +168,44 @@ namespace uranus::network {
         pipeline_ = make_unique<Type>(this, std::forward<Args>(args)...);
     }
 
-    template<PacketType T>
-    void AbstractChannel<T>::Write(Type *pkt) {
-        if (pkt == nullptr)
+    template<MessageType T>
+    void AbstractChannel<T>::Write(Type *msg) {
+        if (msg == nullptr)
             return;
 
-        Wrapper wrapper(pkt);
+        Wrapper wrapper(msg);
         this->Write(std::move(wrapper));
     }
 
-    template<PacketType T>
-    void AbstractChannel<T>::Write(Wrapper &&pkt) {
-        if (pkt == nullptr)
+    template<MessageType T>
+    void AbstractChannel<T>::Write(Wrapper &&msg) {
+        if (msg == nullptr)
             return;
 
         if (this->IsRunning() && output_.is_open()) {
-            output_.try_send_via_dispatch(error_code{}, std::move(pkt));
+            output_.try_send_via_dispatch(error_code{}, std::move(msg));
         }
     }
 
-    template<PacketType T>
-    awaitable<void> AbstractChannel<T>::WriteImmediately(Type *pkt) {
-        if (pkt == nullptr)
+    template<MessageType T>
+    awaitable<void> AbstractChannel<T>::WriteImmediately(Type *msg) {
+        if (msg == nullptr)
             co_return;
 
-        Wrapper wrapper(pkt);
+        Wrapper wrapper(msg);
         co_await this->WriteImmediately(std::move(wrapper));
     }
 
-    template<PacketType T>
-    awaitable<void> AbstractChannel<T>::WriteImmediately(Wrapper &&pkt) {
+    template<MessageType T>
+    awaitable<void> AbstractChannel<T>::WriteImmediately(Wrapper &&msg) {
         try {
-            co_await pipeline_->WriteImmediately(std::move(pkt));
-        } catch (exception &e) {
+            co_await pipeline_->WriteImmediately(std::move(msg));
+        } catch (exception &) {
             // TODO
         }
     }
 
-    template<PacketType T>
+    template<MessageType T>
     awaitable<void> AbstractChannel<T>::ReadLoop() {
         try {
             while (this->IsRunning()) {
@@ -219,7 +221,7 @@ namespace uranus::network {
         }
     }
 
-    template<PacketType T>
+    template<MessageType T>
     awaitable<void> AbstractChannel<T>::WriteLoop() {
         try {
             while (this->IsRunning() && output_.is_open()) {

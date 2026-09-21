@@ -8,14 +8,14 @@ namespace uranus::network {
 
     using asio::awaitable;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelHandlerContext;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelOutboundHandler : public virtual ChannelHandler<T> {
 
     public:
-        using Wrapper = PacketTraits<T>::Wrapper;
+        using Wrapper = MessageTraits<T>::Wrapper;
 
         ChannelOutboundHandler();
         ~ChannelOutboundHandler() override;
@@ -25,9 +25,9 @@ namespace uranus::network {
         virtual awaitable<void> Write(ChannelHandlerContext<T> *ctx, Wrapper &&pkt) = 0;
     };
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelOutboundHandler<T>::ChannelOutboundHandler() = default;
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelOutboundHandler<T>::~ChannelOutboundHandler() = default;
 }

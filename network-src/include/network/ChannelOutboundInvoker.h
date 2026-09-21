@@ -8,12 +8,12 @@ namespace uranus::network {
 
     using asio::awaitable;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelOutboundInvoker {
 
     public:
         using Type = kClearType<T>;
-        using Wrapper = PacketTraits<T>::Wrapper;
+        using Wrapper = MessageTraits<T>::Wrapper;
 
         ChannelOutboundInvoker();
         virtual ~ChannelOutboundInvoker();
@@ -28,9 +28,9 @@ namespace uranus::network {
         virtual awaitable<void> WriteImmediately(Wrapper &&) = 0;
     };
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelOutboundInvoker<T>::ChannelOutboundInvoker() = default;
 
-    template<PacketType T>
+    template<MessageType T>
     ChannelOutboundInvoker<T>::~ChannelOutboundInvoker() = default;
 }

@@ -10,10 +10,10 @@ namespace uranus::network {
 
     using pipeline::PipelineHandlerContext;
 
-    template<PacketType T>
+    template<MessageType T>
     class AbstractChannel;
 
-    template<PacketType T>
+    template<MessageType T>
     class ChannelHandlerContext : public virtual PipelineHandlerContext<ChannelHandler<T> >,
                                   public ChannelInboundInvoker<T>,
                                   public ChannelOutboundInvoker<T> {
