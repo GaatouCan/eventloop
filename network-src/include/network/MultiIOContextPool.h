@@ -5,6 +5,7 @@
 #include <thread>
 #include <vector>
 
+
 namespace uranus::network {
 
     class NETWORK_API MultiIOContextPool final : public IOContextPool {
@@ -16,7 +17,7 @@ namespace uranus::network {
         void Start(size_t threadNum) override;
         void Stop() override;
 
-        IOContext &GetIOContext() override;
+        asio::io_context &GetIOContext() override;
 
     private:
         struct alignas(std::hardware_destructive_interference_size) PoolNode {

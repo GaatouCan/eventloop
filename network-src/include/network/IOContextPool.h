@@ -5,9 +5,8 @@
 #include <common/noncopy.h>
 #include <asio/io_context.hpp>
 
-namespace uranus::network {
 
-    using IOContext = asio::io_context;
+namespace uranus::network {
 
     class NETWORK_API IOContextPool {
 
@@ -20,6 +19,6 @@ namespace uranus::network {
         virtual void Start(size_t threadNum) = 0;
         virtual void Stop() = 0;
 
-        virtual IOContext &GetIOContext() = 0;
+        virtual asio::io_context &GetIOContext() = 0;
     };
 }

@@ -6,6 +6,7 @@
 #include <thread>
 #include <memory>
 
+
 namespace uranus::network {
 
     class NETWORK_API SingleIOContextPool final : public IOContextPool {
@@ -17,7 +18,7 @@ namespace uranus::network {
         void Start(size_t threadNum) override;
         void Stop() override;
 
-        IOContext &GetIOContext() override;
+        asio::io_context &GetIOContext() override;
 
     private:
         std::unique_ptr<asio::io_context> ctx_;

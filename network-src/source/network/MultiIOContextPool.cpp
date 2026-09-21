@@ -31,7 +31,7 @@ namespace uranus::network {
         }
     }
 
-    IOContext &MultiIOContextPool::GetIOContext() {
+    asio::io_context &MultiIOContextPool::GetIOContext() {
         if (pool_.empty()) {
             throw std::runtime_error("MultiIOContextPool::getIOContext(): pool is empty");
         }

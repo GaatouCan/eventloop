@@ -33,7 +33,7 @@ namespace uranus::network {
         ctx_->stop();
     }
 
-    IOContext &SingleIOContextPool::GetIOContext() {
+    asio::io_context &SingleIOContextPool::GetIOContext() {
         return *ctx_;
     }
 }
