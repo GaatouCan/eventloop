@@ -2,7 +2,6 @@
 
 #include "BaseChannel.h"
 #include "ChannelOutboundInvoker.h"
-#include "common.h"
 
 #include <common/AttributeMap.h>
 

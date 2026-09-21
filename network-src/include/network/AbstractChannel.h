@@ -2,6 +2,7 @@
 
 #include "Channel.h"
 #include "ChannelPipeline.h"
+#include "common.h"
 
 #include <common/DefaultAttributeMap.h>
 #include <asio/co_spawn.hpp>

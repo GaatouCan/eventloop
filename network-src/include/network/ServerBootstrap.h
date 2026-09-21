@@ -1,13 +1,10 @@
 #pragma once
 
-#include "network.export.h"
-#include "common.h"
+#include "ServerChannelAdapter.h"
 
-#include <common/noncopy.h>
-#include <memory>
 #include <thread>
 #include <functional>
-
+#include <asio/io_context.hpp>
 
 namespace uranus::network {
 
@@ -15,12 +12,13 @@ namespace uranus::network {
     using std::shared_ptr;
     using std::make_unique;
     using std::make_shared;
+    using std::vector;
+    using std::thread;
     using std::function;
     using std::string;
     using asio::awaitable;
 
     class BaseChannel;
-    class IOContextPool;
 
     class NETWORK_API ServerBootstrap final {
 
@@ -48,9 +46,9 @@ namespace uranus::network {
 
         void OnAcceptSocket(const AcceptCallback &func);
 
-        // template<class T, class Fn, class ... Args>
-        // requires std::derived_from<T, ServerChannelAdapter<typename T::Type>> && std::invocable<Fn, T&>
-        // void AcceptChannel(Fn &&func, Args &&...args);
+        template<class T, class Fn, class ... Args>
+        requires std::derived_from<T, ServerChannelAdapter<typename T::Type>> && std::invocable<Fn, T&>
+        void AcceptChannel(Fn &&func, Args &&...args);
 
         void HandleErrorCode(const ErrorCodeCallback &cb) { error_code_cb_ = cb; }
         void CatchException(const ExceptionCallback &cb) { exception_cb_ = cb; }
@@ -59,19 +57,27 @@ namespace uranus::network {
         awaitable<void> WaitForChannel(uint16_t port);
 
     private:
-        asio::io_context ctx_;
-        asio::executor_work_guard<asio::io_context::executor_type> guard_;
-
+        unique_ptr<IOContext> ctx_;
+        unique_ptr<IOContextWorkGuard> guard_;
 #ifdef URANUS_SSL
-        asio::ssl::context ssl_context_;
+        SSLContext ssl_ctx_;
 #endif
+        unique_ptr<TcpAcceptor> acceptor_;
 
-        TcpAcceptor acceptor_;
-
-        unique_ptr<IOContextPool> pool_;
+        vector<thread> pool_;
 
         AcceptCallback accept_cb_;
         ErrorCodeCallback error_code_cb_;
         ExceptionCallback exception_cb_;
     };
+
+    template<class T, class Fn, class ... Args>
+    requires std::derived_from<T, ServerChannelAdapter<typename T::Type>> && std::invocable<Fn, T &>
+    void ServerBootstrap::AcceptChannel(Fn &&func, Args &&...args) {
+        this->OnAcceptSocket([func = std::forward<Fn>(func), ...args = std::forward<Args>(args)](TcpSocket &&socket) mutable  {
+            auto ch = std::make_shared<T>(std::move(socket), std::forward<Args>(args)...);
+            std::invoke(func, *ch);
+            return ch;
+        });
+    }
 }

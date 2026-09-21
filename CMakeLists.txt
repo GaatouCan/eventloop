@@ -34,6 +34,7 @@ include(GenerateExportHeader)
 find_package(mimalloc CONFIG REQUIRED)
 find_package(asio CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
+find_package(OpenSSL COMPONENTS REQUIRED)
 find_package(absl CONFIG REQUIRED)
 
 add_subdirectory(common-src)

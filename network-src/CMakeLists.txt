@@ -27,7 +27,7 @@ if (WIN32)
     target_compile_definitions(network PUBLIC _WIN32_WINNT=0x0A00)
 endif ()
 
-#target_compile_definitions(network PUBLIC URANUS_SSL)
+target_compile_definitions(network PUBLIC URANUS_SSL)
 target_compile_definitions(network PRIVATE network_EXPORTS)
 target_include_directories(network
         PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include/network
@@ -38,6 +38,7 @@ target_include_directories(network
 target_link_libraries(network PUBLIC common)
 target_link_libraries(network PUBLIC pipeline)
 target_link_libraries(network PUBLIC asio::asio)
+target_link_libraries(network PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 
 set_target_properties(network PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(network PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)

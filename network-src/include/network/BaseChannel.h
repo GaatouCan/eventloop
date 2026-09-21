@@ -17,5 +17,7 @@ namespace uranus::network {
 
         [[nodiscard]] virtual IPAddress GetRemoteAddress() const noexcept = 0;
         [[nodiscard]] virtual uint16_t GetRemotePort() const noexcept = 0;
+
+        virtual void Connect() = 0;
     };
 }
