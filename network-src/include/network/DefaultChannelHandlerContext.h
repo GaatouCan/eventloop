@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ChannelHandlerContext.h"
+#include "AbstractChannel.h"
 
 #include <pipeline/DefaultFixedHandlerContext.h>
 
@@ -30,17 +31,104 @@ namespace uranus::network {
         void FireChannelActive() override;
         void FireChannelInactive() override;
 
-        void FireErrorCode(error_code ec) override;
         void FireExceptionCaught(const exception &) override;
 
-        awaitable<void> FirePacketReceived(Wrapper &&pkt) override;
+        awaitable<void> FireChannelRead(Wrapper &&pkt) override;
 
         void Connect() override;
         void Disconnect() override;
 
         [[nodiscard]] bool IsRunning() const override;
 
-        void SendPacket(Type *pkt) override;
-        void SendPacket(Wrapper &&pkt) override;
+        void Write(Type *pkt) override;
+        void Write(Wrapper &&pkt) override;
     };
+
+    template<PacketType T>
+    DefaultChannelHandlerContext<T>::DefaultChannelHandlerContext(
+        ChannelPipeline<T> *pipeline,
+        size_t index,
+        string name,
+        ChannelHandler<T> *handle
+    ) : DefaultFixedHandlerContext<ChannelHandler<T> >(pipeline, index, std::move(name), handle) {
+    }
+
+    template<PacketType T>
+    DefaultChannelHandlerContext<T>::~DefaultChannelHandlerContext() = default;
+
+    template<PacketType T>
+    DefaultChannelHandlerContext<T>::DefaultChannelHandlerContext(DefaultChannelHandlerContext &&rhs) noexcept
+        : DefaultFixedHandlerContext<ChannelHandler<T> >(std::move(rhs)) {
+    }
+
+    template<PacketType T>
+    DefaultChannelHandlerContext<T> &DefaultChannelHandlerContext<T>::operator=(
+        DefaultChannelHandlerContext &&rhs
+    ) noexcept {
+        if (this != &rhs) {
+            DefaultFixedHandlerContext<ChannelHandler<T> >::operator=(std::move(rhs));
+        }
+        return *this;
+    }
+
+    template<PacketType T>
+    AbstractChannel<T> *DefaultChannelHandlerContext<T>::GetChannel() const {
+        if (auto *pipeline = dynamic_cast<ChannelPipeline<T> *>(this->GetPipeline())) {
+            return pipeline->GetChannel();
+        }
+        return nullptr;
+    }
+
+    template<PacketType T>
+    void DefaultChannelHandlerContext<T>::FireChannelActive() {
+        // TODO
+    }
+
+    template<PacketType T>
+    void DefaultChannelHandlerContext<T>::FireChannelInactive() {
+        // TODO
+    }
+
+    template<PacketType T>
+    void DefaultChannelHandlerContext<T>::FireExceptionCaught(const exception &) {
+        // TODO
+    }
+
+    template<PacketType T>
+    awaitable<void> DefaultChannelHandlerContext<T>::FireChannelRead(Wrapper &&pkt) {
+        // TODO
+        co_return;
+    }
+
+    template<PacketType T>
+    void DefaultChannelHandlerContext<T>::Connect() {
+        // Do nothing
+    }
+
+    template<PacketType T>
+    void DefaultChannelHandlerContext<T>::Disconnect() {
+        const auto *ch = this->GetChannel();
+        if (ch != nullptr) {
+            return ch->Disconnect();
+        }
+    }
+
+    template<PacketType T>
+    bool DefaultChannelHandlerContext<T>::IsRunning() const {
+        const auto *ch = this->GetChannel();
+        if (ch != nullptr) {
+            return ch->IsRunning();
+        }
+        return false;
+    }
+
+    template<PacketType T>
+    void DefaultChannelHandlerContext<T>::Write(Type *pkt) {
+        // TODO
+    }
+
+    template<PacketType T>
+    void DefaultChannelHandlerContext<T>::Write(Wrapper &&pkt) {
+        // TODO
+    }
 }

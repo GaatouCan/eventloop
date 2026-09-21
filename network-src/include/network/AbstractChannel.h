@@ -43,8 +43,8 @@ namespace uranus::network {
         requires std::derived_from<Type, ChannelPipeline<T>>
         void SetPipeline(Args&&... args);
 
-        void SendPacket(Type *pkt) override;
-        void SendPacket(Wrapper &&pkt) override;
+        void Write(Type *pkt) override;
+        void Write(Wrapper &&pkt) override;
 
     protected:
 #ifdef URANUS_SSL
@@ -108,7 +108,7 @@ namespace uranus::network {
         output_.cancel();
         output_.close();
 
-        pipeline_->OnClosed();
+        pipeline_->FireChannelInactive();
     }
 
     template<PacketType T>
@@ -144,16 +144,16 @@ namespace uranus::network {
     }
 
     template<PacketType T>
-    void AbstractChannel<T>::SendPacket(Type *pkt) {
+    void AbstractChannel<T>::Write(Type *pkt) {
         if (pkt == nullptr)
             return;
 
         Wrapper wrapper(pkt);
-        this->SendPacket(std::move(wrapper));
+        this->Write(std::move(wrapper));
     }
 
     template<PacketType T>
-    void AbstractChannel<T>::SendPacket(Wrapper &&pkt) {
+    void AbstractChannel<T>::Write(Wrapper &&pkt) {
         if (pkt == nullptr)
             return;
 

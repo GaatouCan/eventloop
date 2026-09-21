@@ -24,10 +24,9 @@ namespace uranus::network {
         virtual void FireChannelActive() = 0;
         virtual void FireChannelInactive() = 0;
 
-        virtual void FireErrorCode(error_code ec) = 0;
-        virtual void FireExceptionCaught(const exception &) = 0;
+        virtual awaitable<void> FireChannelRead(Wrapper &&) = 0;
 
-        virtual awaitable<void> FirePacketReceived(Wrapper &&) = 0;
+        virtual void FireExceptionCaught(const exception &) = 0;
     };
 
     template<PacketType T>

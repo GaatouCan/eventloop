@@ -19,8 +19,8 @@ namespace uranus::network {
 
         [[nodiscard]] virtual bool IsRunning() const = 0;
 
-        virtual void SendPacket(Type *) = 0;
-        virtual void SendPacket(Wrapper &&) = 0;
+        virtual void Write(Type *) = 0;
+        virtual void Write(Wrapper &&) = 0;
     };
 
     template<PacketType T>
