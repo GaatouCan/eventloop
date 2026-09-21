@@ -202,8 +202,12 @@ namespace uranus::network {
     awaitable<void> AbstractChannel<T>::WriteImmediately(Wrapper &&msg) {
         try {
             co_await pipeline_->WriteImmediately(std::move(msg));
-        } catch (exception &) {
-            // TODO
+        } catch (exception &e) {
+            try {
+                pipeline_->FireExceptionCaught(e);
+            } catch (...) {
+                // TODO
+            }
         }
     }
 
