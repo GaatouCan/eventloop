@@ -18,9 +18,7 @@ namespace uranus::network {
         ChannelOutboundInvoker();
         virtual ~ChannelOutboundInvoker();
 
-        virtual void Connect() = 0;
         virtual void Disconnect() = 0;
-
         [[nodiscard]] virtual bool IsRunning() const = 0;
 
         virtual void Write(Type *) {}

@@ -37,9 +37,7 @@ namespace uranus::network {
 
         awaitable<void> FireChannelRead(Wrapper &&pkt) override;
 
-        void Connect() override;
         void Disconnect() override;
-
         [[nodiscard]] bool IsRunning() const override;
 
         awaitable<void> WriteImmediately(Type *pkt) override;
@@ -132,11 +130,6 @@ namespace uranus::network {
             }
         }
         co_return;
-    }
-
-    template<PacketType T>
-    void DefaultChannelHandlerContext<T>::Connect() {
-        // Do nothing
     }
 
     template<PacketType T>
