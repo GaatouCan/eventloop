@@ -28,6 +28,8 @@ namespace uranus::pipeline {
         DefaultFixedHandlerContext(DefaultFixedHandlerContext &&rhs) noexcept;
         DefaultFixedHandlerContext &operator=(DefaultFixedHandlerContext &&rhs) noexcept;
 
+        [[nodiscard]] HandlerType *GetHandler() const override;
+
     private:
         size_t index_;
         string name;
@@ -76,5 +78,10 @@ namespace uranus::pipeline {
         }
 
         return *this;
+    }
+
+    template<PipelineHandlerType T>
+    DefaultFixedHandlerContext<T>::HandlerType *DefaultFixedHandlerContext<T>::GetHandler() const {
+        return handler_.get();
     }
 }
