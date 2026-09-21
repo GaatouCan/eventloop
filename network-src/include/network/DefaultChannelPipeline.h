@@ -32,8 +32,8 @@ namespace uranus::network {
 
         [[nodiscard]] bool IsRunning() const override;
 
-        void Write(Type *pkt) override;
-        void Write(Wrapper &&pkt) override;
+        awaitable<void> WriteImmediately(Type *pkt) override;
+        awaitable<void> WriteImmediately(Wrapper &&pkt) override;
 
         [[nodiscard]] AbstractChannel<T> *GetChannel() const override;
 
@@ -86,12 +86,12 @@ namespace uranus::network {
     }
 
     template<PacketType T>
-    void DefaultChannelPipeline<T>::Write(Type *pkt) {
+    awaitable<void> DefaultChannelPipeline<T>::WriteImmediately(Type *pkt) {
         // TODO
     }
 
     template<PacketType T>
-    void DefaultChannelPipeline<T>::Write(Wrapper &&pkt) {
+    awaitable<void> DefaultChannelPipeline<T>::WriteImmediately(Wrapper &&pkt) {
         // TODO
     }
 

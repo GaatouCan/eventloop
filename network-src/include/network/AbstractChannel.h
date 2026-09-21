@@ -4,6 +4,9 @@
 #include "ChannelPipeline.h"
 
 #include <common/DefaultAttributeMap.h>
+#include <asio/co_spawn.hpp>
+#include <asio/detached.hpp>
+#include <asio/experimental/awaitable_operators.hpp>
 
 namespace uranus::network {
 
@@ -12,6 +15,9 @@ namespace uranus::network {
     using std::make_unique;
     using std::error_code;
     using std::exception;
+    using asio::co_spawn;
+    using asio::detached;
+    using namespace asio::experimental::awaitable_operators;
 
     template<PacketType T>
     class AbstractChannel : public Channel<T>, public DefaultAttributeMap, public std::enable_shared_from_this<AbstractChannel<T>> {
@@ -45,6 +51,9 @@ namespace uranus::network {
 
         void Write(Type *pkt) override;
         void Write(Wrapper &&pkt) override;
+
+        awaitable<void> WriteImmediately(Type *pkt) override;
+        awaitable<void> WriteImmediately(Wrapper &&pkt) override;
 
     protected:
 #ifdef URANUS_SSL
@@ -91,7 +100,20 @@ namespace uranus::network {
 
     template<PacketType T>
     void AbstractChannel<T>::Connect() {
-        // TODO
+        if (pipeline_ == nullptr)
+            throw std::runtime_error("Channel pipeline is nullptr");
+
+        co_spawn(socket_.get_executor(), [self = this->shared_from_this()]() -> awaitable<void> {
+#ifdef URANUS_SSL
+            if (const auto ec = co_await self->Handshake()) {
+                self->Disconnect();
+                co_return;
+            }
+#endif
+
+            self->pipeline_->FireChannelActive();
+            co_await (self->ReadLoop() && self->WriteLoop());
+        }, detached);
     }
 
     template<PacketType T>
@@ -163,12 +185,68 @@ namespace uranus::network {
     }
 
     template<PacketType T>
+    awaitable<void> AbstractChannel<T>::WriteImmediately(Type *pkt) {
+        if (pkt == nullptr)
+            co_return;
+
+        Wrapper wrapper(pkt);
+        co_await this->WriteImmediately(std::move(wrapper));
+    }
+
+    template<PacketType T>
+    awaitable<void> AbstractChannel<T>::WriteImmediately(Wrapper &&pkt) {
+        try {
+            co_await pipeline_->WriteImmediately(std::move(pkt));
+        } catch (exception &e) {
+            // TODO
+        }
+    }
+
+    template<PacketType T>
     awaitable<void> AbstractChannel<T>::ReadLoop() {
-        // TODO
+        try {
+            while (this->IsRunning()) {
+                co_await pipeline_->FireChannelRead(nullptr);
+            }
+        } catch (exception &e) {
+            try {
+                pipeline_->FireExceptionCaught(e);
+            } catch (...) {
+                // TODO
+            }
+            this->Disconnect();
+        }
     }
 
     template<PacketType T>
     awaitable<void> AbstractChannel<T>::WriteLoop() {
-        // TODO
+        try {
+            while (this->IsRunning() && output_.is_open()) {
+                auto [ec, handle] = co_await output_.async_receive();
+
+                if (ec == asio::error::operation_aborted ||
+                    ec == asio::experimental::error::channel_cancelled ||
+                    ec == asio::experimental::error::channel_closed) {
+                    break;
+                }
+
+                if (ec) {
+                    this->Disconnect();
+                    break;
+                }
+
+                if (handle == nullptr)
+                    continue;
+
+                co_await pipeline_->WriteImmediately(std::move(handle));
+            }
+        } catch (exception &e) {
+            try {
+                pipeline_->FireExceptionCaught(e);
+            } catch (...) {
+                // TODO
+            }
+            this->Disconnect();
+        }
     }
 }

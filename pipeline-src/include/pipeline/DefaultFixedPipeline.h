@@ -307,16 +307,16 @@ namespace uranus::pipeline {
         const int mask,
         const AbstractHandlerContext<HandlerType> *cur
     ) {
-        if (cur == nullptr) {
-            return list_.empty() ? nullptr : &list_.front();
+        size_t index = 0;
+
+        if (cur != nullptr) {
+            const auto *temp = dynamic_cast<const ContextType *>(cur);
+            if (temp == nullptr) {
+                return nullptr;
+            }
+            index = temp->index_ + 1;
         }
 
-        const auto *temp = dynamic_cast<const ContextType *>(cur);
-        if (temp == nullptr) {
-            return nullptr;
-        }
-
-        size_t index = temp->index_ + 1;
         while (index < list_.size()) {
             auto &ctx = list_[index++];
 
@@ -333,16 +333,16 @@ namespace uranus::pipeline {
         const int mask,
         const AbstractHandlerContext<HandlerType> *cur
     ) {
-        if (cur == nullptr) {
-            return list_.empty() ? nullptr : &list_.back();
+        size_t index = list_.size() - 1;
+
+        if (cur != nullptr) {
+            const auto *temp = dynamic_cast<const ContextType *>(cur);
+            if (temp == nullptr) {
+                return nullptr;
+            }
+            index = temp->index_;
         }
 
-        const auto *temp = dynamic_cast<const ContextType *>(cur);
-        if (temp == nullptr) {
-            return nullptr;
-        }
-
-        size_t index = temp->index_;
         while (index > 0) {
             auto &ctx = list_[--index];
 
