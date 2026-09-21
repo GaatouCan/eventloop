@@ -4,13 +4,10 @@
 
 #include <thread>
 #include <functional>
-#include <asio/io_context.hpp>
 
 namespace uranus::network {
 
-    using std::unique_ptr;
     using std::shared_ptr;
-    using std::make_unique;
     using std::make_shared;
     using std::vector;
     using std::thread;
@@ -57,12 +54,12 @@ namespace uranus::network {
         awaitable<void> WaitForChannel(uint16_t port);
 
     private:
-        unique_ptr<IOContext> ctx_;
-        unique_ptr<IOContextWorkGuard> guard_;
+        IOContext ctx_;
+        IOContextWorkGuard guard_;
 #ifdef URANUS_SSL
         SSLContext ssl_ctx_;
 #endif
-        unique_ptr<TcpAcceptor> acceptor_;
+        TcpAcceptor acceptor_;
 
         vector<thread> pool_;
 

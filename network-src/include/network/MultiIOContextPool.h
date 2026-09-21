@@ -8,6 +8,10 @@
 
 namespace uranus::network {
 
+    using std::vector;
+    using std::thread;
+    using std::atomic;
+
     class NETWORK_API MultiIOContextPool final : public IOContextPool {
 
     public:
@@ -17,18 +21,19 @@ namespace uranus::network {
         void Start(size_t threadNum) override;
         void Stop() override;
 
-        asio::io_context &GetIOContext() override;
+        IOContext &GetIOContext() override;
 
     private:
         struct alignas(std::hardware_destructive_interference_size) PoolNode {
-            std::thread th;
-            asio::io_context ctx{1};
-            asio::executor_work_guard<asio::io_context::executor_type> guard;
+            thread th;
+
+            IOContext ctx{1};
+            IOContextWorkGuard guard;
 
             PoolNode();
         };
 
-        std::vector<PoolNode> pool_;
-        std::atomic<size_t> next_;
+        vector<PoolNode> pool_;
+        atomic<size_t> next_;
     };
 }

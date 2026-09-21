@@ -1,10 +1,9 @@
 #pragma once
 
 #include "network.export.h"
+#include "common.h"
 
 #include <common/noncopy.h>
-#include <asio/io_context.hpp>
-
 
 namespace uranus::network {
 
@@ -19,6 +18,6 @@ namespace uranus::network {
         virtual void Start(size_t threadNum) = 0;
         virtual void Stop() = 0;
 
-        virtual asio::io_context &GetIOContext() = 0;
+        virtual IOContext &GetIOContext() = 0;
     };
 }

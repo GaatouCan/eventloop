@@ -4,11 +4,11 @@
 
 namespace uranus::network {
     ServerBootstrap::ServerBootstrap()
+        : guard_(asio::make_work_guard(ctx_)),
 #ifdef URANUS_SSL
-        : ssl_ctx_(asio::ssl::context::tlsv13_server)
+          ssl_ctx_(asio::ssl::context::tlsv13_server),
 #endif
-    {
-
+          acceptor_(ctx_) {
     }
 
     ServerBootstrap::~ServerBootstrap() {
@@ -32,6 +32,9 @@ namespace uranus::network {
 #endif
 
     void ServerBootstrap::RunInBlock(const uint16_t port, const unsigned int threads) {
+        if (threads <= 0)
+            throw std::invalid_argument("Thread num must be greater than zero");
+
 #ifdef URANUS_SSL
         ssl_ctx_.set_options(
             asio::ssl::context::no_sslv2 |
@@ -40,28 +43,22 @@ namespace uranus::network {
             asio::ssl::context::single_dh_use
         );
 #endif
-
-        ctx_ = make_unique<IOContext>((int)threads);
-        guard_ = make_unique<IOContextWorkGuard>(asio::make_work_guard(*ctx_));
-
-        acceptor_ = make_unique<TcpAcceptor>(*ctx_);
-
         if (pool_.empty()) {
             for (auto i = 0; i < threads; i++) {
                 pool_.emplace_back([this] {
-                    ctx_->run();
+                    ctx_.run();
                 });
             }
         }
 
-        co_spawn(*ctx_, WaitForChannel(port), detached);
+        co_spawn(ctx_, WaitForChannel(port), detached);
 
-        asio::signal_set signals(*ctx_, SIGINT, SIGTERM);
+        asio::signal_set signals(ctx_, SIGINT, SIGTERM);
         signals.async_wait([this](auto, auto) {
             this->Terminate();
         });
 
-        ctx_->run();
+        ctx_.run();
     }
 
     void ServerBootstrap::Run(const uint16_t port, const unsigned int threads) {
@@ -74,31 +71,24 @@ namespace uranus::network {
         );
 #endif
 
-        ctx_ = make_unique<IOContext>((int)threads);
-        guard_ = make_unique<IOContextWorkGuard>(asio::make_work_guard(*ctx_));
-
-        acceptor_ = make_unique<TcpAcceptor>(*ctx_);
-
         if (pool_.empty()) {
             for (auto i = 0; i < threads; i++) {
                 pool_.emplace_back([this] {
-                    ctx_->run();
+                    ctx_.run();
                 });
             }
         }
 
-        co_spawn(*ctx_, WaitForChannel(port), detached);
-
+        co_spawn(ctx_, WaitForChannel(port), detached);
     }
 
     void ServerBootstrap::Terminate() {
-        if (ctx_->stopped())
+        if (ctx_.stopped())
             return;
 
-        acceptor_->close();
-
-        guard_->reset();
-        ctx_->stop();
+        acceptor_.close();
+        guard_.reset();
+        ctx_.stop();
     }
 
     void ServerBootstrap::OnAcceptSocket(const AcceptCallback &func) {
@@ -107,13 +97,13 @@ namespace uranus::network {
 
     awaitable<void> ServerBootstrap::WaitForChannel(uint16_t port) {
         try {
-            acceptor_->open(asio::ip::tcp::v4());
-            acceptor_->bind({asio::ip::tcp::v4(), port});
-            acceptor_->listen();
+            acceptor_.open(asio::ip::tcp::v4());
+            acceptor_.bind({asio::ip::tcp::v4(), port});
+            acceptor_.listen();
 
-            while (!ctx_->stopped()) {
-                asio::ip::tcp::socket socket(asio::make_strand(*ctx_));
-                auto [ec] = co_await acceptor_->async_accept(socket);
+            while (!ctx_.stopped()) {
+                asio::ip::tcp::socket socket(asio::make_strand(ctx_));
+                auto [ec] = co_await acceptor_.async_accept(socket);
 
                 if (ec && ec != asio::error::operation_aborted) {
                     if (error_code_cb_) {

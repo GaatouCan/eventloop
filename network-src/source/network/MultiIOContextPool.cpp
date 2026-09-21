@@ -14,6 +14,9 @@ namespace uranus::network {
     }
 
     void MultiIOContextPool::Start(const size_t threadNum) {
+        if (threadNum == 0)
+            throw std::invalid_argument("Thread num cannot be zero");
+
         pool_ = std::vector<PoolNode>(threadNum);
         for (auto &[th, ctx, guard]: pool_) {
             th = std::thread([&ctx] {

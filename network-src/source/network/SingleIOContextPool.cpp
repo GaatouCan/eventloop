@@ -1,7 +1,10 @@
 #include "network/SingleIOContextPool.h"
 
 namespace uranus::network {
-    SingleIOContextPool::SingleIOContextPool() = default;
+    SingleIOContextPool::SingleIOContextPool()
+        : guard_(asio::make_work_guard(ctx_)) {
+
+    }
 
     SingleIOContextPool::~SingleIOContextPool() {
         Stop();
@@ -14,26 +17,26 @@ namespace uranus::network {
     }
 
     void SingleIOContextPool::Start(const size_t threadNum) {
-        ctx_ = std::make_unique<asio::io_context>(static_cast<int>(threadNum));
-        guard_ = std::make_unique<asio::executor_work_guard<asio::io_context::executor_type>>(asio::make_work_guard(*ctx_));
+        if (threadNum == 0)
+            throw std::invalid_argument("Thread num cannot be zero");
 
-        pool_ = std::vector<std::thread>(threadNum);
+        pool_ = vector<thread>(threadNum);
         for (auto &val: pool_) {
-            val = std::thread([this]() {
-                ctx_->run();
+            val = thread([this]() {
+                ctx_.run();
             });
         }
     }
 
     void SingleIOContextPool::Stop() {
-        if (ctx_->stopped())
+        if (ctx_.stopped())
             return;
 
-        guard_->reset();
-        ctx_->stop();
+        guard_.reset();
+        ctx_.stop();
     }
 
-    asio::io_context &SingleIOContextPool::GetIOContext() {
-        return *ctx_;
+    IOContext &SingleIOContextPool::GetIOContext() {
+        return ctx_;
     }
 }
