@@ -27,7 +27,7 @@ namespace uranus::network {
         virtual void ChannelActive(ChannelHandlerContext<T> *ctx) = 0;
         virtual void ChannelInactive(ChannelHandlerContext<T> *ctx) = 0;
 
-        virtual awaitable<void> ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&pkt) = 0;
+        virtual awaitable<void> ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
 
         virtual void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) = 0;
     };

@@ -22,7 +22,7 @@ namespace uranus::network {
 
         [[nodiscard]] int GetInboundMask() const override { return 0; }
 
-        virtual awaitable<void> Write(ChannelHandlerContext<T> *ctx, Wrapper &&pkt) = 0;
+        virtual awaitable<void> Write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
     };
 
     template<MessageType T>
