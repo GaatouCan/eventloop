@@ -34,10 +34,10 @@ namespace uranus::network {
         void UsePrivateKeyFile(const string &filename);
 #endif
 
-        void RunInBlock(uint16_t port, unsigned int threads = std::thread::hardware_concurrency());
+        void RunInBlock(uint16_t port, unsigned int threads = thread::hardware_concurrency());
 
         /// The internal io_context not run in the called thread
-        void Run(uint16_t port, unsigned int threads = std::thread::hardware_concurrency());
+        void Run(uint16_t port, unsigned int threads = thread::hardware_concurrency());
 
         void Terminate();
 
