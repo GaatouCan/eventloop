@@ -17,8 +17,8 @@ namespace uranus::network {
 
         DISABLE_COPY_MOVE(BaseChannel)
 
-        [[nodiscard]] virtual IPAddress GetRemoteAddress() const noexcept = 0;
-        [[nodiscard]] virtual uint16_t GetRemotePort() const noexcept = 0;
+        [[nodiscard]] virtual IPAddress GetRemoteAddress() const = 0;
+        [[nodiscard]] virtual uint16_t GetRemotePort() const = 0;
 
     private:
         virtual void Connect() = 0;

@@ -333,7 +333,7 @@ namespace uranus::pipeline {
         const int mask,
         const AbstractHandlerContext<HandlerType> *cur
     ) {
-        size_t index = list_.size() - 1;
+        size_t index = list_.size();
 
         if (cur != nullptr) {
             const auto *temp = dynamic_cast<const ContextType *>(cur);

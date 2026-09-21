@@ -14,7 +14,7 @@ namespace uranus::network {
     class AbstractChannel;
 
     template<MessageType T>
-    class ChannelPipeline : public virtual Pipeline<ChannelHandler<T> >,
+    class ChannelPipeline : public virtual Pipeline<ChannelHandler<T>>,
                             public ChannelInboundInvoker<T>,
                             public ChannelOutboundInvoker<T> {
     public:

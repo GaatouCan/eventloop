@@ -29,13 +29,13 @@ namespace uranus::network {
 
         AbstractChannel() = delete;
 
-        explicit AbstractChannel(TcpSocket &&socket, size_t outputSize = 0);
+        explicit AbstractChannel(TcpSocket &&socket, size_t outputSize = 1024);
         ~AbstractChannel() override;
 
         DISABLE_COPY_MOVE(AbstractChannel)
 
-        [[nodiscard]] IPAddress GetRemoteAddress() const noexcept override;
-        [[nodiscard]] uint16_t GetRemotePort() const noexcept override;
+        [[nodiscard]] IPAddress GetRemoteAddress() const override;
+        [[nodiscard]] uint16_t GetRemotePort() const override;
 
         void Disconnect() override;
 
@@ -84,7 +84,7 @@ namespace uranus::network {
     AbstractChannel<T>::~AbstractChannel() = default;
 
     template<MessageType T>
-    IPAddress AbstractChannel<T>::GetRemoteAddress() const noexcept {
+    IPAddress AbstractChannel<T>::GetRemoteAddress() const {
 #ifdef URANUS_SSL
         return socket_.next_layer().remote_endpoint().address();
 #else
@@ -93,7 +93,7 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    uint16_t AbstractChannel<T>::GetRemotePort() const noexcept {
+    uint16_t AbstractChannel<T>::GetRemotePort() const {
 #ifdef URANUS_SSL
         return socket_.next_layer().remote_endpoint().port();
 #else
@@ -133,7 +133,9 @@ namespace uranus::network {
         output_.cancel();
         output_.close();
 
-        pipeline_->FireChannelInactive();
+        if (pipeline_ != nullptr) {
+            pipeline_->FireChannelInactive();
+        }
     }
 
     template<MessageType T>
