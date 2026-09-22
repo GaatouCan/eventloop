@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "internal/ConcurrentQueue.h"
 #include "Singleton.h"
