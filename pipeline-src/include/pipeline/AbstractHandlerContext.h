@@ -19,7 +19,8 @@ namespace uranus::pipeline {
 
         [[nodiscard]] Pipeline<T> *GetPipeline() const override;
 
-        DISABLE_COPY(AbstractHandlerContext)
+        AbstractHandlerContext(const AbstractHandlerContext &) = delete;
+        AbstractHandlerContext &operator=(const AbstractHandlerContext &) = delete;
 
         AbstractHandlerContext(AbstractHandlerContext &&rhs) noexcept;
         AbstractHandlerContext &operator=(AbstractHandlerContext &&rhs) noexcept;

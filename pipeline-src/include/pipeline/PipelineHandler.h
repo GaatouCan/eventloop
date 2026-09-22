@@ -1,9 +1,7 @@
 #pragma once
 
-#include "pipeline.export.h"
-
-#include <common/noncopy.h>
 #include <concepts>
+#include <type_traits>
 
 
 namespace uranus::pipeline {
@@ -11,13 +9,17 @@ namespace uranus::pipeline {
     template<class T>
     using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
 
-    class PIPELINE_API PipelineHandler {
+    class PipelineHandler {
 
     public:
-        PipelineHandler();
-        virtual ~PipelineHandler();
+        PipelineHandler() = default;
+        virtual ~PipelineHandler() = default;
 
-        DISABLE_COPY_MOVE(PipelineHandler)
+        PipelineHandler(const PipelineHandler &) = delete;
+        PipelineHandler &operator=(const PipelineHandler &) = delete;
+
+        PipelineHandler(PipelineHandler &&) noexcept = delete;
+        PipelineHandler &operator=(PipelineHandler &&) noexcept = delete;
 
         [[nodiscard]] virtual int GetInboundMask() const { return 0; }
         [[nodiscard]] virtual int GetOutboundMask() const { return 0; }

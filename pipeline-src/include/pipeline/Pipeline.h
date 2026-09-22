@@ -2,9 +2,7 @@
 
 #include "PipelineHandler.h"
 
-#include <common/noncopy.h>
 #include <string>
-
 
 namespace uranus::pipeline {
 
@@ -17,7 +15,11 @@ namespace uranus::pipeline {
         Pipeline() = default;
         virtual ~Pipeline() = default;
 
-        DISABLE_COPY_MOVE(Pipeline)
+        Pipeline(const Pipeline &) = delete;
+        Pipeline &operator=(const Pipeline &) = delete;
+
+        Pipeline(Pipeline &&) noexcept = delete;
+        Pipeline &operator=(Pipeline &&) noexcept = delete;
 
         virtual Pipeline &PushFront(T *) = 0;
         virtual Pipeline &PushBack(T *) = 0;
