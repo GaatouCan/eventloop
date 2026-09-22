@@ -6,10 +6,14 @@
 #include <variant>
 
 namespace uranus::actor {
-    using std::move_only_function;
     using PackageUnique = Package::PackageUnique;
     // using DataAssetHandle   = std::unique_ptr<DataAsset>;
-    using ActorTask = move_only_function<void(class BaseActor *)>;
+
+#if defined(_WIN32) || defined(_WIN64) || defined(__linux__)
+    using ActorTask = std::move_only_function<void(class BaseActor *)>;
+#else
+    using ActorTask = std::function<void(class BaseActor *)>;
+#endif
 
     enum class EnvelopeType : uint8_t {
         kInvalid    = 0,
