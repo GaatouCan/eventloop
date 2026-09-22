@@ -19,5 +19,6 @@ namespace uranus::network {
                                   public ChannelOutboundInvoker<T> {
     public:
         [[nodiscard]] virtual AbstractChannel<T> *GetChannel() const = 0;
+        [[nodiscard]] virtual TcpSocket *GetSocket() const = 0;
     };
 }

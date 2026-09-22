@@ -33,7 +33,7 @@ namespace uranus::network {
 
     protected:
         virtual awaitable<tuple<error_code, Wrapper>> Decode(ChannelHandlerContext<T> *ctx) = 0;
-        virtual awaitable<tuple<error_code>> Encode(ChannelHandlerContext<T> *ctx, Type *msg) = 0;
+        virtual awaitable<tuple<error_code>> Encode(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
     };
 
     template<MessageType T>
@@ -66,7 +66,7 @@ namespace uranus::network {
 
     template<MessageType T>
     awaitable<void> MessageCodec<T>::ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&) {
-        const auto [ec, msg] = co_await this->Decode(ctx);
+        auto [ec, msg] = co_await this->Decode(ctx);
         if (ec) {
             // TODO
             co_return;

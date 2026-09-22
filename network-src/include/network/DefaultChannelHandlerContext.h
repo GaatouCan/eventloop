@@ -30,6 +30,7 @@ namespace uranus::network {
         DefaultChannelHandlerContext &operator=(DefaultChannelHandlerContext &&rhs) noexcept;
 
         [[nodiscard]] AbstractChannel<T> *GetChannel() const override;
+        [[nodiscard]] TcpSocket *GetSocket() const override;
 
         void FireChannelActive() override;
         void FireChannelInactive() override;
@@ -79,6 +80,11 @@ namespace uranus::network {
             return pipeline->GetChannel();
         }
         return nullptr;
+    }
+
+    template<MessageType T>
+    TcpSocket *DefaultChannelHandlerContext<T>::GetSocket() const {
+        return this->GetChannel()->GetSocket();
     }
 
     template<MessageType T>
