@@ -1,0 +1,17 @@
+#pragma once
+
+#include "ActorShellOutboundInvoker.h"
+
+#include <common/AttributeMap.h>
+#include <common/noncopy.h>
+
+namespace uranus::actor {
+    class ACTOR_API ActorContext : public virtual AttributeMap, public ActorShellOutboundInvoker {
+
+    public:
+        ActorContext();
+        ~ActorContext() override;
+
+        DISABLE_COPY_MOVE(ActorContext)
+    };
+}
