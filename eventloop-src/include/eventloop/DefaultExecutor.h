@@ -3,7 +3,6 @@
 #include "AbstractExecutor.h"
 
 #include <common/internal/ConcurrentQueue.h>
-#include <functional>
 
 
 namespace uranus::eventloop {
@@ -28,7 +27,6 @@ namespace uranus::eventloop {
 
     using std::function;
     using moodycamel::ConcurrentQueue;
-    using Runnable = function<void()>;
 
     /**
      * Executor implementation backed by a concurrent secondary task queue.
