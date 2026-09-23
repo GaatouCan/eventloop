@@ -60,7 +60,9 @@ namespace uranus::eventloop {
     using std::unique_ptr;
     using std::shared_ptr;
     using std::atomic;
+    using std::stop_source;
     using std::stop_token;
+    using std::optional;
     using std::make_shared;
     
     template<class E>
@@ -145,7 +147,7 @@ namespace uranus::eventloop {
         /** Primary FIFO of strong references, with at most one queued entry per executor. */
         deque<shared_ptr<ExecutorType>> pending_;
 
-        std::stop_source stop_source_;
+        optional<stop_source> stop_source_;
 
         /** The num - 1 spawned workers; the thread calling Run supplies the remaining worker. */
         vector<jthread> workers_;
@@ -201,7 +203,8 @@ namespace uranus::eventloop {
             }
         }
 
-        WorkerLoop(stop_source_.get_token(), weight[num - 1]);
+        stop_source_ = std::make_optional<stop_source>();
+        WorkerLoop(stop_source_->get_token(), weight[num - 1]);
     }
 
     template<class Ex>
@@ -269,7 +272,14 @@ namespace uranus::eventloop {
         }
 
         // Wake both workers waiting for cleanup nodes and workers waiting to exit.
-        cv_.notify_all();
+        // cv_.notify_all();
+        for (auto &val : workers_) {
+            val.request_stop();
+        }
+
+        if (stop_source_.has_value()) {
+            stop_source_->request_stop();
+        }
     }
 
     template<class Ex>
