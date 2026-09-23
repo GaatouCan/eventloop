@@ -3,7 +3,7 @@
 #include "ServerChannelAdapter.h"
 
 #include <thread>
-#include <functional>
+#include <absl/functional/any_invocable.h>
 
 namespace uranus::network {
 
@@ -11,17 +11,17 @@ namespace uranus::network {
     using std::make_shared;
     using std::vector;
     using std::thread;
-    using std::function;
     using std::string;
     using asio::awaitable;
+    using absl::AnyInvocable;
 
     class BaseChannel;
 
     class NETWORK_API ServerBootstrap final {
 
-        using AcceptCallback = function<shared_ptr<BaseChannel>(TcpSocket &&)>;
-        using ExceptionCallback = function<void(std::exception &e)>;
-        using ErrorCodeCallback = function<void(std::error_code)>;
+        using AcceptCallback = AnyInvocable<shared_ptr<BaseChannel>(TcpSocket &&)>;
+        using ExceptionCallback = AnyInvocable<void(std::exception &e)>;
+        using ErrorCodeCallback = AnyInvocable<void(std::error_code)>;
 
     public:
         ServerBootstrap();
@@ -41,14 +41,14 @@ namespace uranus::network {
 
         void Terminate();
 
-        void OnAcceptSocket(const AcceptCallback &func);
+        void OnAcceptSocket(AcceptCallback &&cb) { accept_cb_ = std::move(cb); }
 
         template<class T, class Fn, class ... Args>
         requires std::derived_from<T, ServerChannelAdapter<typename T::Type>> && std::invocable<Fn, T&>
         void AcceptChannel(Fn &&func, Args &&...args);
 
-        void HandleErrorCode(const ErrorCodeCallback &cb) { error_code_cb_ = cb; }
-        void CatchException(const ExceptionCallback &cb) { exception_cb_ = cb; }
+        void HandleErrorCode(ErrorCodeCallback &&cb) { error_code_cb_ = std::move(cb); }
+        void CatchException(ExceptionCallback &&cb) { exception_cb_ = std::move(cb); }
 
     private:
         awaitable<void> WaitForChannel(uint16_t port);

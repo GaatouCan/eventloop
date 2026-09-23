@@ -91,10 +91,6 @@ namespace uranus::network {
         ctx_.stop();
     }
 
-    void ServerBootstrap::OnAcceptSocket(const AcceptCallback &func) {
-        accept_cb_ = func;
-    }
-
     awaitable<void> ServerBootstrap::WaitForChannel(uint16_t port) {
         try {
             acceptor_.open(asio::ip::tcp::v4());
