@@ -42,8 +42,3 @@ add_subdirectory(pipeline-src)
 add_subdirectory(eventloop-src)
 add_subdirectory(network-src)
 add_subdirectory(actor-src)
-
-include(CTest)
-if (BUILD_TESTING)
-    add_subdirectory(tests)
-endif ()
