@@ -181,6 +181,7 @@ namespace uranus::eventloop {
 
         // Additional workers run in owned threads; the caller is also a worker.
         if (num > 1) {
+            unique_lock lock{mtx_};
             workers_.reserve(num - 1);
             for (int idx = 0; idx < num - 1; idx++) {
                 workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
@@ -209,6 +210,7 @@ namespace uranus::eventloop {
         // Every worker runs in an owned thread; the caller returns after startup.
         workers_.reserve(num);
         for (int idx = 0; idx < num; idx++) {
+            unique_lock lock{mtx_};
             workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
                 WorkerLoop(token, weight);
             });
