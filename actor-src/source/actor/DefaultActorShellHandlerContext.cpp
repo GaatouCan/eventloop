@@ -1,4 +1,5 @@
 #include "actor/DefaultActorShellHandlerContext.h"
+#include "actor/DefaultActorShellPipeline.h"
 
 namespace uranus::actor {
     DefaultActorShellHandlerContext::DefaultActorShellHandlerContext(
@@ -38,5 +39,9 @@ namespace uranus::actor {
     }
 
     AbstractActorShell *DefaultActorShellHandlerContext::GetActorShell() const {
+        if (const auto *pipeline = dynamic_cast<DefaultActorShellPipeline *>(GetPipeline())) {
+            return pipeline->GetActorShell();
+        }
+        return nullptr;
     }
 }
