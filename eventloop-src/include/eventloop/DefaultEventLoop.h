@@ -125,7 +125,7 @@ namespace uranus::eventloop {
 
     private:
         /** One-shot startup claim; never cleared, including after shutdown. */
-        atomic_flag initialed_ = ATOMIC_FLAG_INIT;
+        atomic_flag initialed_;
 
         /**
          * Protects pending_, executor queued_ flags and worker claims/releases of kRunning.
@@ -190,7 +190,7 @@ namespace uranus::eventloop {
         }
 
         // The caller has no jthread-local stop source; it observes the global source in WorkerLoop.
-        WorkerLoop(stop_token{}, weight[num - 1]);
+        WorkerLoop(stop_source_.get_token(), weight[num - 1]);
     }
 
     template<class Ex>
@@ -232,6 +232,10 @@ namespace uranus::eventloop {
             // observe an empty shutdown queue before the cleanup nodes below are ready.
             if (!stop_source_.request_stop())
                 return;
+
+            for (auto &val : workers_) {
+                val.request_stop();
+            }
 
             {
                 // Registration checks loop shutdown under this lock, so every committed Start is covered.
