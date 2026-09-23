@@ -20,12 +20,6 @@ namespace uranus::eventloop {
         };
     }
 
-#if defined(_WIN32) || defined(_WIN64) || defined(__linux__)
-    using std::move_only_function;
-    using MoveOnlyRunnable = move_only_function<void()>;
-#endif
-
-    using std::function;
     using moodycamel::ConcurrentQueue;
 
     /**
