@@ -11,7 +11,7 @@ namespace uranus::actor {
 
     using pipeline::Pipeline;
 
-    class ActorShell;
+    class AbstractActorShell;
 
     class ACTOR_API ActorShellHandlerContext : public virtual Pipeline<ActorShellHandler>,
                                                public ActorShellInboundInvoker,
@@ -21,6 +21,6 @@ namespace uranus::actor {
         ActorShellHandlerContext();
         ~ActorShellHandlerContext() override;
 
-        [[nodiscard]] virtual ActorShell *GetActorShell() const = 0;
+        [[nodiscard]] virtual AbstractActorShell *GetActorShell() const = 0;
     };
 }
