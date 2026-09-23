@@ -15,7 +15,9 @@ namespace uranus::eventloop {
 
         DISABLE_COPY_MOVE(BaseEventLoop)
 
-        virtual void Run(int num) = 0;
+        virtual void BlockingRun(int num) = 0;
+        virtual void AsyncRun(int num) = 0;
+
         virtual void Shutdown() = 0;
 
         [[nodiscard]] virtual bool IsRunning() const = 0;

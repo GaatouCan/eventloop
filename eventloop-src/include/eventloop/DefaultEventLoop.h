@@ -93,7 +93,9 @@ namespace uranus::eventloop {
          * Starts num workers once, including the calling thread. The starting call returns
          * after every worker exits and all spawned threads have been joined; later calls return immediately.
          */
-        void Run(int num) override;
+        void BlockingRun(int num) override;
+
+        void AsyncRun(int num) override;
 
         /**
          * Requests shutdown for registered executors and wakes workers, without waiting
@@ -158,15 +160,19 @@ namespace uranus::eventloop {
 
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
+        using detail::DefaultEventLoopState;
+
         for (auto &th: workers_) {
             if (th.joinable()) {
                 th.join();
             }
         }
+
+        state_.store(DefaultEventLoopState::kTerminated, std::memory_order_release);
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::Run(int num) {
+    void DefaultEventLoop<Ex>::BlockingRun(const int num) {
         using detail::DefaultEventLoopState;
 
         // Only one caller may claim an event loop that has not been run before.
@@ -191,14 +197,30 @@ namespace uranus::eventloop {
         }
 
         WorkerLoop(weight[num - 1]);
+    }
 
-        for (auto &th: workers_) {
-            if (th.joinable()) {
-                th.join();
-            }
+    template<class Ex>
+    void DefaultEventLoop<Ex>::AsyncRun(const int num) {
+        using detail::DefaultEventLoopState;
+
+        // Only one caller may claim an event loop that has not been run before.
+        if (auto expected = DefaultEventLoopState::kInitial; !state_.compare_exchange_strong(expected,
+            DefaultEventLoopState::kRunning,
+            std::memory_order_acq_rel,
+            std::memory_order_acquire)
+        )
+            return;
+
+        if (num < 1)
+            throw std::runtime_error("Number of workers must be greater than 0.");
+
+        const auto weight = detail::CalculateWorkerWeight(num);
+
+        // Additional workers run in owned threads; the caller is also a worker.
+        workers_.reserve(num);
+        for (int idx = 0; idx < num; idx++) {
+            workers_.emplace_back([this, weight = weight[idx]] { WorkerLoop(weight); });
         }
-
-        state_.store(DefaultEventLoopState::kTerminated, std::memory_order_release);
     }
 
     template<class Ex>
