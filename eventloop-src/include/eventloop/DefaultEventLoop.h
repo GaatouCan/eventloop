@@ -51,15 +51,16 @@ namespace uranus::eventloop {
         }
     }
 
-    using std::thread;
+    using std::jthread;
     using std::mutex;
-    using std::condition_variable;
+    using std::condition_variable_any;
     using std::deque;
     using std::vector;
     using std::unique_lock;
     using std::unique_ptr;
     using std::shared_ptr;
     using std::atomic;
+    using std::stop_token;
     using std::make_shared;
     
     template<class E>
@@ -128,7 +129,7 @@ namespace uranus::eventloop {
          * Claims executors for batch processing or disposal and requeues unfinished work.
          * Exits when the primary queue is empty during shutdown; other workers may still be active.
          */
-        void WorkerLoop(int weight);
+        void WorkerLoop(const stop_token& token, int weight);
 
     private:
         /** Loop lifecycle; Run publishes kTerminated only after all workers have finished. */
@@ -140,12 +141,14 @@ namespace uranus::eventloop {
          */
         mutex mtx_;
         /** Wakes workers for primary-queue work or a loop shutdown request. */
-        condition_variable cv_;
+        condition_variable_any cv_;
         /** Primary FIFO of strong references, with at most one queued entry per executor. */
         deque<shared_ptr<ExecutorType>> pending_;
 
+        std::stop_source stop_source_;
+
         /** The num - 1 spawned workers; the thread calling Run supplies the remaining worker. */
-        vector<thread> workers_;
+        vector<jthread> workers_;
     };
 }
 
@@ -192,11 +195,13 @@ namespace uranus::eventloop {
         if (num > 1) {
             workers_.reserve(num - 1);
             for (int idx = 0; idx < num - 1; idx++) {
-                workers_.emplace_back([this, weight = weight[idx]] { WorkerLoop(weight); });
+                workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
+                    WorkerLoop(token, weight);
+                });
             }
         }
 
-        WorkerLoop(weight[num - 1]);
+        WorkerLoop(stop_source_.get_token(), weight[num - 1]);
     }
 
     template<class Ex>
@@ -219,7 +224,9 @@ namespace uranus::eventloop {
         // Additional workers run in owned threads; the caller is also a worker.
         workers_.reserve(num);
         for (int idx = 0; idx < num; idx++) {
-            workers_.emplace_back([this, weight = weight[idx]] { WorkerLoop(weight); });
+            workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
+                WorkerLoop(token, weight);
+            });
         }
     }
 
@@ -369,7 +376,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::WorkerLoop(int weight) {
+    void DefaultEventLoop<Ex>::WorkerLoop(const stop_token &token, int weight) {
         using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
@@ -379,7 +386,7 @@ namespace uranus::eventloop {
             {
                 unique_lock lock(mtx_);
                 // Shutdown makes the predicate true even when no cleanup node remains.
-                cv_.wait(lock, [this] {
+                cv_.wait(lock, token, [this] {
                     return !pending_.empty() || state_.load(std::memory_order_acquire) != DefaultEventLoopState::kRunning;
                 });
 
