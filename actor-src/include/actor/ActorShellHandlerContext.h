@@ -4,16 +4,16 @@
 #include "ActorShellInboundInvoker.h"
 #include "ActorShellOutboundInvoker.h"
 
-#include <pipeline/Pipeline.h>
+#include <pipeline/PipelineHandlerContext.h>
 
 
 namespace uranus::actor {
 
-    using pipeline::Pipeline;
+    using pipeline::PipelineHandlerContext;
 
     class AbstractActorShell;
 
-    class ACTOR_API ActorShellHandlerContext : public virtual Pipeline<ActorShellHandler>,
+    class ACTOR_API ActorShellHandlerContext : public virtual PipelineHandlerContext<ActorShellHandler>,
                                                public ActorShellInboundInvoker,
                                                public ActorShellOutboundInvoker {
 
