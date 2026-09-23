@@ -11,26 +11,13 @@
 #include <memory>
 #include <atomic>
 #include <cassert>
+#include <stop_token>
+#include <stdexcept>
 
 
 namespace uranus::eventloop {
 
     namespace detail {
-        /** Describes the lifecycle of a DefaultEventLoop. */
-        enum class DefaultEventLoopState {
-            /** Run has not begun; Start may already have registered executors. */
-            kInitial,
-
-            /** Run has begun and registered executors may execute work. */
-            kRunning,
-
-            /** Registered executors are closing; callbacks and worker cleanup may still be in progress. */
-            kShuttingDown,
-
-            /** All worker loops have returned and Run has joined the spawned threads. */
-            kTerminated,
-        };
-
         /** Assigns batch-size divisors 1, 2 and 4 to approximately half, a quarter and the remaining workers. */
         inline std::vector<int> CalculateWorkerWeight(const int num) {
             if (num <= 0) {
@@ -59,10 +46,9 @@ namespace uranus::eventloop {
     using std::unique_lock;
     using std::unique_ptr;
     using std::shared_ptr;
-    using std::atomic;
+    using std::atomic_flag;
     using std::stop_source;
     using std::stop_token;
-    using std::optional;
     using std::make_shared;
     
     template<class E>
@@ -90,14 +76,16 @@ namespace uranus::eventloop {
         using ExecutorType = DefaultExecutor<ExecutableType>;
         
         DefaultEventLoop();
+        /** Waits for workers after an externally requested Shutdown; destruction does not request shutdown. */
         ~DefaultEventLoop() override;
 
         /**
-         * Starts num workers once, including the calling thread. The starting call returns
-         * after every worker exits and all spawned threads have been joined; later calls return immediately.
+         * Starts num workers once, including the calling thread. Returns when the caller's
+         * worker finishes cleanup; destruction joins the spawned workers. Later calls return immediately.
          */
         void BlockingRun(int num) override;
 
+        /** Starts num owned worker threads once and returns without waiting for their completion. */
         void AsyncRun(int num) override;
 
         /**
@@ -106,7 +94,7 @@ namespace uranus::eventloop {
          */
         void Shutdown() override;
 
-        /** Returns true in kRunning; worker cleanup may continue after this becomes false. */
+        /** Returns true after startup and before a stop request; cleanup may continue after this becomes false. */
         [[nodiscard]] bool IsRunning() const override;
 
         /** Submits through an arbitrary registered executor; does nothing when the registry is empty. */
@@ -129,13 +117,15 @@ namespace uranus::eventloop {
 
         /**
          * Claims executors for batch processing or disposal and requeues unfinished work.
-         * Exits when the primary queue is empty during shutdown; other workers may still be active.
+         * A jthread stop request enters the same global shutdown/cleanup path as Shutdown.
+         * Pass an empty token for the caller's worker. Exits only when shutdown has emptied
+         * the primary queue; other workers may still be active and requeue their own cleanup.
          */
         void WorkerLoop(const stop_token& token, int weight);
 
     private:
-        /** Loop lifecycle; Run publishes kTerminated only after all workers have finished. */
-        atomic<detail::DefaultEventLoopState> state_;
+        /** One-shot startup claim; never cleared, including after shutdown. */
+        atomic_flag initialed_ = ATOMIC_FLAG_INIT;
 
         /**
          * Protects pending_, executor queued_ flags and worker claims/releases of kRunning.
@@ -147,9 +137,10 @@ namespace uranus::eventloop {
         /** Primary FIFO of strong references, with at most one queued entry per executor. */
         deque<shared_ptr<ExecutorType>> pending_;
 
-        optional<stop_source> stop_source_;
+        /** Global stop state; requested under mtx_ before registered-executor cleanup is published. */
+        stop_source stop_source_;
 
-        /** The num - 1 spawned workers; the thread calling Run supplies the remaining worker. */
+        /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
         vector<jthread> workers_;
     };
 }
@@ -165,33 +156,28 @@ namespace uranus::eventloop {
 
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
-        using detail::DefaultEventLoopState;
-
+        // Shutdown is externally driven. Join explicitly before jthread destruction so
+        // automatic stop requests do not replace the event loop's cleanup protocol.
         for (auto &th: workers_) {
             if (th.joinable()) {
                 th.join();
             }
         }
-
-        state_.store(DefaultEventLoopState::kTerminated, std::memory_order_release);
     }
 
     template<class Ex>
     void DefaultEventLoop<Ex>::BlockingRun(const int num) {
-        using detail::DefaultEventLoopState;
-
-        // Only one caller may claim an event loop that has not been run before.
-        if (auto expected = DefaultEventLoopState::kInitial; !state_.compare_exchange_strong(expected,
-            DefaultEventLoopState::kRunning,
-            std::memory_order_acq_rel,
-            std::memory_order_acquire)
-        )
+        if (initialed_.test(std::memory_order_acquire))
             return;
 
         if (num < 1)
             throw std::runtime_error("Number of workers must be greater than 0.");
 
         const auto weight = detail::CalculateWorkerWeight(num);
+
+        // Validate and prepare weights before consuming the one-shot startup claim.
+        if (initialed_.test_and_set(std::memory_order_acq_rel))
+            return;
 
         // Additional workers run in owned threads; the caller is also a worker.
         if (num > 1) {
@@ -203,20 +189,13 @@ namespace uranus::eventloop {
             }
         }
 
-        stop_source_ = std::make_optional<stop_source>();
-        WorkerLoop(stop_source_->get_token(), weight[num - 1]);
+        // The caller has no jthread-local stop source; it observes the global source in WorkerLoop.
+        WorkerLoop(stop_token{}, weight[num - 1]);
     }
 
     template<class Ex>
     void DefaultEventLoop<Ex>::AsyncRun(const int num) {
-        using detail::DefaultEventLoopState;
-
-        // Only one caller may claim an event loop that has not been run before.
-        if (auto expected = DefaultEventLoopState::kInitial; !state_.compare_exchange_strong(expected,
-            DefaultEventLoopState::kRunning,
-            std::memory_order_acq_rel,
-            std::memory_order_acquire)
-        )
+        if (initialed_.test(std::memory_order_acquire))
             return;
 
         if (num < 1)
@@ -224,7 +203,10 @@ namespace uranus::eventloop {
 
         const auto weight = detail::CalculateWorkerWeight(num);
 
-        // Additional workers run in owned threads; the caller is also a worker.
+        if (initialed_.test_and_set(std::memory_order_acq_rel))
+            return;
+
+        // Every worker runs in an owned thread; the caller returns after startup.
         workers_.reserve(num);
         for (int idx = 0; idx < num; idx++) {
             workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
@@ -235,22 +217,21 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::Shutdown() {
-        using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
         {
             // Serialize shutdown with primary-queue updates.
             unique_lock lifecycle_lock(mtx_);
 
-            // Workers and started executors stop accepting work when they observe this transition.
-            if (auto expected = DefaultEventLoopState::kRunning; !state_.compare_exchange_strong(expected,
-                DefaultEventLoopState::kShuttingDown,
-                std::memory_order_acq_rel,
-                std::memory_order_acquire)
-            ) {
-                assert(expected != DefaultEventLoopState::kInitial);
+            if (!initialed_.test(std::memory_order_acquire)) {
+                assert(false && "Shutdown requires a started event loop.");
                 return;
             }
+
+            // Close admission once. Woken workers must reacquire mtx_, so they cannot
+            // observe an empty shutdown queue before the cleanup nodes below are ready.
+            if (!stop_source_.request_stop())
+                return;
 
             {
                 // Registration checks loop shutdown under this lock, so every committed Start is covered.
@@ -271,20 +252,13 @@ namespace uranus::eventloop {
             }
         }
 
-        // Wake both workers waiting for cleanup nodes and workers waiting to exit.
-        // cv_.notify_all();
-        for (auto &val : workers_) {
-            val.request_stop();
-        }
-
-        if (stop_source_.has_value()) {
-            stop_source_->request_stop();
-        }
+        // The global token wakes every interruptible wait, including workers created
+        // after the request. Shutdown never touches the concurrently growing workers_.
     }
 
     template<class Ex>
     bool DefaultEventLoop<Ex>::IsRunning() const {
-        return state_.load(std::memory_order_acquire) == detail::DefaultEventLoopState::kRunning;
+        return initialed_.test(std::memory_order_acquire) && !stop_source_.stop_requested();
     }
 
     template<class Ex>
@@ -298,7 +272,6 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
-        using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
         // auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
@@ -311,8 +284,7 @@ namespace uranus::eventloop {
 
             // A shutdown that has scanned the registry must reject later registrations.
             // If shutdown starts after this check, its scan waits for this registration.
-            const auto loop_state = state_.load(std::memory_order_acquire);
-            if (loop_state == DefaultEventLoopState::kShuttingDown || loop_state == DefaultEventLoopState::kTerminated) {
+            if (stop_source_.stop_requested()) {
                 return;
             }
 
@@ -349,12 +321,10 @@ namespace uranus::eventloop {
 
     template<class Ex>
     bool DefaultEventLoop<Ex>::EnqueueExecutor(const shared_ptr<ExecutorType> &exec) {
-        using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
         // Global shutdown is responsible for scheduling cleanup of registered executors.
-        const auto state = state_.load(std::memory_order_acquire);
-        if (state == DefaultEventLoopState::kShuttingDown || state == DefaultEventLoopState::kTerminated)
+        if (stop_source_.stop_requested())
             return false;
 
         if (const auto id = exec->GetExecutorID(); id.loop != this->GetEventLoopID())
@@ -364,8 +334,7 @@ namespace uranus::eventloop {
             // Protect the primary queue and close the gap after the initial state check.
             unique_lock lock(mtx_);
 
-            const auto current = state_.load(std::memory_order_acquire);
-            if (current == DefaultEventLoopState::kShuttingDown || current == DefaultEventLoopState::kTerminated) {
+            if (stop_source_.stop_requested()) {
                 return false;
             }
 
@@ -387,7 +356,6 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::WorkerLoop(const stop_token &token, int weight) {
-        using detail::DefaultEventLoopState;
         using detail::DefaultExecutorFlag;
 
         while (true) {
@@ -395,9 +363,9 @@ namespace uranus::eventloop {
 
             {
                 unique_lock lock(mtx_);
-                // Shutdown makes the predicate true even when no cleanup node remains.
+                // Stop wakes the worker but does not bypass pending executor cleanup.
                 cv_.wait(lock, token, [this] {
-                    return !pending_.empty() || state_.load(std::memory_order_acquire) != DefaultEventLoopState::kRunning;
+                    return !pending_.empty();
                 });
 
                 if (pending_.empty())
