@@ -3,6 +3,10 @@
 #include <compare>
 #include <cstdint>
 
+#ifdef __APPLE__
+#include <absl/container/flat_hash_map.h>
+#endif
+
 
 namespace uranus::eventloop {
 
