@@ -12,7 +12,8 @@ namespace uranus::actor {
         kActive = 1,
         kInactive = 1 << 1,
         kReceived = 1 << 2,
-        kSend = 1 << 10,
+        kException = 1 << 10,
+        kSend = 1 << 11,
     };
 
     class ACTOR_API ActorShellHandler : public PipelineHandler {

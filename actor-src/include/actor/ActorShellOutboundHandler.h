@@ -16,6 +16,6 @@ namespace uranus::actor {
 
         [[nodiscard]] int GetInboundMask() const override { return 0; }
 
-        virtual void SendPackage(ActorShellHandlerContext *ctx, PackageUnique &&pkg) = 0;
+        virtual void SendPackage(ActorShellHandlerContext *ctx, int flag, int64_t target, PackageUnique &&pkg) = 0;
     };
 }

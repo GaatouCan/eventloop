@@ -1,5 +1,7 @@
 #include "actor/DefaultActorShellHandlerContext.h"
 #include "actor/DefaultActorShellPipeline.h"
+#include "actor/ActorShellInboundHandler.h"
+#include "actor/ActorShellOutboundHandler.h"
 
 namespace uranus::actor {
     DefaultActorShellHandlerContext::DefaultActorShellHandlerContext(
@@ -24,18 +26,83 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellHandlerContext::FireShellActive() {
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kActive));
+        if (raw == nullptr)
+            return;
+
+        auto *next = dynamic_cast<DefaultActorShellHandlerContext *>(raw);
+        if (next == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(next->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->OnShellActive(next);
     }
 
     void DefaultActorShellHandlerContext::FireShellInactive() {
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kInactive));
+        if (raw == nullptr)
+            return;
+
+        auto *next = dynamic_cast<DefaultActorShellHandlerContext *>(raw);
+        if (next == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(next->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->OnShellInactive(next);
     }
 
     void DefaultActorShellHandlerContext::FireEnvelope(Envelope &&evl) {
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kReceived));
+        if (raw == nullptr)
+            return;
+
+        auto *next = dynamic_cast<DefaultActorShellHandlerContext *>(raw);
+        if (next == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(next->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->OnHandleEnvelope(next, std::move(evl));
     }
 
     void DefaultActorShellHandlerContext::FireExceptionCaught(const exception &e) {
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kException));
+        if (raw == nullptr)
+            return;
+
+        auto *next = dynamic_cast<DefaultActorShellHandlerContext *>(raw);
+        if (next == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(next->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->OnExceptionCaught(next, e);
     }
 
-    void DefaultActorShellHandlerContext::SendPackage(int flag, int64_t target, PackageUnique &&pkg) {
+    void DefaultActorShellHandlerContext::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerType::kSend));
+        if (raw == nullptr)
+            return;
+
+        auto *next = dynamic_cast<DefaultActorShellHandlerContext *>(raw);
+        if (next == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(next->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendPackage(next, flag, target, std::move(pkg));
     }
 
     AbstractActorShell *DefaultActorShellHandlerContext::GetActorShell() const {
