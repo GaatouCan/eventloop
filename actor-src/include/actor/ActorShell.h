@@ -1,16 +1,16 @@
 #pragma once
 
 #include "ActorContext.h"
+#include "Envelope.h"
 
-#include <common/DefaultAttributeMap.h>
-#include <memory>
+#include <eventloop/Executor.h>
+
 
 namespace uranus::actor {
+    
+    using eventloop::Executor;
 
-    class ACTOR_API ActorShell : public ActorContext,
-                                 public DefaultAttributeMap,
-                                 public std::enable_shared_from_this<ActorShell> {
+    class ACTOR_API ActorShell : public ActorContext, public virtual Executor<Envelope> {
     public:
-
     };
 }
