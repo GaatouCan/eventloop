@@ -12,5 +12,9 @@ namespace uranus::actor {
 
     class ACTOR_API ActorShell : public ActorContext, public virtual Executor<Envelope> {
     public:
+        ActorShell();
+        ~ActorShell() override;
+
+        void PushEnvelope(Envelope &&evl);
     };
 }
