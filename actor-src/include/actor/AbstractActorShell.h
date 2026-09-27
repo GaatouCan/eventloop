@@ -7,6 +7,7 @@
 #include <eventloop/DefaultEventLoop.h>
 #include <common/DefaultAttributeMap.h>
 #include <memory>
+#include <absl/functional/any_invocable.h>
 
 namespace uranus::actor {
 
@@ -17,6 +18,10 @@ namespace uranus::actor {
     using std::shared_ptr;
     using std::unique_ptr;
     using std::make_unique;
+    using absl::AnyInvocable;
+
+    using ActorHandle = unique_ptr<BaseActor, AnyInvocable<void(BaseActor *)>>;
+
 
     class ACTOR_API AbstractActorShell : public ActorShell,
                                          public DefaultAttributeMap,
@@ -27,13 +32,17 @@ namespace uranus::actor {
         AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id);
         ~AbstractActorShell() override;
 
+        [[nodiscard]] BaseActor *GetActor() const;
         [[nodiscard]] ActorShellPipeline *GetPipeline() const;
+
+        void SetUpActor(ActorHandle &&actor);
 
         template<class T, class... Args>
         requires std::derived_from<T, ActorShellPipeline>
         void SetPipeline(Args &&...args);
 
     private:
+        ActorHandle handle_;
         unique_ptr<ActorShellPipeline> pipeline_;
     };
 
