@@ -7,4 +7,8 @@ namespace uranus::actor {
 
     AbstractActorShell::~AbstractActorShell() {
     }
+
+    ActorShellPipeline *AbstractActorShell::GetPipeline() const {
+        return pipeline_.get();
+    }
 }

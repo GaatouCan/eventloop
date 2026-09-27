@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ActorShell.h"
+#include "ActorShellPipeline.h"
 
 #include <eventloop/DefaultExecutor.h>
 #include <eventloop/DefaultEventLoop.h>
@@ -14,6 +15,8 @@ namespace uranus::actor {
     using eventloop::ExecutorID;
     using std::enable_shared_from_this;
     using std::shared_ptr;
+    using std::unique_ptr;
+    using std::make_unique;
 
     class ACTOR_API AbstractActorShell : public ActorShell,
                                          public DefaultAttributeMap,
@@ -23,5 +26,23 @@ namespace uranus::actor {
     public:
         AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id);
         ~AbstractActorShell() override;
+
+        [[nodiscard]] ActorShellPipeline *GetPipeline() const;
+
+        template<class T, class... Args>
+        requires std::derived_from<T, ActorShellPipeline>
+        void SetPipeline(Args &&...args);
+
+    private:
+        unique_ptr<ActorShellPipeline> pipeline_;
     };
+
+    template<class T, class ... Args>
+    requires std::derived_from<T, ActorShellPipeline>
+    void AbstractActorShell::SetPipeline(Args &&...args) {
+        if (pipeline_ != nullptr)
+            return;
+
+        pipeline_ = make_unique<T>(this, std::forward<Args>(args)...);
+    }
 }
