@@ -27,6 +27,7 @@ namespace uranus::actor {
 
         [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] GameWorld *GetWorld() const override;
+        [[nodiscard]] ServerModule *GetModule(const string &name) const override;
 
     private:
         AbstractActorShell *const shell_;

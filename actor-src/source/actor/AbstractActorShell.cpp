@@ -42,6 +42,10 @@ namespace uranus::actor {
         return dynamic_cast<GameWorld *>(this->GetEventLoop());
     }
 
+    ServerModule *AbstractActorShell::GetModule(const string &name) const {
+        return GetWorld()->GetModule(name);
+    }
+
     ActorShellPipeline *AbstractActorShell::GetPipeline() const {
         return pipeline_.get();
     }

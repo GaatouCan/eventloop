@@ -1,0 +1,9 @@
+#include "actor/ServerModule.h"
+
+namespace uranus::actor {
+    ServerModule::ServerModule(GameWorld *world)
+        : world_(world) {
+    }
+
+    ServerModule::~ServerModule() = default;
+}

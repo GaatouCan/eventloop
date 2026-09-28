@@ -36,7 +36,9 @@ namespace uranus::actor {
 
         [[nodiscard]] BaseActor *GetActor() const;
         [[nodiscard]] ActorShellPipeline *GetPipeline() const;
+
         [[nodiscard]] GameWorld *GetWorld() const override;
+        [[nodiscard]] ServerModule *GetModule(const string &name) const override;
 
         template<class T, class... Args>
         requires std::derived_from<T, ActorShellPipeline>

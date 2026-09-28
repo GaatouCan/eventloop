@@ -1,9 +1,9 @@
 #include "actor/DefaultActorShellHandlerContext.h"
-
-#include "AbstractActorShell.h"
-#include "actor/DefaultActorShellPipeline.h"
+#include "actor/AbstractActorShell.h"
 #include "actor/ActorShellInboundHandler.h"
 #include "actor/ActorShellOutboundHandler.h"
+#include "actor/DefaultActorShellPipeline.h"
+#include "actor/GameWorld.h"
 
 namespace uranus::actor {
     DefaultActorShellHandlerContext::DefaultActorShellHandlerContext(
@@ -117,6 +117,13 @@ namespace uranus::actor {
     GameWorld *DefaultActorShellHandlerContext::GetWorld() const {
         if (const auto *pipeline = dynamic_cast<DefaultActorShellPipeline *>(GetPipeline())) {
             return pipeline->GetWorld();
+        }
+        return nullptr;
+    }
+
+    ServerModule *DefaultActorShellHandlerContext::GetModule(const string &name) const {
+        if (const auto *world = this->GetWorld()) {
+            return world->GetModule(name);
         }
         return nullptr;
     }
