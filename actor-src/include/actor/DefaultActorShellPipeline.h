@@ -26,6 +26,7 @@ namespace uranus::actor {
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
 
         [[nodiscard]] AbstractActorShell *GetActorShell() const override;
+        [[nodiscard]] GameWorld *GetWorld() const override;
 
     private:
         AbstractActorShell *const shell_;

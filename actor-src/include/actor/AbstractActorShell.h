@@ -34,6 +34,7 @@ namespace uranus::actor {
 
         [[nodiscard]] BaseActor *GetActor() const;
         [[nodiscard]] ActorShellPipeline *GetPipeline() const;
+        [[nodiscard]] GameWorld *GetWorld() const override;
 
         void SetUpActor(ActorHandle &&actor);
 

@@ -1,4 +1,6 @@
 #include "actor/DefaultActorShellPipeline.h"
+
+#include "AbstractActorShell.h"
 #include "actor/ActorShellInboundHandler.h"
 #include "actor/ActorShellOutboundHandler.h"
 
@@ -91,5 +93,9 @@ namespace uranus::actor {
 
     AbstractActorShell *DefaultActorShellPipeline::GetActorShell() const {
         return shell_;
+    }
+
+    GameWorld *DefaultActorShellPipeline::GetWorld() const {
+        return shell_->GetWorld();
     }
 }

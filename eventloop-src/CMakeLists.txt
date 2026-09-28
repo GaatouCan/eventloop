@@ -29,8 +29,8 @@ target_include_directories(eventloop
 )
 
 if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    target_compile_options(eventloop PRIVATE -fexperimental-library)
-    target_link_options(eventloop PRIVATE -fexperimental-library)
+    target_compile_options(eventloop PUBLIC -fexperimental-library)
+    target_link_options(eventloop PUBLIC -fexperimental-library)
 endif ()
 
 target_link_libraries(eventloop PUBLIC common)

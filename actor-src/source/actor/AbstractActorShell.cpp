@@ -1,4 +1,5 @@
 #include "actor/AbstractActorShell.h"
+#include "actor/GameWorld.h"
 
 namespace uranus::actor {
     AbstractActorShell::AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id)
@@ -14,6 +15,10 @@ namespace uranus::actor {
 
     void AbstractActorShell::SetUpActor(ActorHandle &&actor) {
         handle_ = std::move(actor);
+    }
+
+    GameWorld *AbstractActorShell::GetWorld() const {
+        return dynamic_cast<GameWorld *>(this->GetEventLoop());
     }
 
     ActorShellPipeline *AbstractActorShell::GetPipeline() const {
