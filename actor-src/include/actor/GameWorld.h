@@ -13,7 +13,7 @@ namespace uranus::actor {
     using std::unique_ptr;
     using std::make_unique;
 
-    class ACTOR_API GameWorld : public EventLoop<Envelope> {
+    class ACTOR_API GameWorld : public virtual EventLoop<Envelope> {
 
     public:
         GameWorld();
