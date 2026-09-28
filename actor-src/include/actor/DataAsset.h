@@ -3,6 +3,7 @@
 #include "actor.export.h"
 
 namespace uranus::actor {
+
     class ACTOR_API DataAsset {
 
     public:

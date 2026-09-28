@@ -8,10 +8,10 @@ namespace uranus::actor {
 
     BaseActor::~BaseActor() = default;
 
-    void BaseActor::OnInitial() {
+    void BaseActor::OnInitial(const DataAsset *data) {
     }
 
-    void BaseActor::OnStart(const DataAsset *data) {
+    void BaseActor::OnStart() {
     }
 
     void BaseActor::OnTerminate() {

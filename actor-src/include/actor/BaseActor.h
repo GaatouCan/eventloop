@@ -21,8 +21,8 @@ namespace uranus::actor {
 
         [[nodiscard]] ActorContext *GetActorContext() const { return ctx_; }
 
-        virtual void OnInitial();
-        virtual void OnStart(const DataAsset *data);
+        virtual void OnInitial(const DataAsset *data);
+        virtual void OnStart();
         virtual void OnTerminate();
 
     private:

@@ -20,6 +20,8 @@ namespace uranus::actor {
     using std::make_unique;
     using absl::AnyInvocable;
 
+    class DataAsset;
+
     using ActorHandle = unique_ptr<BaseActor, AnyInvocable<void(BaseActor *)>>;
 
 
@@ -36,11 +38,19 @@ namespace uranus::actor {
         [[nodiscard]] ActorShellPipeline *GetPipeline() const;
         [[nodiscard]] GameWorld *GetWorld() const override;
 
-        void SetUpActor(ActorHandle &&actor);
-
         template<class T, class... Args>
         requires std::derived_from<T, ActorShellPipeline>
         void SetPipeline(Args &&...args);
+
+        void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
+
+        void InitialActor(ActorHandle &&actor, const DataAsset *data);
+        void Start() override;
+
+    protected:
+        void Dispose() override;
+
+        void ProcessExecutable(Envelope &&evl) override;
 
     private:
         ActorHandle handle_;

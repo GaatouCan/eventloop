@@ -1,4 +1,6 @@
 #include "actor/AbstractActorShell.h"
+
+#include "BaseActor.h"
 #include "actor/GameWorld.h"
 
 namespace uranus::actor {
@@ -13,8 +15,27 @@ namespace uranus::actor {
         return handle_.get();
     }
 
-    void AbstractActorShell::SetUpActor(ActorHandle &&actor) {
+    void AbstractActorShell::InitialActor(ActorHandle &&actor, const DataAsset *data) {
         handle_ = std::move(actor);
+        handle_->OnInitial(data);
+    }
+
+    void AbstractActorShell::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
+        pipeline_->SendPackage(flag, target, std::move(pkg));
+    }
+
+    void AbstractActorShell::Start() {
+        DefaultExecutor::Start();
+        handle_->OnStart();
+    }
+
+    void AbstractActorShell::Dispose() {
+        DefaultExecutor::Dispose();
+        handle_->OnTerminate();
+    }
+
+    void AbstractActorShell::ProcessExecutable(Envelope &&evl) {
+        pipeline_->FireEnvelope(std::move(evl));
     }
 
     GameWorld *AbstractActorShell::GetWorld() const {
