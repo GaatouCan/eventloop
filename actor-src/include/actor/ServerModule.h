@@ -18,7 +18,12 @@ namespace uranus::actor {
 
         DISABLE_COPY_MOVE(ServerModule)
 
+        [[nodiscard]] virtual const char *GetModuleName() const noexcept = 0;
+
         [[nodiscard]] GameWorld *GetWorld() const { return world_; }
+
+        virtual void Start() = 0;
+        virtual void Stop() = 0;
 
     private:
         GameWorld * const world_;
