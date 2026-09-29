@@ -4,7 +4,8 @@
 
 namespace uranus::runtime {
     ConfigManager::ConfigManager(GameWorld *world)
-        : ServerModule(world) {
+        : ServerModule(world),
+          server_id_(-1) {
     }
 
     ConfigManager::~ConfigManager() {
