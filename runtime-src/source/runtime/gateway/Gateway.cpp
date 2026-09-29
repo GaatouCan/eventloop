@@ -46,5 +46,6 @@ namespace uranus::runtime {
     }
 
     void Gateway::OnTerminate() {
+        bootstrap_.ShutdownGracefully();
     }
 }
