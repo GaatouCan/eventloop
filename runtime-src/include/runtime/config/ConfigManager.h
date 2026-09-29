@@ -25,6 +25,8 @@ namespace uranus::runtime {
             return "ConfigManager";
         }
 
+        void SetConfigPath(const string &path);
+
         void RegisterConfig(unique_ptr<LogicConfig> &&config);
 
         template<class T, class... Args>

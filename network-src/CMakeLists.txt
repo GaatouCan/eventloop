@@ -35,6 +35,11 @@ target_include_directories(network
         PUBLIC $<INSTALL_INTERFACE:include>
 )
 
+if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+    target_compile_options(network PUBLIC -fexperimental-library)
+    target_link_options(network PUBLIC -fexperimental-library)
+endif ()
+
 target_link_libraries(network PUBLIC common)
 target_link_libraries(network PUBLIC pipeline)
 target_link_libraries(network PUBLIC asio::asio)
