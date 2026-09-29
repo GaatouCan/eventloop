@@ -28,6 +28,7 @@ list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/mimalloc)
 list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/spdlog)
 list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/abseil-cpp)
 list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/asio)
+list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/YAML_CPP)
 
 include(GenerateExportHeader)
 
@@ -36,6 +37,7 @@ find_package(asio CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(OpenSSL COMPONENTS REQUIRED)
 find_package(absl CONFIG REQUIRED)
+find_package(yaml-cpp CONFIG REQUIRED)
 
 add_subdirectory(common-src)
 add_subdirectory(pipeline-src)
