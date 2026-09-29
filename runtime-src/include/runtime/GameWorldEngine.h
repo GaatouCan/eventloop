@@ -21,8 +21,13 @@ namespace uranus::runtime {
     class RUNTIME_API GameWorldEngine final : public GameWorld, public DefaultEventLoop<Envelope> {
 
     public:
+        GameWorldEngine();
+        ~GameWorldEngine() override;
+
         void RegisterModule(unique_ptr<ServerModule> &&module) override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
+
+        void Initial() override;
 
         void BlockingRun(int num) override;
         void AsyncRun(int num) override;

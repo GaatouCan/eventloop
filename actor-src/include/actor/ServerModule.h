@@ -22,6 +22,7 @@ namespace uranus::actor {
 
         [[nodiscard]] GameWorld *GetWorld() const { return world_; }
 
+        virtual void Initial() = 0;
         virtual void Start() = 0;
         virtual void Stop() = 0;
 

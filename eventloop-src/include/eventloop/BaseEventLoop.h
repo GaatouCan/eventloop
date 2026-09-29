@@ -15,6 +15,8 @@ namespace uranus::eventloop {
 
         DISABLE_COPY_MOVE(BaseEventLoop)
 
+        virtual void Initial() = 0;
+
         virtual void BlockingRun(int num) = 0;
         virtual void AsyncRun(int num) = 0;
 

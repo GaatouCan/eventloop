@@ -79,6 +79,8 @@ namespace uranus::eventloop {
         /** Waits for workers after an externally requested Shutdown; destruction does not request shutdown. */
         ~DefaultEventLoop() override;
 
+        void Initial() override;
+
         /**
          * Starts num workers once, including the calling thread. Returns when the caller's
          * worker finishes cleanup; destruction joins the spawned workers. Later calls return immediately.
@@ -106,6 +108,8 @@ namespace uranus::eventloop {
          * Schedules buffered work after releasing exec_mtx_.
          */
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
+
+        void JoinWorkers();
 
     private:
         /**
@@ -156,13 +160,12 @@ namespace uranus::eventloop {
 
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
-        // Shutdown is externally driven. Join explicitly before jthread destruction so
-        // automatic stop requests do not replace the event loop's cleanup protocol.
-        for (auto &th: workers_) {
-            if (th.joinable()) {
-                th.join();
-            }
-        }
+        JoinWorkers();
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::Initial() {
+        // Do nothing
     }
 
     template<class Ex>
@@ -322,6 +325,17 @@ namespace uranus::eventloop {
         // Release the registry lock before acquiring the primary-queue lock in EnqueueExecutor.
         if (previous & (unsigned)DefaultExecutorFlag::kDirty) {
             this->EnqueueExecutor(exec);
+        }
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::JoinWorkers() {
+        // Shutdown is externally driven. Join explicitly before jthread destruction so
+        // automatic stop requests do not replace the event loop's cleanup protocol.
+        for (auto &th: workers_) {
+            if (th.joinable()) {
+                th.join();
+            }
         }
     }
 
