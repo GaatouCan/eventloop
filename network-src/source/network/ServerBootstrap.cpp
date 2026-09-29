@@ -12,7 +12,7 @@ namespace uranus::network {
     }
 
     ServerBootstrap::~ServerBootstrap() {
-        this->Terminate();
+        this->ShutdownGracefully();
 
         for (auto &val: pool_) {
             if (val.joinable()) {
@@ -31,7 +31,7 @@ namespace uranus::network {
     }
 #endif
 
-    void ServerBootstrap::BlockingRun(const uint16_t port, const unsigned int threads) {
+    void ServerBootstrap::Run(const uint16_t port, const unsigned int threads) {
         if (threads <= 0)
             throw std::invalid_argument("Thread num must be greater than zero");
 
@@ -61,7 +61,7 @@ namespace uranus::network {
         ctx_.run();
     }
 
-    void ServerBootstrap::AsyncRun(const uint16_t port, const unsigned int threads) {
+    void ServerBootstrap::Start(const uint16_t port, const unsigned int threads) {
 #ifdef URANUS_SSL
         ssl_ctx_.set_options(
             asio::ssl::context::no_sslv2 |
@@ -82,7 +82,7 @@ namespace uranus::network {
         co_spawn(ctx_, WaitForChannel(port), detached);
     }
 
-    void ServerBootstrap::Terminate() {
+    void ServerBootstrap::ShutdownGracefully() {
         if (ctx_.stopped())
             return;
 

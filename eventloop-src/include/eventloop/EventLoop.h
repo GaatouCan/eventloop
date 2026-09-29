@@ -29,10 +29,10 @@ namespace uranus::eventloop {
 
         DISABLE_COPY_MOVE(EventLoop)
 
-        void BlockingRun(int num) override = 0;
-        void AsyncRun(int num) override = 0;
+        void Run(int num) override = 0;
+        void Start(int num) override = 0;
 
-        void Shutdown() override = 0;
+        void ShutdownGracefully() override = 0;
 
         [[nodiscard]] bool IsRunning() const override = 0;
 

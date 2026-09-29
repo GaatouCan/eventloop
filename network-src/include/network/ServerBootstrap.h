@@ -37,10 +37,9 @@ namespace uranus::network {
 
         IOContext &GetIOContext() { return ctx_; }
 
-        void BlockingRun(uint16_t port, unsigned int threads = thread::hardware_concurrency());
-        void AsyncRun(uint16_t port, unsigned int threads = thread::hardware_concurrency());
-
-        void Terminate();
+        void Run(uint16_t port, unsigned int threads = thread::hardware_concurrency());
+        void Start(uint16_t port, unsigned int threads = thread::hardware_concurrency());
+        void ShutdownGracefully();
 
         void OnAcceptSocket(AcceptCallback &&cb) { accept_cb_ = std::move(cb); }
 

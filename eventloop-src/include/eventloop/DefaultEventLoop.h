@@ -85,16 +85,16 @@ namespace uranus::eventloop {
          * Starts num workers once, including the calling thread. Returns when the caller's
          * worker finishes cleanup; destruction joins the spawned workers. Later calls return immediately.
          */
-        void BlockingRun(int num) override;
+        void Run(int num) override;
 
         /** Starts num owned worker threads once and returns without waiting for their completion. */
-        void AsyncRun(int num) override;
+        void Start(int num) override;
 
         /**
          * Requests shutdown for registered executors and wakes workers, without waiting
          * for callbacks or disposal to finish. Unstarted executors remain unregistered.
          */
-        void Shutdown() override;
+        void ShutdownGracefully() override;
 
         /** Returns true after startup and before a stop request; cleanup may continue after this becomes false. */
         [[nodiscard]] bool IsRunning() const override;
@@ -169,7 +169,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::BlockingRun(const int num) {
+    void DefaultEventLoop<Ex>::Run(const int num) {
         if (initialed_.test(std::memory_order_acquire))
             return;
 
@@ -198,7 +198,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::AsyncRun(const int num) {
+    void DefaultEventLoop<Ex>::Start(const int num) {
         if (initialed_.test(std::memory_order_acquire))
             return;
 
@@ -221,7 +221,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::Shutdown() {
+    void DefaultEventLoop<Ex>::ShutdownGracefully() {
         using detail::DefaultExecutorFlag;
 
         {

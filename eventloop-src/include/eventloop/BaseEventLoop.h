@@ -17,10 +17,10 @@ namespace uranus::eventloop {
 
         virtual void Initial() = 0;
 
-        virtual void BlockingRun(int num) = 0;
-        virtual void AsyncRun(int num) = 0;
+        virtual void Run(int num) = 0;
+        virtual void Start(int num) = 0;
 
-        virtual void Shutdown() = 0;
+        virtual void ShutdownGracefully() = 0;
 
         [[nodiscard]] virtual bool IsRunning() const = 0;
     };

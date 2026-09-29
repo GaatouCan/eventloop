@@ -30,26 +30,26 @@ namespace uranus::runtime {
         }
     }
 
-    void GameWorldEngine::BlockingRun(const int num) {
+    void GameWorldEngine::Run(const int num) {
         for (const auto &module: modules_ | std::views::values) {
             module->Start();
         }
         // TODO
-        DefaultEventLoop::BlockingRun(num);
+        DefaultEventLoop::Run(num);
     }
 
-    void GameWorldEngine::AsyncRun(const int num) {
+    void GameWorldEngine::Start(const int num) {
         // TODO
         for (const auto &module: modules_ | std::views::values) {
             module->Start();
         }
-        DefaultEventLoop::AsyncRun(num);
+        DefaultEventLoop::Start(num);
     }
 
-    void GameWorldEngine::Shutdown() {
+    void GameWorldEngine::ShutdownGracefully() {
         for (const auto &module: modules_ | std::views::values) {
             module->Stop();
         }
-        DefaultEventLoop::Shutdown();
+        DefaultEventLoop::ShutdownGracefully();
     }
 }

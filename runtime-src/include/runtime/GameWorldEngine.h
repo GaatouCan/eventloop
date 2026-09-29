@@ -29,10 +29,10 @@ namespace uranus::runtime {
 
         void Initial() override;
 
-        void BlockingRun(int num) override;
-        void AsyncRun(int num) override;
+        void Run(int num) override;
+        void Start(int num) override;
 
-        void Shutdown() override;
+        void ShutdownGracefully() override;
 
     private:
         flat_hash_map<string, unique_ptr<ServerModule>> modules_;
