@@ -27,8 +27,6 @@ namespace uranus::runtime {
         void RegisterModule(unique_ptr<ServerModule> &&module) override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
 
-        void Initial() override;
-
         void Run(int num) override;
         void Start(int num) override;
 

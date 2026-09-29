@@ -24,15 +24,9 @@ namespace uranus::runtime {
         return it != modules_.end() ? it->second.get() : nullptr;
     }
 
-    void GameWorldEngine::Initial() {
-        for (const auto &module: modules_ | std::views::values) {
-            module->Initial();
-        }
-    }
-
     void GameWorldEngine::Run(const int num) {
         for (const auto &module: modules_ | std::views::values) {
-            module->Start();
+            module->OnStart();
         }
         // TODO
         DefaultEventLoop::Run(num);
@@ -41,14 +35,14 @@ namespace uranus::runtime {
     void GameWorldEngine::Start(const int num) {
         // TODO
         for (const auto &module: modules_ | std::views::values) {
-            module->Start();
+            module->OnStart();
         }
         DefaultEventLoop::Start(num);
     }
 
     void GameWorldEngine::ShutdownGracefully() {
         for (const auto &module: modules_ | std::views::values) {
-            module->Stop();
+            module->OnTerminate();
         }
         DefaultEventLoop::ShutdownGracefully();
     }

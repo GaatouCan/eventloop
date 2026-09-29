@@ -7,7 +7,7 @@ namespace uranus::network {
     class ServerChannelAdapter : public AbstractChannel<T> {
 
     public:
-        explicit ServerChannelAdapter(TcpSocket &&socket, size_t outputSize = 1024);
+        explicit ServerChannelAdapter(TcpSocket &&socket, size_t buf_size = 1024);
         ~ServerChannelAdapter() override;
 
     protected:
@@ -18,8 +18,8 @@ namespace uranus::network {
 
 #ifdef URANUS_SSL
     template<MessageType T>
-    ServerChannelAdapter<T>::ServerChannelAdapter(TcpSocket &&socket, size_t outputSize)
-        : AbstractChannel<T>(std::move(socket), outputSize) {
+    ServerChannelAdapter<T>::ServerChannelAdapter(TcpSocket &&socket, size_t buf_size)
+        : AbstractChannel<T>(std::move(socket), buf_size) {
 
     }
 

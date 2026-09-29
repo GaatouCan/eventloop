@@ -14,14 +14,16 @@ namespace uranus::network {
     using std::atomic_flag;
     using std::unique_ptr;
     using std::make_unique;
+    using std::enable_shared_from_this;
     using std::error_code;
     using std::exception;
     using asio::co_spawn;
     using asio::detached;
     using namespace asio::experimental::awaitable_operators;
 
+
     template<MessageType T>
-    class AbstractChannel : public Channel<T>, public DefaultAttributeMap, public std::enable_shared_from_this<AbstractChannel<T>> {
+    class AbstractChannel : public Channel<T>, public DefaultAttributeMap, public enable_shared_from_this<AbstractChannel<T>> {
 
     public:
         using Type = kClearType<T>;
@@ -29,7 +31,7 @@ namespace uranus::network {
 
         AbstractChannel() = delete;
 
-        explicit AbstractChannel(TcpSocket &&socket, size_t outputSize = 1024);
+        explicit AbstractChannel(TcpSocket &&socket, size_t buf_size = 1024);
         ~AbstractChannel() override;
 
         DISABLE_COPY_MOVE(AbstractChannel)
@@ -75,9 +77,9 @@ namespace uranus::network {
     };
 
     template<MessageType T>
-    AbstractChannel<T>::AbstractChannel(TcpSocket &&socket, size_t outputSize)
+    AbstractChannel<T>::AbstractChannel(TcpSocket &&socket, size_t buf_size)
         : socket_(std::move(socket)),
-          output_(socket_.get_executor(), outputSize) {
+          output_(socket_.get_executor(), buf_size) {
     }
 
     template<MessageType T>

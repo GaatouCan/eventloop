@@ -29,6 +29,7 @@ target_include_directories(runtime
 )
 
 target_link_libraries(runtime PUBLIC actor)
+target_link_libraries(runtime PUBLIC spdlog::spdlog)
 
 set_target_properties(runtime PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(runtime PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)

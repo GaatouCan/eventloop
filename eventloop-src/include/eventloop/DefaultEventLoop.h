@@ -79,8 +79,6 @@ namespace uranus::eventloop {
         /** Waits for workers after an externally requested Shutdown; destruction does not request shutdown. */
         ~DefaultEventLoop() override;
 
-        void Initial() override;
-
         /**
          * Starts num workers once, including the calling thread. Returns when the caller's
          * worker finishes cleanup; destruction joins the spawned workers. Later calls return immediately.
@@ -161,11 +159,6 @@ namespace uranus::eventloop {
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
         JoinWorkers();
-    }
-
-    template<class Ex>
-    void DefaultEventLoop<Ex>::Initial() {
-        // Do nothing
     }
 
     template<class Ex>
