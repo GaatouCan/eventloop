@@ -11,6 +11,7 @@ namespace uranus::network {
     using std::make_shared;
     using std::vector;
     using std::thread;
+    using std::jthread;
     using std::string;
     using asio::awaitable;
     using absl::AnyInvocable;
@@ -61,7 +62,7 @@ namespace uranus::network {
 #endif
         TcpAcceptor acceptor_;
 
-        vector<thread> pool_;
+        vector<jthread> pool_;
 
         AcceptCallback accept_cb_;
         ErrorCodeCallback error_code_cb_;
