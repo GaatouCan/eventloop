@@ -2,18 +2,21 @@
 
 #include "runtime.export.h"
 
+#include <absl/container/flat_hash_map.h>
 #include <actor/GameWorld.h>
 #include <eventloop/DefaultEventLoop.h>
 
 namespace uranus::runtime {
 
+    using std::string;
+    using std::unique_ptr;
+    using std::make_unique;
+    using absl::flat_hash_map;
+    using eventloop::DefaultEventLoop;
     using actor::GameWorld;
     using actor::Envelope;
     using actor::ServerModule;
-    using std::unique_ptr;
-    using std::make_unique;
-    using std::string;
-    using eventloop::DefaultEventLoop;
+
 
     class RUNTIME_API GameWorldEngine final : public GameWorld, public DefaultEventLoop<Envelope> {
 
@@ -25,5 +28,8 @@ namespace uranus::runtime {
         void AsyncRun(int num) override;
 
         void Shutdown() override;
+
+    private:
+        flat_hash_map<string, unique_ptr<ServerModule>> modules_;
     };
 }
