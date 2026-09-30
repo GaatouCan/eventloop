@@ -9,6 +9,7 @@ namespace uranus::actor {
 
     class GameWorld;
     class ServerModule;
+    class BaseActor;
 
     class ACTOR_API ActorShellOutboundInvoker {
 
@@ -18,6 +19,7 @@ namespace uranus::actor {
 
         [[nodiscard]] virtual GameWorld *GetWorld() const = 0;
         [[nodiscard]] virtual ServerModule *GetModule(const string &name) const = 0;
+        [[nodiscard]] virtual BaseActor *GetActor() const = 0;
 
         template<class T>
         requires std::derived_from<T, ServerModule>

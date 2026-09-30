@@ -9,6 +9,7 @@
 namespace uranus::runtime {
 
     using pipeline::DefaultFixedPipeline;
+    using actor::BaseActor;
 
     class RUNTIME_API DefaultPlayerShellPipeline final : public PlayerShellPipeline,
                                                          public DefaultFixedPipeline<DefaultPlayerShellHandlerContext> {
@@ -25,6 +26,7 @@ namespace uranus::runtime {
 
         [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
+        [[nodiscard]] BaseActor *GetActor() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;

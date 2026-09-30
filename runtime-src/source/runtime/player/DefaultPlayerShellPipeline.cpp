@@ -100,6 +100,10 @@ namespace uranus::runtime {
         return shell_;
     }
 
+    BaseActor *DefaultPlayerShellPipeline::GetActor() const {
+        return shell_->GetActor();
+    }
+
     GameWorld *DefaultPlayerShellPipeline::GetWorld() const {
         return shell_->GetWorld();
     }

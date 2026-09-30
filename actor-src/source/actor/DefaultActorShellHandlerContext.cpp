@@ -114,6 +114,13 @@ namespace uranus::actor {
         return nullptr;
     }
 
+    BaseActor *DefaultActorShellHandlerContext::GetActor() const {
+        if (const auto *pipeline = dynamic_cast<DefaultActorShellPipeline *>(GetPipeline())) {
+            return pipeline->GetActor();
+        }
+        return nullptr;
+    }
+
     GameWorld *DefaultActorShellHandlerContext::GetWorld() const {
         if (const auto *pipeline = dynamic_cast<DefaultActorShellPipeline *>(GetPipeline())) {
             return pipeline->GetWorld();

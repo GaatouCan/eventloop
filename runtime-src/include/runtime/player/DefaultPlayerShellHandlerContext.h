@@ -13,6 +13,7 @@ namespace uranus::runtime {
     using actor::Envelope;
     using actor::Package;
     using actor::AbstractActorShell;
+    using actor::BaseActor;
     using PackageUnique = Package::PackageUnique;
     using actor::GameWorld;
     using actor::ServerModule;
@@ -40,6 +41,8 @@ namespace uranus::runtime {
 
         [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
+
+        [[nodiscard]] BaseActor *GetActor() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
