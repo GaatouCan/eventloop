@@ -13,8 +13,8 @@ namespace uranus::actor {
     class AbstractActorShell;
 
     class ACTOR_API ActorShellPipeline : public virtual Pipeline<ActorShellHandler>,
-                                         public ActorShellInboundInvoker,
-                                         public ActorShellOutboundInvoker {
+                                         public virtual ActorShellInboundInvoker,
+                                         public virtual ActorShellOutboundInvoker {
     public:
         ActorShellPipeline();
         ~ActorShellPipeline() override;

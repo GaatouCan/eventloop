@@ -14,8 +14,8 @@ namespace uranus::actor {
     class AbstractActorShell;
 
     class ACTOR_API ActorShellHandlerContext : public virtual PipelineHandlerContext<ActorShellHandler>,
-                                               public ActorShellInboundInvoker,
-                                               public ActorShellOutboundInvoker {
+                                               public virtual ActorShellInboundInvoker,
+                                               public virtual ActorShellOutboundInvoker {
 
     public:
         ActorShellHandlerContext();

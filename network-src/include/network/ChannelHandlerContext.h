@@ -15,8 +15,8 @@ namespace uranus::network {
 
     template<MessageType T>
     class ChannelHandlerContext : public virtual PipelineHandlerContext<ChannelHandler<T> >,
-                                  public ChannelInboundInvoker<T>,
-                                  public ChannelOutboundInvoker<T> {
+                                  public virtual ChannelInboundInvoker<T>,
+                                  public virtual ChannelOutboundInvoker<T> {
     public:
         [[nodiscard]] virtual AbstractChannel<T> *GetChannel() const = 0;
         [[nodiscard]] virtual TcpSocket *GetSocket() const = 0;

@@ -8,7 +8,7 @@ namespace uranus::actor {
 
     using pipeline::PipelineHandler;
 
-    enum class ActorShellHandlerType {
+    enum class ActorShellHandlerMask {
         kActive = 1,
         kInactive = 1 << 1,
         kReceived = 1 << 2,

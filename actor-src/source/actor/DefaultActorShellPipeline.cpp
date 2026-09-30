@@ -13,7 +13,7 @@ namespace uranus::actor {
     DefaultActorShellPipeline::~DefaultActorShellPipeline() = default;
 
     void DefaultActorShellPipeline::FireShellActive() {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerType::kActive), nullptr);
+        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerMask::kActive), nullptr);
         if (raw == nullptr)
             return;
 
@@ -29,7 +29,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellPipeline::FireShellInactive() {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerType::kInactive), nullptr);
+        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerMask::kInactive), nullptr);
         if (raw == nullptr)
             return;
 
@@ -45,7 +45,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellPipeline::FireEnvelope(Envelope &&evl) {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerType::kReceived), nullptr);
+        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerMask::kReceived), nullptr);
         if (raw == nullptr)
             return;
 
@@ -61,7 +61,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellPipeline::FireExceptionCaught(const exception &e) {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerType::kException), nullptr);
+        auto *raw = this->FindNextInboundContext(static_cast<int>(ActorShellHandlerMask::kException), nullptr);
         if (raw == nullptr)
             return;
 
@@ -76,8 +76,8 @@ namespace uranus::actor {
         handler->OnExceptionCaught(ctx, e);
     }
 
-    void DefaultActorShellPipeline::SendPackage(int flag, int64_t target, PackageUnique &&pkg) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerType::kSend), nullptr);
+    void DefaultActorShellPipeline::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSend), nullptr);
         if (raw == nullptr)
             return;
 

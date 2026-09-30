@@ -28,7 +28,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellHandlerContext::FireShellActive() {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kActive));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kActive));
         if (raw == nullptr)
             return;
 
@@ -44,7 +44,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellHandlerContext::FireShellInactive() {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kInactive));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kInactive));
         if (raw == nullptr)
             return;
 
@@ -60,7 +60,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellHandlerContext::FireEnvelope(Envelope &&evl) {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kReceived));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kReceived));
         if (raw == nullptr)
             return;
 
@@ -76,7 +76,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellHandlerContext::FireExceptionCaught(const exception &e) {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerType::kException));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kException));
         if (raw == nullptr)
             return;
 
@@ -92,7 +92,7 @@ namespace uranus::actor {
     }
 
     void DefaultActorShellHandlerContext::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerType::kSend));
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSend));
         if (raw == nullptr)
             return;
 
