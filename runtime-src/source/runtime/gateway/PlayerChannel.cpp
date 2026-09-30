@@ -11,7 +11,7 @@ namespace uranus::runtime {
     PlayerChannel::PlayerChannel(TcpSocket &&socket, Gateway *gateway)
         : ServerChannelAdapter(std::move(socket)),
           gateway_(gateway) {
-        SetPipeline<DefaultChannelPipeline<Package>>();
+        SetPipeline<DefaultChannelPipeline<Package>>(this);
     }
 
     PlayerChannel::~PlayerChannel() {

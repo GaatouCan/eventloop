@@ -169,7 +169,7 @@ namespace uranus::network {
         if (pipeline_ != nullptr)
             return;
 
-        pipeline_ = make_unique<Type>(this, std::forward<Args>(args)...);
+        pipeline_ = make_unique<Type>(std::forward<Args>(args)...);
     }
 
     template<MessageType T>

@@ -65,6 +65,6 @@ namespace uranus::actor {
         if (pipeline_ != nullptr)
             return;
 
-        pipeline_ = make_unique<T>(this, std::forward<Args>(args)...);
+        pipeline_ = make_unique<T>(std::forward<Args>(args)...);
     }
 }

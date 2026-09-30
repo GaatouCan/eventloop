@@ -7,6 +7,7 @@
 namespace uranus::runtime {
     DefaultPlayerShellPipeline::DefaultPlayerShellPipeline(PlayerShell *shell)
         : shell_(shell) {
+
     }
 
     DefaultPlayerShellPipeline::~DefaultPlayerShellPipeline() = default;
