@@ -26,7 +26,7 @@ namespace uranus::pipeline {
         Pipeline<HandlerType> &PushFront(HandlerType *handler) override;
         Pipeline<HandlerType> &PushBack(HandlerType *handler) override;
 
-        Pipeline<HandlerType> &PushFront(const string &name,HandlerType *handler) override;
+        Pipeline<HandlerType> &PushFront(const string &name, HandlerType *handler) override;
         Pipeline<HandlerType> &PushBack(const string &name, HandlerType *handler) override;
 
         Pipeline<HandlerType> &RemoveFirst(HandlerType *) override;

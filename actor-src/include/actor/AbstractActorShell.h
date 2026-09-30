@@ -34,11 +34,11 @@ namespace uranus::actor {
         AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id);
         ~AbstractActorShell() override;
 
-        [[nodiscard]] BaseActor *GetActor() const;
-        [[nodiscard]] ActorShellPipeline *GetPipeline() const;
-
+        [[nodiscard]] BaseActor *GetActor() const override;
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
+
+        [[nodiscard]] ActorShellPipeline *GetPipeline() const;
 
         template<class T, class... Args>
         requires std::derived_from<T, ActorShellPipeline>
