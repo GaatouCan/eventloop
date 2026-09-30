@@ -2,8 +2,8 @@
 
 #include "Executor.h"
 
-#include <memory>
 #include <atomic>
+#include <memory>
 
 
 namespace uranus::eventloop {
@@ -15,7 +15,7 @@ namespace uranus::eventloop {
 
 
     template<class Ex>
-    class AbstractExecutor : public virtual Executor<Ex>, public enable_shared_from_this<AbstractExecutor<Ex>> {
+    class AbstractExecutor : public virtual Executor<Ex>, public enable_shared_from_this<AbstractExecutor<Ex> > {
 
         template<ExecutorType E>
         friend class AbstractEventLoop;
@@ -25,8 +25,8 @@ namespace uranus::eventloop {
         using EventLoopType = EventLoop<ExecutableType>;
 
         AbstractExecutor() = delete;
-
         AbstractExecutor(EventLoopType *loop, const ExecutorID &id);
+
         ~AbstractExecutor() override;
 
         [[nodiscard]] ExecutorID GetExecutorID() const override { return id_; }
@@ -43,8 +43,7 @@ namespace uranus::eventloop {
     template<class Ex>
     AbstractExecutor<Ex>::AbstractExecutor(EventLoopType *loop, const ExecutorID &id)
         : loop_(loop),
-          id_(id){
-
+          id_(id) {
     }
 
     template<class Ex>
