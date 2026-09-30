@@ -8,7 +8,7 @@ namespace uranus::runtime {
 
     using actor::ActorShellHandler;
 
-    enum class PlayerHandlerMask {
+    enum class PlayerShellHandlerMask {
         kActive = 1,
         kInactive = 1 << 1,
         kReceived = 1 << 2,
