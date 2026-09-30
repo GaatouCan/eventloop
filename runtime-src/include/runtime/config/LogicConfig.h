@@ -8,6 +8,8 @@ namespace uranus::runtime {
 
     class RUNTIME_API LogicConfig {
 
+        friend class ConfigManager;
+
     public:
         LogicConfig();
         virtual ~LogicConfig();

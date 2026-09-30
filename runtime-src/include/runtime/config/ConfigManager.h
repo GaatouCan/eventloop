@@ -27,13 +27,14 @@ namespace uranus::runtime {
 
         void SetConfigPath(const string &path);
 
+        [[nodiscard]] const YAML::Node &GetServerConfig() const;
+        [[nodiscard]] int32_t GetServerID() const { return server_id_; }
+
         void RegisterConfig(unique_ptr<LogicConfig> &&config);
 
         template<class T, class... Args>
         requires std::derived_from<T, LogicConfig>
         void RegisterConfigT(Args&&... args);
-
-        [[nodiscard]] int32_t GetServerID() const { return server_id_; }
 
         [[nodiscard]] const LogicConfig *Find(const string &path) const;
 
