@@ -2,7 +2,9 @@
 
 #include "actor.export.h"
 
+#include <concepts>
 #include <common/noncopy.h>
+
 
 namespace uranus::actor {
 
@@ -28,4 +30,7 @@ namespace uranus::actor {
     private:
         ActorContext * const ctx_;
     };
+
+    template<class T>
+    concept ActorType = std::derived_from<T, BaseActor>;
 }

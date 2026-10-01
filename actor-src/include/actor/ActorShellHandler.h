@@ -4,17 +4,10 @@
 
 #include <pipeline/PipelineHandler.h>
 
+
 namespace uranus::actor {
 
     using pipeline::PipelineHandler;
-
-    enum class ActorShellHandlerMask {
-        kActive = 1,
-        kInactive = 1 << 1,
-        kReceived = 1 << 2,
-        kException = 1 << 10,
-        kSend = 1 << 11,
-    };
 
     class ACTOR_API ActorShellHandler : public PipelineHandler {
 
@@ -22,4 +15,7 @@ namespace uranus::actor {
         ActorShellHandler();
         ~ActorShellHandler() override;
     };
+
+    template<class T>
+    concept ActorShellHandlerType = std::derived_from<T, ActorShellHandler>;
 }
