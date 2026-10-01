@@ -16,4 +16,12 @@ namespace uranus::actor {
         channel_ = ch;
         dynamic_cast<PlayerShellPipeline *>(GetPipeline())->FirePlayerInitial(ch);
     }
+
+    void PlayerShell::SetPlayerID(const PlayerID &pid) {
+        this->SetAttribute(kPlayerIDKey, pid);
+    }
+
+    PlayerID PlayerShell::GetPlayerID() const {
+        return Attribute(kPlayerIDKey).value_or(kInvalidPlayerID);
+    }
 }

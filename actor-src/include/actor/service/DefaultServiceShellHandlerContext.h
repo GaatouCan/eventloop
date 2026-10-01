@@ -33,6 +33,7 @@ namespace uranus::actor {
 
         [[nodiscard]] AbstractActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
+        [[nodiscard]] BaseService *GetService() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;

@@ -4,7 +4,8 @@
 
 namespace uranus::actor {
 
-    class ServiceShell;;
+    class ServiceShell;
+    class BaseService;
 
     class ACTOR_API ServiceShellOutboundInvoker : public virtual ActorShellOutboundInvoker {
 
@@ -13,5 +14,6 @@ namespace uranus::actor {
         ~ServiceShellOutboundInvoker() override;
 
         [[nodiscard]] virtual ServiceShell *GetServiceShell() const = 0;
+        [[nodiscard]] virtual BaseService *GetService() const = 0;
     };
 }

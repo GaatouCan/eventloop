@@ -15,10 +15,15 @@ namespace uranus::actor {
     class ACTOR_API PlayerShell final : public AbstractActorShell<BasePlayer, PlayerShellHandler> {
 
     public:
+        inline static const auto kPlayerIDKey = AttributeKey<PlayerID>();
+
         PlayerShell(DefaultEventLoop<Envelope> *world, const ExecutorID &id);
         ~PlayerShell() override;
 
         void InitialPlayer(ActorHandle &&actor, const DataAsset *data, const shared_ptr<PlayerChannel> &ch);
+
+        void SetPlayerID(const PlayerID &pid);
+        [[nodiscard]] PlayerID GetPlayerID() const;
 
     private:
         weak_ptr<PlayerChannel> channel_;

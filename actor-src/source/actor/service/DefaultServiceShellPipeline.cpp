@@ -114,6 +114,10 @@ namespace uranus::actor {
         return shell_;
     }
 
+    BaseService *DefaultServiceShellPipeline::GetService() const {
+        return shell_->GetActor();
+    }
+
     GameWorld *DefaultServiceShellPipeline::GetWorld() const {
         return shell_->GetWorld();
     }
