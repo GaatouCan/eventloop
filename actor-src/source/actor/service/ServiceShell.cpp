@@ -7,4 +7,12 @@ namespace uranus::actor {
 
     ServiceShell::~ServiceShell() {
     }
+
+    void ServiceShell::SetServiceID(const ServiceID &sid) {
+        this->SetAttribute(kServiceIDKey, sid);
+    }
+
+    ServiceID ServiceShell::GetServiceID() const {
+        return this->Attribute(kServiceIDKey).value_or(kInvalidServiceID);
+    }
 }

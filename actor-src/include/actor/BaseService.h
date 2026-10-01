@@ -1,6 +1,7 @@
 #pragma once
 
-#include "BaseActor.h"
+#include "actor/BaseActor.h"
+#include "actor/service/ServiceID.h"
 
 namespace uranus::actor {
 

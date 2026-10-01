@@ -9,8 +9,13 @@ namespace uranus::actor {
     class ACTOR_API ServiceShell final : public AbstractActorShell<BaseService, ServiceShellHandler> {
 
     public:
+        inline static const auto kServiceIDKey = AttributeKey<ServiceID>();
+
         ServiceShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id);
         ~ServiceShell() override;
+
+        void SetServiceID(const ServiceID &sid);
+        [[nodiscard]] ServiceID GetServiceID() const;
     };
 }
 
