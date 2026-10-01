@@ -10,10 +10,11 @@ namespace uranus::actor {
     PlayerShell::~PlayerShell() {
     }
 
-    void PlayerShell::InitialPlayer(ActorHandle &&actor, const DataAsset *data, const shared_ptr<PlayerChannel> &ch) {
-        InitialActor(std::move(actor), data);
-
+    void PlayerShell::InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, const DataAsset *data) {
         channel_ = ch;
+        SetPlayerID(pid);
+
+        InitialActor(std::move(actor), data);
         dynamic_cast<PlayerShellPipeline *>(GetPipeline())->FirePlayerInitial(ch);
     }
 

@@ -20,7 +20,7 @@ namespace uranus::actor {
         PlayerShell(DefaultEventLoop<Envelope> *world, const ExecutorID &id);
         ~PlayerShell() override;
 
-        void InitialPlayer(ActorHandle &&actor, const DataAsset *data, const shared_ptr<PlayerChannel> &ch);
+        void InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, const DataAsset *data);
 
         void SetPlayerID(const PlayerID &pid);
         [[nodiscard]] PlayerID GetPlayerID() const;
