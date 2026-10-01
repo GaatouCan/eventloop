@@ -5,10 +5,10 @@
 
 namespace uranus::runtime {
     DefaultPlayerShellHandlerContext::DefaultPlayerShellHandlerContext(
-        AbstractPipeline<ActorShellHandler> *pipeline,
+        AbstractPipeline<PlayerShellHandler> *pipeline,
         const size_t index,
         string name,
-        ActorShellHandler *handle
+        PlayerShellHandler *handle
     ) : DefaultFixedHandlerContext(pipeline, index, std::move(name), handle) {
     }
 
@@ -122,7 +122,7 @@ namespace uranus::runtime {
         handler->SendPackage(ctx, flag, target, std::move(pkg));
     }
 
-    AbstractActorShell *DefaultPlayerShellHandlerContext::GetActorShell() const {
+    AbstractActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellHandlerContext::GetActorShell() const {
         if (const auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(this->GetPipeline())) {
             return pipeline->GetActorShell();
         }
@@ -132,13 +132,6 @@ namespace uranus::runtime {
     PlayerShell *DefaultPlayerShellHandlerContext::GetPlayerShell() const {
         if (const auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(this->GetPipeline())) {
             return pipeline->GetPlayerShell();
-        }
-        return nullptr;
-    }
-
-    BaseActor *DefaultPlayerShellHandlerContext::GetActor() const {
-        if (const auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(this->GetPipeline())) {
-            return pipeline->GetActor();
         }
         return nullptr;
     }

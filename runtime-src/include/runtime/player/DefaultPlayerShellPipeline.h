@@ -24,9 +24,8 @@ namespace uranus::runtime {
         void FireEnvelope(Envelope &&evl) override;
         void FireExceptionCaught(const exception &e) override;
 
-        [[nodiscard]] AbstractActorShell *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
-        [[nodiscard]] BaseActor *GetActor() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;

@@ -2,14 +2,18 @@
 
 #include "PlayerShellHandlerContext.h"
 
+#include <actor/ActorShellPipeline.h>
 #include <actor/Envelope.h>
 #include <pipeline/DefaultFixedHandlerContext.h>
 
+
 namespace uranus::runtime {
+
     using std::exception;
     using std::string;
 
     using actor::ActorShellHandler;
+    using actor::ActorShellPipeline;
     using actor::Envelope;
     using actor::Package;
     using actor::AbstractActorShell;
@@ -20,10 +24,11 @@ namespace uranus::runtime {
     using pipeline::DefaultFixedHandlerContext;
     using pipeline::AbstractPipeline;
 
+
     class RUNTIME_API DefaultPlayerShellHandlerContext final : public PlayerShellHandlerContext,
-                                                               public DefaultFixedHandlerContext<ActorShellHandler> {
+                                                               public DefaultFixedHandlerContext<PlayerShellHandler> {
     public:
-        DefaultPlayerShellHandlerContext(AbstractPipeline<ActorShellHandler> *pipeline, size_t index, string name, ActorShellHandler *handle);
+        DefaultPlayerShellHandlerContext(AbstractPipeline<PlayerShellHandler> *pipeline, size_t index, string name, PlayerShellHandler *handle);
         ~DefaultPlayerShellHandlerContext() override;
 
         DefaultPlayerShellHandlerContext(DefaultPlayerShellHandlerContext &&rhs) noexcept;
@@ -39,10 +44,8 @@ namespace uranus::runtime {
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
 
-        [[nodiscard]] AbstractActorShell *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
-
-        [[nodiscard]] BaseActor *GetActor() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;

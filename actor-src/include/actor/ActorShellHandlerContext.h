@@ -16,10 +16,9 @@ namespace uranus::actor {
     class AbstractActorShell;
 
     template<ActorType T, ActorShellHandlerType H>
-    class ACTOR_API ActorShellHandlerContext : public virtual PipelineHandlerContext<H>,
-                                               public virtual ActorShellInboundInvoker,
-                                               public virtual ActorShellOutboundInvoker {
-
+    class ActorShellHandlerContext : public virtual PipelineHandlerContext<H>,
+                                     public virtual ActorShellInboundInvoker,
+                                     public virtual ActorShellOutboundInvoker {
     public:
         [[nodiscard]] virtual AbstractActorShell<T, H> *GetActorShell() const = 0;
     };

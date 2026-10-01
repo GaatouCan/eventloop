@@ -92,16 +92,12 @@ namespace uranus::runtime {
         handler->OnExceptionCaught(ctx, e);
     }
 
-    AbstractActorShell *DefaultPlayerShellPipeline::GetActorShell() const {
+    AbstractActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellPipeline::GetActorShell() const {
         return shell_;
     }
 
     PlayerShell *DefaultPlayerShellPipeline::GetPlayerShell() const {
         return shell_;
-    }
-
-    BaseActor *DefaultPlayerShellPipeline::GetActor() const {
-        return shell_->GetActor();
     }
 
     GameWorld *DefaultPlayerShellPipeline::GetWorld() const {
