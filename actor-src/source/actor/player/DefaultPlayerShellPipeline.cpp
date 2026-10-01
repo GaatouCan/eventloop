@@ -12,7 +12,7 @@ namespace uranus::actor {
 
     DefaultPlayerShellPipeline::~DefaultPlayerShellPipeline() = default;
 
-    void DefaultPlayerShellPipeline::FireShellInitial() {
+    void DefaultPlayerShellPipeline::FirePlayerInitial(const shared_ptr<PlayerChannel> &ch) {
         auto *raw = this->FindNextInboundContext(static_cast<int>(PlayerShellHandlerMask::kInitial), nullptr);
         if (raw == nullptr)
             return;
@@ -25,7 +25,7 @@ namespace uranus::actor {
         if (handler == nullptr)
             return;
 
-        handler->OnShellInitial(ctx);
+        handler->OnShellInitial(ctx, ch);
     }
 
     void DefaultPlayerShellPipeline::FireShellActive() {

@@ -111,6 +111,8 @@ namespace uranus::actor {
     void AbstractActorShell<ActorType, HandlerType>::InitialActor(ActorHandle &&actor, const DataAsset *data) {
         handle_ = std::move(actor);
         handle_->OnInitial(data);
+
+        pipeline_->FireShellInitial();
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>

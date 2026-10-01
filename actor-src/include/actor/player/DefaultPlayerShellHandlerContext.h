@@ -24,7 +24,7 @@ namespace uranus::actor {
         DefaultPlayerShellHandlerContext(DefaultPlayerShellHandlerContext &&rhs) noexcept;
         DefaultPlayerShellHandlerContext &operator=(DefaultPlayerShellHandlerContext &&rhs) noexcept;
 
-        void FireShellInitial() override;
+        void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch) override;
         void FireShellActive() override;
         void FireShellInactive() override;
         void FireChannelRebind(const shared_ptr<PlayerChannel> &ch) override;

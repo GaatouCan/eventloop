@@ -17,6 +17,7 @@ namespace uranus::actor {
         PlayerShellInboundInvoker();
         ~PlayerShellInboundInvoker() override;
 
+        virtual void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch) = 0;
         virtual void FireChannelRebind(const shared_ptr<PlayerChannel> &ch) = 0;
     };
 }

@@ -14,7 +14,6 @@ namespace uranus::actor {
         ActorShellInboundInvoker();
         virtual ~ActorShellInboundInvoker();
 
-        virtual void FireShellInitial() = 0;
         virtual void FireShellActive() = 0;
         virtual void FireShellInactive() = 0;
 
