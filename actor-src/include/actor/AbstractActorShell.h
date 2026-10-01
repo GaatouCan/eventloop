@@ -25,25 +25,25 @@ namespace uranus::actor {
 
     class DataAsset;
 
-    template<ActorType T, ActorShellHandlerType H>
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
     class AbstractActorShell : public ActorShell,
                                public DefaultAttributeMap,
                                public DefaultExecutor<Envelope>,
-                               public enable_shared_from_this<AbstractActorShell<T, H> > {
+                               public enable_shared_from_this<AbstractActorShell<ActorType, HandlerType>> {
     public:
-        using ActorHandle = unique_ptr<T, AnyInvocable<void(T *)> >;
+        using ActorHandle = unique_ptr<ActorType, AnyInvocable<void(ActorType *)> >;
 
         AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id);
         ~AbstractActorShell() override;
 
-        [[nodiscard]] T *GetActor() const;
-        [[nodiscard]] ActorShellPipeline<T, H> *GetPipeline() const;
+        [[nodiscard]] ActorType *GetActor() const;
+        [[nodiscard]] ActorShellPipeline<ActorType, HandlerType> *GetPipeline() const;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
 
         template<class Derived, class... Args>
-        requires std::derived_from<Derived, ActorShellPipeline<T, H> >
+        requires std::derived_from<Derived, ActorShellPipeline<ActorType, HandlerType> >
         void SetPipeline(Args &&... args);
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
@@ -58,79 +58,79 @@ namespace uranus::actor {
 
     private:
         ActorHandle handle_;
-        unique_ptr<ActorShellPipeline<T, H> > pipeline_;
+        unique_ptr<ActorShellPipeline<ActorType, HandlerType> > pipeline_;
     };
 
-    template<ActorType T, ActorShellHandlerType H>
-    AbstractActorShell<T, H>::AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id)
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    AbstractActorShell<ActorType, HandlerType>::AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id)
         : DefaultExecutor(loop, id) {
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    AbstractActorShell<T, H>::~AbstractActorShell() = default;
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    AbstractActorShell<ActorType, HandlerType>::~AbstractActorShell() = default;
 
-    template<ActorType T, ActorShellHandlerType H>
-    T *AbstractActorShell<T, H>::GetActor() const {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    ActorType *AbstractActorShell<ActorType, HandlerType>::GetActor() const {
         return handle_.get();
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    GameWorld *AbstractActorShell<T, H>::GetWorld() const {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    GameWorld *AbstractActorShell<ActorType, HandlerType>::GetWorld() const {
         return dynamic_cast<GameWorld *>(this->GetEventLoop());
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    ServerModule *AbstractActorShell<T, H>::GetModule(const string &name) const {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    ServerModule *AbstractActorShell<ActorType, HandlerType>::GetModule(const string &name) const {
         if (const auto *world = dynamic_cast<GameWorld *>(this->GetEventLoop())) {
             return world->GetModule(name);
         }
         return nullptr;
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    ActorShellPipeline<T, H> *AbstractActorShell<T, H>::GetPipeline() const {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    ActorShellPipeline<ActorType, HandlerType> *AbstractActorShell<ActorType, HandlerType>::GetPipeline() const {
         return pipeline_.get();
     }
 
-    template<ActorType T, ActorShellHandlerType H>
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
     template<class Derived, class... Args>
-    requires std::derived_from<Derived, ActorShellPipeline<T, H> >
-    void AbstractActorShell<T, H>::SetPipeline(Args &&... args) {
+    requires std::derived_from<Derived, ActorShellPipeline<ActorType, HandlerType>>
+    void AbstractActorShell<ActorType, HandlerType>::SetPipeline(Args &&... args) {
         if (pipeline_ != nullptr)
             return;
 
         pipeline_ = make_unique<Derived>(std::forward<Args>(args)...);
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    void AbstractActorShell<T, H>::SendPackage(int flag, int64_t target, PackageUnique &&pkg) {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    void AbstractActorShell<ActorType, HandlerType>::SendPackage(int flag, int64_t target, PackageUnique &&pkg) {
         pipeline_->SendPackage(flag, target, std::move(pkg));
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    void AbstractActorShell<T, H>::InitialActor(ActorHandle &&actor, const DataAsset *data) {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    void AbstractActorShell<ActorType, HandlerType>::InitialActor(ActorHandle &&actor, const DataAsset *data) {
         handle_ = std::move(actor);
         handle_->OnInitial(data);
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    void AbstractActorShell<T, H>::Start() {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    void AbstractActorShell<ActorType, HandlerType>::Start() {
         DefaultExecutor::Start();
         handle_->OnStart();
 
         pipeline_->FireShellActive();
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    void AbstractActorShell<T, H>::Dispose() {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    void AbstractActorShell<ActorType, HandlerType>::Dispose() {
         DefaultExecutor::Dispose();
         handle_->OnTerminate();
 
         pipeline_->FireShellInactive();
     }
 
-    template<ActorType T, ActorShellHandlerType H>
-    void AbstractActorShell<T, H>::ProcessExecutable(Envelope &&evl) {
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    void AbstractActorShell<ActorType, HandlerType>::ProcessExecutable(Envelope &&evl) {
         pipeline_->FireEnvelope(std::move(evl));
     }
 }
