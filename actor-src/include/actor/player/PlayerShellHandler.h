@@ -6,10 +6,11 @@
 namespace uranus::actor {
 
     enum class PlayerShellHandlerMask {
-        kActive = 1,
-        kInactive = 1 << 1,
-        kReceived = 1 << 2,
-        kRebind = 1 << 3,
+        kInitial = 1,
+        kActive = 1 << 1,
+        kInactive = 1 << 2,
+        kReceived = 1 << 3,
+        kRebind = 1 << 4,
         kException = 1 << 10,
         kSend = 1 << 11,
     };

@@ -26,6 +26,22 @@ namespace uranus::actor {
         return *this;
     }
 
+    void DefaultPlayerShellHandlerContext::FireShellInitial() {
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(PlayerShellHandlerMask::kInitial));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultPlayerShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<PlayerShellInboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->OnShellInitial(ctx);
+    }
+
     void DefaultPlayerShellHandlerContext::FireShellActive() {
         auto *raw = this->FindNextPipelineContext(static_cast<int>(PlayerShellHandlerMask::kActive));
         if (raw == nullptr)
