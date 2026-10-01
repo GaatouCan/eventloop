@@ -1,0 +1,55 @@
+#pragma once
+
+#include <compare>
+#include <cstdint>
+#include <spdlog/fmt/fmt.h>
+
+namespace uranus::actor {
+    struct ServiceID {
+        int32_t server_id = 0;
+        int32_t unique_id = 0;
+
+        constexpr ServiceID() = default;
+
+        constexpr ServiceID(const int32_t server, const int32_t unique)
+            : server_id(server),
+              unique_id(unique) {
+        }
+
+        constexpr ServiceID(const int64_t sid)
+            : server_id(static_cast<int32_t>(static_cast<uint64_t>(sid) >> 32)),
+              unique_id(static_cast<int32_t>(sid)) {
+        }
+
+        constexpr operator int64_t() const {
+            const uint64_t value = (static_cast<uint64_t>(static_cast<uint32_t>(server_id)) << 32) |
+                static_cast<uint64_t>(static_cast<uint32_t>(unique_id));
+            return static_cast<int64_t>(value);
+        }
+
+        constexpr bool operator==(const ServiceID &) const = default;
+
+        constexpr auto operator<=>(const ServiceID &other) const {
+            return static_cast<int64_t>(*this) <=> static_cast<int64_t>(other);
+        }
+    };
+
+    static_assert(sizeof(ServiceID) == sizeof(int64_t));
+
+    static constexpr auto kInvalidServiceID = ServiceID{-1, -1};
+}
+
+template <>
+struct std::hash<uranus::actor::ServiceID> {
+    size_t operator()(const uranus::actor::ServiceID &sid) const noexcept {
+        return std::hash<int64_t>{}(sid);
+    }
+};
+
+template <>
+struct fmt::formatter<uranus::actor::ServiceID> : formatter<int64_t> {
+    template <typename FormatContext>
+    auto format(const uranus::actor::ServiceID& sid, FormatContext& ctx) const {
+        return formatter<int64_t>::format(static_cast<int64_t>(sid), ctx);
+    }
+};
