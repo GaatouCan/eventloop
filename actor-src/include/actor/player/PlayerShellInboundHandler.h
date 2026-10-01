@@ -19,7 +19,7 @@ namespace uranus::actor {
 
         [[nodiscard]] int GetOutboundMask() const override { return 0; }
 
-        virtual void OnShellInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) = 0;
+        virtual void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) = 0;
         virtual void OnShellActive(PlayerShellHandlerContext *ctx) = 0;
         virtual void OnShellInactive(PlayerShellHandlerContext *ctx) = 0;
 

@@ -1,6 +1,5 @@
 #include "actor/player/DefaultPlayerShellPipeline.h"
 #include "actor/player/PlayerShell.h"
-#include "actor/player/PlayerShellHandler.h"
 #include "actor/player/PlayerShellInboundHandler.h"
 #include "actor/player/PlayerShellOutboundHandler.h"
 
@@ -25,7 +24,7 @@ namespace uranus::actor {
         if (handler == nullptr)
             return;
 
-        handler->OnShellInitial(ctx, ch);
+        handler->OnPlayerInitial(ctx, ch);
     }
 
     void DefaultPlayerShellPipeline::FireShellActive() {
@@ -125,7 +124,7 @@ namespace uranus::actor {
     }
 
     void DefaultPlayerShellPipeline::SendPackage(const int flag, const int64_t target, actor::PackageUnique &&pkg) {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(PlayerShellHandlerMask::kSend), nullptr);
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kSend), nullptr);
         if (raw == nullptr)
             return;
 

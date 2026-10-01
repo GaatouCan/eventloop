@@ -4,6 +4,16 @@
 
 namespace uranus::actor {
 
+    enum class ServiceShellHandlerMask {
+        kInitial = 1,
+        kActive = 1 << 1,
+        kInactive = 1 << 2,
+        kReceived = 1 << 3,
+        kException = 1 << 10,
+        kSend = 1 << 11,
+    };
+
+
     class ACTOR_API ServiceShellHandler : public ActorShellHandler {
 
     public:

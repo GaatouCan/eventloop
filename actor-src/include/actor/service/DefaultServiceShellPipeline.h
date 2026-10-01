@@ -1,8 +1,37 @@
-//
-// Created by Gaatou on 2026/10/1.
-//
+#pragma once
 
-#ifndef SCHEDULER_DEFAULTSERVICESHELLPIPELINE_H
-#define SCHEDULER_DEFAULTSERVICESHELLPIPELINE_H
+#include "actor/service/DefaultServiceShellHandlerContext.h"
+#include "actor/service/ServiceShellPipeline.h"
 
-#endif //SCHEDULER_DEFAULTSERVICESHELLPIPELINE_H
+#include <pipeline/DefaultFixedPipeline.h>
+
+namespace uranus::actor {
+
+    using pipeline::DefaultFixedPipeline;
+
+    class ACTOR_API DefaultServiceShellPipeline final : public ServiceShellPipeline,
+                                                        public DefaultFixedPipeline<DefaultServiceShellHandlerContext> {
+    public:
+        explicit DefaultServiceShellPipeline(ServiceShell *shell);
+        ~DefaultServiceShellPipeline() override;
+
+        void FireShellInitial() override;
+        void FireShellActive() override;
+        void FireShellInactive() override;
+
+        void FireEnvelope(Envelope &&evl) override;
+
+        void FireExceptionCaught(const exception &e) override;
+
+        void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
+
+        [[nodiscard]] ServiceShell *GetServiceShell() const override;
+        [[nodiscard]] AbstractActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
+
+        [[nodiscard]] GameWorld *GetWorld() const override;
+        [[nodiscard]] ServerModule *GetModule(const string &name) const override;
+
+    private:
+        ServiceShell * const shell_;
+    };
+}

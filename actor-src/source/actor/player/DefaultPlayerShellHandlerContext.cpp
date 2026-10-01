@@ -39,7 +39,7 @@ namespace uranus::actor {
         if (handler == nullptr)
             return;
 
-        handler->OnShellInitial(ctx, ch);
+        handler->OnPlayerInitial(ctx, ch);
     }
 
     void DefaultPlayerShellHandlerContext::FireShellActive() {
