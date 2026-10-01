@@ -1,0 +1,30 @@
+#pragma once
+
+#include "actor/Envelope.h"
+#include "actor/service/ServiceShellHandler.h"
+
+namespace uranus::actor {
+
+    using std::exception;
+    using std::shared_ptr;
+
+    class ServiceShellHandlerContext;
+    class ServiceShell;
+
+    class ACTOR_API ServiceShellInboundHandler : public ServiceShellHandler {
+
+    public:
+        ServiceShellInboundHandler();
+        ~ServiceShellInboundHandler() override;
+
+        [[nodiscard]] int GetOutboundMask() const override { return 0; }
+
+        virtual void OnShellInitial(ServiceShellHandlerContext *ctx) = 0;
+        virtual void OnShellActive(ServiceShellHandlerContext *ctx) = 0;
+        virtual void OnShellInactive(ServiceShellHandlerContext *ctx) = 0;
+
+        virtual void OnHandleEnvelope(ServiceShellHandlerContext *ctx, Envelope &&evl) = 0;
+
+        virtual void OnExceptionCaught(ServiceShellHandlerContext *ctx, const exception &e) = 0;
+    };
+}
