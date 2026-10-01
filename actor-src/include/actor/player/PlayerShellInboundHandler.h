@@ -1,19 +1,17 @@
 #pragma once
 
-#include "PlayerShellHandler.h"
+#include "actor/Envelope.h"
+#include "actor/player/PlayerShellHandler.h"
 
-#include <actor/Envelope.h>
+namespace uranus::actor {
 
-namespace uranus::runtime {
-
-    using actor::Envelope;
     using std::exception;
     using std::shared_ptr;
 
     class PlayerShellHandlerContext;
     class PlayerChannel;
 
-    class RUNTIME_API PlayerShellInboundHandler : public PlayerShellHandler {
+    class ACTOR_API PlayerShellInboundHandler : public PlayerShellHandler {
 
     public:
         PlayerShellInboundHandler();

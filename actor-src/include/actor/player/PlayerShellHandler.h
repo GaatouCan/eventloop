@@ -1,12 +1,9 @@
 #pragma once
 
-#include "runtime.export.h"
+#include "actor/ActorShellHandler.h"
 
-#include <actor/ActorShellHandler.h>
 
-namespace uranus::runtime {
-
-    using actor::ActorShellHandler;
+namespace uranus::actor {
 
     enum class PlayerShellHandlerMask {
         kActive = 1,
@@ -17,7 +14,7 @@ namespace uranus::runtime {
         kSend = 1 << 11,
     };
 
-    class RUNTIME_API PlayerShellHandler : public ActorShellHandler {
+    class ACTOR_API PlayerShellHandler : public ActorShellHandler {
 
     public:
         PlayerShellHandler();

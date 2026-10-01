@@ -1,6 +1,6 @@
-#include "runtime/player/PlayerShellOutboundInboker.h"
+#include "actor/player/PlayerShellOutboundInboker.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     PlayerShellOutboundInvoker::PlayerShellOutboundInvoker() = default;
     PlayerShellOutboundInvoker::~PlayerShellOutboundInvoker() = default;
 }

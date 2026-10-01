@@ -1,7 +1,7 @@
-#include "runtime/player/AbstractPlayer.h"
-#include "runtime/player/PlayerShell.h"
+#include "actor/player/AbstractPlayer.h"
+#include "actor/player/PlayerShell.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     AbstractPlayer::AbstractPlayer(PlayerShell *shell)
         : BasePlayer(shell) {
     }

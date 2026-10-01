@@ -1,19 +1,17 @@
 #pragma once
 
-#include "runtime.export.h"
+#include "actor/ActorShellInboundInvoker.h"
 
 #include <memory>
-#include <actor/ActorShellInboundInvoker.h>
 
 
-namespace uranus::runtime {
+namespace uranus::actor {
 
     using std::shared_ptr;
-    using actor::ActorShellInboundInvoker;
 
     class PlayerChannel;
 
-    class RUNTIME_API PlayerShellInboundInvoker : public virtual ActorShellInboundInvoker {
+    class ACTOR_API PlayerShellInboundInvoker : public virtual ActorShellInboundInvoker {
 
     public:
         PlayerShellInboundInvoker();

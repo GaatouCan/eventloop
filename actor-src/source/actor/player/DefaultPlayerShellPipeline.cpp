@@ -1,10 +1,10 @@
-#include "runtime/player/DefaultPlayerShellPipeline.h"
-#include "runtime/player/PlayerShell.h"
-#include "runtime/player/PlayerShellHandler.h"
-#include "runtime/player/PlayerShellInboundHandler.h"
-#include "runtime/player/PlayerShellOutboundHandler.h"
+#include "actor/player/DefaultPlayerShellPipeline.h"
+#include "actor/player/PlayerShell.h"
+#include "actor/player/PlayerShellHandler.h"
+#include "actor/player/PlayerShellInboundHandler.h"
+#include "actor/player/PlayerShellOutboundHandler.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     DefaultPlayerShellPipeline::DefaultPlayerShellPipeline(PlayerShell *shell)
         : shell_(shell) {
 

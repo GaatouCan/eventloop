@@ -1,6 +1,6 @@
-#include "runtime/player/PlayerShellPipeline.h"
+#include "actor/player/PlayerShellPipeline.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     PlayerShellPipeline::PlayerShellPipeline() = default;
     PlayerShellPipeline::~PlayerShellPipeline() = default;
 }

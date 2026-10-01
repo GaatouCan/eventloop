@@ -1,30 +1,25 @@
 #pragma once
 
-#include "runtime.export.h"
+#include "actor/Package.h"
+#include "actor/ServerModule.h"
 
-#include <actor/Package.h>
-#include <actor/ServerModule.h>
 #include <network/ServerChannelAdapter.h>
 
-namespace uranus::runtime {
+namespace uranus::actor {
 
     using network::ServerChannelAdapter;
     using network::TcpSocket;
-    using actor::Package;
-    using actor::GameWorld;
-    using actor::ServerModule;
     using PackageUnique = Package::PackageUnique;
 
-    class Gateway;
+    class GameWorld;
 
-    class RUNTIME_API PlayerChannel final : public ServerChannelAdapter<Package> {
+    class ACTOR_API PlayerChannel final : public ServerChannelAdapter<Package> {
 
     public:
-        PlayerChannel(TcpSocket &&socket, Gateway *gateway);
+        PlayerChannel(TcpSocket &&socket, GameWorld *world);
         ~PlayerChannel() override;
 
-        [[nodiscard]] Gateway *GetGateway() const noexcept { return gateway_; }
-        [[nodiscard]] GameWorld *GetWorld() const;
+        [[nodiscard]] GameWorld *GetWorld() const { return world_; }
         [[nodiscard]] ServerModule *GetModule(const std::string &name) const;
 
         template<class T>
@@ -32,7 +27,7 @@ namespace uranus::runtime {
         [[nodiscard]] T *GetModuleT(const std::string &name) const;
 
     private:
-        Gateway * const gateway_;
+        GameWorld * const world_;
     };
 
     template<class T>

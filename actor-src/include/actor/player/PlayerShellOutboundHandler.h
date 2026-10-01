@@ -1,16 +1,16 @@
 #pragma once
 
-#include "PlayerShellHandler.h"
+#include "actor/Package.h"
+#include "actor/player/PlayerShellHandler.h"
 
-#include <actor/Package.h>
 
-namespace uranus::runtime {
+namespace uranus::actor {
 
-    using PackageUnique = actor::Package::PackageUnique;
+    using PackageUnique = Package::PackageUnique;
 
     class PlayerShellHandlerContext;
 
-    class RUNTIME_API PlayerShellOutboundHandler : public PlayerShellHandler {
+    class ACTOR_API PlayerShellOutboundHandler : public PlayerShellHandler {
 
     public:
         PlayerShellOutboundHandler();

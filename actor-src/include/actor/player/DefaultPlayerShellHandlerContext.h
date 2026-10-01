@@ -1,32 +1,22 @@
 #pragma once
 
-#include "PlayerShellHandlerContext.h"
+#include "actor/ActorShellPipeline.h"
+#include "actor/Envelope.h"
+#include "actor/player/PlayerShellHandlerContext.h"
 
-#include <actor/ActorShellPipeline.h>
-#include <actor/Envelope.h>
 #include <pipeline/DefaultFixedHandlerContext.h>
 
 
-namespace uranus::runtime {
-
+namespace uranus::actor {
     using std::exception;
     using std::string;
-
-    using actor::ActorShellHandler;
-    using actor::ActorShellPipeline;
-    using actor::Envelope;
-    using actor::Package;
-    using actor::AbstractActorShell;
-    using actor::BaseActor;
     using PackageUnique = Package::PackageUnique;
-    using actor::GameWorld;
-    using actor::ServerModule;
     using pipeline::DefaultFixedHandlerContext;
     using pipeline::AbstractPipeline;
 
 
-    class RUNTIME_API DefaultPlayerShellHandlerContext final : public PlayerShellHandlerContext,
-                                                               public DefaultFixedHandlerContext<PlayerShellHandler> {
+    class ACTOR_API DefaultPlayerShellHandlerContext final : public PlayerShellHandlerContext,
+                                                             public DefaultFixedHandlerContext<PlayerShellHandler> {
     public:
         DefaultPlayerShellHandlerContext(AbstractPipeline<PlayerShellHandler> *pipeline, size_t index, string name, PlayerShellHandler *handle);
         ~DefaultPlayerShellHandlerContext() override;
@@ -36,8 +26,8 @@ namespace uranus::runtime {
 
         void FireShellActive() override;
         void FireShellInactive() override;
-
         void FireChannelRebind(const shared_ptr<PlayerChannel> &ch) override;
+
         void FireEnvelope(Envelope &&evl) override;
 
         void FireExceptionCaught(const exception &e) override;

@@ -1,6 +1,6 @@
-#include "runtime/player/PlayerShellHandler.h"
+#include "actor/player/PlayerShellHandler.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     PlayerShellHandler::PlayerShellHandler() = default;
     PlayerShellHandler::~PlayerShellHandler() = default;
 }

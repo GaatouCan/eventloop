@@ -1,6 +1,6 @@
-#include "runtime/player/PlayerShellOutboundHandler.h"
+#include "actor/player/PlayerShellOutboundHandler.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     PlayerShellOutboundHandler::PlayerShellOutboundHandler() = default;
     PlayerShellOutboundHandler::~PlayerShellOutboundHandler() = default;
 }

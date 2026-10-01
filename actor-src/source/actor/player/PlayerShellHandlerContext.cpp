@@ -1,6 +1,6 @@
-#include "runtime/player/PlayerShellHandlerContext.h"
+#include "actor/player/PlayerShellHandlerContext.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     PlayerShellHandlerContext::PlayerShellHandlerContext() = default;
     PlayerShellHandlerContext::~PlayerShellHandlerContext() = default;
 }

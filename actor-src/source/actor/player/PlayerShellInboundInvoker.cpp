@@ -1,6 +1,6 @@
-#include "runtime/player/PlayerShellInboundInvoker.h"
+#include "actor/player/PlayerShellInboundInvoker.h"
 
-namespace uranus::runtime {
+namespace uranus::actor {
     PlayerShellInboundInvoker::PlayerShellInboundInvoker() = default;
     PlayerShellInboundInvoker::~PlayerShellInboundInvoker() = default;
 }
