@@ -10,5 +10,7 @@ namespace uranus::actor {
     public:
         explicit BasePlayer(ActorContext *ctx);
         ~BasePlayer() override;
+
+        virtual void OnReconnect() = 0;
     };
 }

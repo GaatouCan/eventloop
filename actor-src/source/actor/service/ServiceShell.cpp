@@ -6,21 +6,23 @@ namespace uranus::actor {
         : AbstractActorShell(loop, id) {
     }
 
-    ServiceShell::~ServiceShell() {
-    }
+    ServiceShell::~ServiceShell() = default;
 
     void ServiceShell::InitialService(const ServiceID &sid, ActorHandle &&handle, const DataAsset *data) {
         SetServiceID(sid);
 
         InitialActor(std::move(handle), data);
-        dynamic_cast<ServiceShellPipeline *>(GetPipeline())->FireShellInitial();
+
+        if (auto *pipeline = dynamic_cast<ServiceShellPipeline *>(GetPipeline())) {
+            pipeline->FireShellInitial();
+        }
     }
 
     void ServiceShell::SetServiceID(const ServiceID &sid) {
-        this->SetAttribute(kServiceIDKey, sid);
+        SetAttribute(kServiceIDKey, sid);
     }
 
     ServiceID ServiceShell::GetServiceID() const {
-        return this->Attribute(kServiceIDKey).value_or(kInvalidServiceID);
+        return Attribute(kServiceIDKey).value_or(kInvalidServiceID);
     }
 }

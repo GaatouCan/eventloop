@@ -25,6 +25,9 @@ namespace uranus::actor {
         void SetPlayerID(const PlayerID &pid);
         [[nodiscard]] PlayerID GetPlayerID() const;
 
+        void RebindChannel(const shared_ptr<PlayerChannel> &ch);
+        [[nodiscard]] shared_ptr<PlayerChannel> GetBoundChannel() const;
+
     private:
         weak_ptr<PlayerChannel> channel_;
     };
