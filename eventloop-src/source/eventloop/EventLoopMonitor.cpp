@@ -11,7 +11,6 @@
 #include <pthread.h>
 #endif
 
-
 namespace uranus::eventloop {
     EventLoopMonitor::EventLoopMonitor()
 #if defined(__linux__) || defined(__APPLE__)
@@ -45,7 +44,7 @@ namespace uranus::eventloop {
             } while (error == EINTR);
 
             if (error != 0) {
-                std::fprintf(stderr, "EventLoopMonitor: sigwait failed (%d)\n", error);
+                SPDLOG_ERROR("sigwait failed: {}", error);
                 std::terminate();
             }
 
