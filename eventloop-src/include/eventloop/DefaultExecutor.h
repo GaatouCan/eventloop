@@ -3,6 +3,7 @@
 #include "AbstractExecutor.h"
 
 #include <common/internal/ConcurrentQueue.h>
+#include <spdlog/spdlog.h>
 
 
 namespace uranus::eventloop {
@@ -21,6 +22,9 @@ namespace uranus::eventloop {
     }
 
     using moodycamel::ConcurrentQueue;
+
+    template<class E>
+    class DefaultEventLoop;
 
     /**
      * Executor implementation backed by a concurrent secondary task queue.
@@ -72,20 +76,24 @@ namespace uranus::eventloop {
         void Execute(ExecutableType &&elem) override;
 
     protected:
+        [[nodiscard]] DefaultEventLoop<Ex> *GetDefaultEventLoop() const;
+
+        [[nodiscard]] shared_ptr<spdlog::logger> GetLogger() const;
+
         /**
          * Processes one batch with positive weight as its size divisor. Returns false for
          * a full batch or observed shutdown; true permits idling only if no publication requires requeueing.
          */
         bool Process(int weight) override;
 
-        /** Cleanup hook for each task dequeued by Dispose; the default implementation is empty. */
-        virtual void DisposeExecutable(ExecutableType &&elem);
-
         /**
          * Drains queued work through DisposeExecutable after unregistration, outside loop locks.
          * Retains Running/Terminated to prevent rescheduling; does not wait for in-flight producers.
          */
         void Dispose() override;
+
+        /** Cleanup hook for each task dequeued by Dispose; the default implementation is empty. */
+        virtual void DisposeExecutable(ExecutableType &&elem);
 
     private:
 
