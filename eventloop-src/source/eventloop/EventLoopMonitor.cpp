@@ -55,8 +55,7 @@ namespace uranus::eventloop {
 
     void EventLoopMonitor::ShutdownLoops() {
         // Shutdown can start static destruction; finish traversal using local storage.
-        const auto loops = loops_;
-        for (auto *loop : loops) {
+        for (auto *loop : loops_) {
             try {
                 // DefaultEventLoop asserts on shutdown before startup.
                 if (loop->IsRunning())
