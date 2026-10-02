@@ -31,7 +31,7 @@ namespace uranus::actor {
                                public DefaultExecutor<Envelope>,
                                public enable_shared_from_this<AbstractActorShell<ActorType, HandlerType>> {
     public:
-        using ActorHandle = unique_ptr<ActorType, AnyInvocable<void(ActorType *)> >;
+        using ActorHandle = unique_ptr<ActorType, AnyInvocable<void(ActorType *)>>;
 
         AbstractActorShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id);
         ~AbstractActorShell() override;
