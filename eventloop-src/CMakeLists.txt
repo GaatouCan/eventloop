@@ -34,6 +34,7 @@ if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
 endif ()
 
 target_link_libraries(eventloop PUBLIC common)
+target_link_libraries(eventloop PUBLIC spdlog::spdlog)
 target_link_libraries(eventloop PUBLIC absl::flat_hash_map)
 
 if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")

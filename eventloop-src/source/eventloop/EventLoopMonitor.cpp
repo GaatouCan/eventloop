@@ -1,8 +1,8 @@
 #include "eventloop/EventLoopMonitor.h"
 #include "eventloop/BaseEventLoop.h"
 
-#include <cstdio>
 #include <exception>
+#include <spdlog/spdlog.h>
 
 #if defined(__linux__) || defined(__APPLE__)
 #include <cerrno>
@@ -63,13 +63,12 @@ namespace uranus::eventloop {
     void EventLoopMonitor::ShutdownLoops() {
         for (auto *loop: loops_) {
             try {
-                // DefaultEventLoop asserts on shutdown before startup.
                 if (loop->IsRunning())
                     loop->ShutdownGracefully();
             } catch (const std::exception &error) {
-                std::fprintf(stderr, "EventLoopMonitor: shutdown failed: %s\n", error.what());
+                SPDLOG_ERROR("Shutdown failed: {}", error.what());
             } catch (...) {
-                std::fprintf(stderr, "EventLoopMonitor: shutdown failed with an unknown exception\n");
+                SPDLOG_ERROR("Shutdown failed with unknown exception");
             }
         }
     }
