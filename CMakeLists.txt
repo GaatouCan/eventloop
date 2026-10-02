@@ -45,3 +45,8 @@ add_subdirectory(eventloop-src)
 add_subdirectory(network-src)
 add_subdirectory(actor-src)
 add_subdirectory(runtime-src)
+
+include(CTest)
+if (BUILD_TESTING AND (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
+    add_subdirectory(tests)
+endif ()
