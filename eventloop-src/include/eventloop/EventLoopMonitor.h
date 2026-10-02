@@ -31,12 +31,6 @@ namespace uranus::eventloop {
         EventLoopMonitor();
 
     public:
-        /**
-         * Non-owning registration; nullptr and duplicates are ignored.
-         * Register all loops on the main thread before starting the server.
-         * The registry is fixed afterwards; loops stay alive until process exit.
-         * Registration/startup must finish before signal-triggered shutdown is requested.
-         */
         void Register(BaseEventLoop *loop);
 
     private:
@@ -44,11 +38,11 @@ namespace uranus::eventloop {
 
     private:
         flat_hash_set<BaseEventLoop *> loops_;
+
 #if defined(__linux__) || defined(__APPLE__)
-        sigset_t signals_{};
-#endif
-        // Join the listener before destroying the registry and signal set.
+        sigset_t signals_;
         std::jthread thread_;
+#endif
     };
 
 }

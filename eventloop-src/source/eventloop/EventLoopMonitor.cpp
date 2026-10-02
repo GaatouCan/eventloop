@@ -13,11 +13,15 @@
 
 
 namespace uranus::eventloop {
-    EventLoopMonitor::EventLoopMonitor() {
+    EventLoopMonitor::EventLoopMonitor()
+#if defined(__linux__) || defined(__APPLE__)
+        : signals_()
+#endif
+    {
 #if defined(__linux__) || defined(__APPLE__)
         sigemptyset(&signals_);
-        const int shutdown_signals[]{SIGINT, SIGTERM};
-        for (const int signal : shutdown_signals) {
+        constexpr int shutdown_signals[]{SIGINT, SIGTERM};
+        for (const int signal: shutdown_signals) {
             // macOS drops ignored signals instead of delivering them to sigwait.
             struct sigaction action{};
             if (sigaction(signal, nullptr, &action) != 0) {
@@ -28,8 +32,8 @@ namespace uranus::eventloop {
             }
             sigaddset(&signals_, signal);
         }
-        const int error = pthread_sigmask(SIG_BLOCK, &signals_, nullptr);
-        if (error != 0) {
+
+        if (const int error = pthread_sigmask(SIG_BLOCK, &signals_, nullptr); error != 0) {
             throw std::system_error(error, std::generic_category(), "pthread_sigmask(SIGINT/SIGTERM)");
         }
 
@@ -39,10 +43,12 @@ namespace uranus::eventloop {
             do {
                 error = sigwait(&signals_, &signal);
             } while (error == EINTR);
+
             if (error != 0) {
                 std::fprintf(stderr, "EventLoopMonitor: sigwait failed (%d)\n", error);
                 std::terminate();
             }
+
             ShutdownLoops();
         });
 #endif
@@ -55,7 +61,7 @@ namespace uranus::eventloop {
     }
 
     void EventLoopMonitor::ShutdownLoops() {
-        for (auto *loop : loops_) {
+        for (auto *loop: loops_) {
             try {
                 // DefaultEventLoop asserts on shutdown before startup.
                 if (loop->IsRunning())
