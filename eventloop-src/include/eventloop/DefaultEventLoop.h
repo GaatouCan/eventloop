@@ -3,16 +3,17 @@
 #include "AbstractEventLoop.h"
 #include "DefaultExecutor.h"
 
-#include <deque>
-#include <mutex>
-#include <condition_variable>
-#include <thread>
-#include <vector>
-#include <memory>
 #include <atomic>
 #include <cassert>
-#include <stop_token>
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
 #include <stdexcept>
+#include <stop_token>
+#include <thread>
+#include <vector>
+#include <spdlog/fmt/std.h>
 
 
 namespace uranus::eventloop {
@@ -38,11 +39,11 @@ namespace uranus::eventloop {
         }
     }
 
-    using std::jthread;
     using std::mutex;
     using std::condition_variable_any;
     using std::deque;
     using std::vector;
+    using std::jthread;
     using std::unique_lock;
     using std::unique_ptr;
     using std::shared_ptr;
@@ -76,7 +77,6 @@ namespace uranus::eventloop {
         using ExecutorType = DefaultExecutor<ExecutableType>;
         
         DefaultEventLoop();
-        /** Waits for workers after an externally requested Shutdown; destruction does not request shutdown. */
         ~DefaultEventLoop() override;
 
         /**
@@ -107,8 +107,6 @@ namespace uranus::eventloop {
          */
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
-        void JoinWorkers();
-
     private:
         /**
          * Adds a started executor when it is neither queued nor owned by a worker.
@@ -125,10 +123,11 @@ namespace uranus::eventloop {
          */
         void WorkerLoop(const stop_token& token, int weight);
 
-    private:
-        /** One-shot startup claim; never cleared, including after shutdown. */
-        atomic_flag initialed_;
+    protected:
+        /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
+        vector<jthread> workers_;
 
+    private:
         /**
          * Protects pending_, executor queued_ flags and worker claims/releases of kRunning.
          * When both loop locks are needed, acquire this before exec_mtx_.
@@ -139,11 +138,11 @@ namespace uranus::eventloop {
         /** Primary FIFO of strong references, with at most one queued entry per executor. */
         deque<shared_ptr<ExecutorType>> pending_;
 
+        /** One-shot startup claim; never cleared, including after shutdown. */
+        atomic_flag initialed_;
+
         /** Global stop state; requested under mtx_ before registered-executor cleanup is published. */
         stop_source stop_source_;
-
-        /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
-        vector<jthread> workers_;
     };
 }
 
@@ -155,10 +154,15 @@ namespace uranus::eventloop {
         // static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType>>);
     }
 
-
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
-        JoinWorkers();
+        // Shutdown is externally driven. Join explicitly before jthread destruction so
+        // automatic stop requests do not replace the event loop's cleanup protocol.
+        for (auto &th: workers_) {
+            if (th.joinable()) {
+                th.join();
+            }
+        }
     }
 
     template<class Ex>
@@ -225,6 +229,8 @@ namespace uranus::eventloop {
                 assert(false && "Shutdown requires a started event loop.");
                 return;
             }
+
+            SPDLOG_LOGGER_INFO(this->GetLogger(), "EventLoop[{}] is shutting down", this->GetEventLoopID());
 
             // Close admission once. Woken workers must reacquire mtx_, so they cannot
             // observe an empty shutdown queue before the cleanup nodes below are ready.
@@ -312,23 +318,16 @@ namespace uranus::eventloop {
                     return;
                 }
             }
+
+            SPDLOG_LOGGER_INFO(this->GetLogger(),
+                "Executor[{}] registered to EventLoop[{}]",
+                exec->GetExecutorID().index, this->GetEventLoopID());
         }
 
         // Earlier submissions are captured above; later producers observe Initialed and schedule themselves.
         // Release the registry lock before acquiring the primary-queue lock in EnqueueExecutor.
         if (previous & (unsigned)DefaultExecutorFlag::kDirty) {
             this->EnqueueExecutor(exec);
-        }
-    }
-
-    template<class Ex>
-    void DefaultEventLoop<Ex>::JoinWorkers() {
-        // Shutdown is externally driven. Join explicitly before jthread destruction so
-        // automatic stop requests do not replace the event loop's cleanup protocol.
-        for (auto &th: workers_) {
-            if (th.joinable()) {
-                th.join();
-            }
         }
     }
 
@@ -361,6 +360,10 @@ namespace uranus::eventloop {
 
             pending_.push_back(exec);
             exec->queued_ = true;
+
+            SPDLOG_LOGGER_TRACE(this->GetLogger(),
+                "EventLoop[{}] enqueue executor[{}]",
+                this->GetEventLoopID(), exec->GetExecutorID().index);
         }
 
         cv_.notify_one();
@@ -370,6 +373,10 @@ namespace uranus::eventloop {
     template<class Ex>
     void DefaultEventLoop<Ex>::WorkerLoop(const stop_token &token, int weight) {
         using detail::DefaultExecutorFlag;
+
+        SPDLOG_LOGGER_INFO(this->GetLogger(),
+            "EventLoop[{}] worker runs with weight[{}] in thread[{}]",
+            this->GetEventLoopID(), weight, std::this_thread::get_id());
 
         while (true) {
             shared_ptr<ExecutorType> exec;
@@ -407,6 +414,10 @@ namespace uranus::eventloop {
                 continue;
             }
 
+            SPDLOG_LOGGER_TRACE(this->GetLogger(),
+                "EventLoop[{}] dequeue executor[{}] and process it",
+                this->GetEventLoopID(), exec->GetExecutorID().index);
+
             const bool drained = exec->Process(weight);
 
             // Preserve Initialed/Terminated while releasing Running and capturing Dirty/Terminated together.
@@ -420,6 +431,10 @@ namespace uranus::eventloop {
                 pending_.push_back(std::move(exec));
                 pending_.back()->queued_ = true;
                 lock.unlock();
+
+                SPDLOG_LOGGER_TRACE(this->GetLogger(),
+                    "EventLoop[{}] enqueue executor[{}] in loop",
+                    this->GetEventLoopID(), exec->GetExecutorID().index);
 
                 cv_.notify_one();
             }

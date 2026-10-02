@@ -5,7 +5,11 @@ namespace uranus::runtime {
     }
 
     GameWorldEngine::~GameWorldEngine() {
-        JoinWorkers();
+        for (auto &th: workers_) {
+            if (th.joinable()) {
+                th.join();
+            }
+        }
     }
 
     void GameWorldEngine::RegisterModule(unique_ptr<ServerModule> &&module) {
