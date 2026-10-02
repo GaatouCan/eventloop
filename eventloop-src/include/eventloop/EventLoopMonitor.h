@@ -3,9 +3,12 @@
 #include "eventloop.export.h"
 
 #include <thread>
-#include <csignal>
 #include <absl/container/flat_hash_set.h>
 #include <common/Singleton.h>
+
+#if defined(__linux__) || defined(__APPLE__)
+#include <signal.h>
+#endif
 
 namespace uranus::eventloop {
 
@@ -15,10 +18,10 @@ namespace uranus::eventloop {
 
     /**
      * Linux/macOS: call Instance() on the main thread BEFORE creating any other
-     * threads (including event-loop workers). SIGINT is blocked there and inherited
+     * threads (including event-loop workers). SIGINT/SIGTERM are blocked there and inherited
      * by new threads, then consumed by a dedicated sigwait thread.
-     * Do not ignore/unblock SIGINT or install another SIGINT consumer while active.
-     * SIGINT is the normal shutdown path; the detached listener exits after
+     * Do not ignore/unblock these signals or install another consumer while active.
+     * SIGINT/SIGTERM are the normal shutdown path; the listener exits after
      * requesting loop shutdown, and the process owns final resource cleanup.
      */
     class EVENTLOOP_API EventLoopMonitor : public Singleton<EventLoopMonitor> {
@@ -32,7 +35,7 @@ namespace uranus::eventloop {
          * Non-owning registration; nullptr and duplicates are ignored.
          * Register all loops on the main thread before starting the server.
          * The registry is fixed afterwards; loops stay alive until process exit.
-         * Registration/startup must finish before SIGINT shutdown is requested.
+         * Registration/startup must finish before signal-triggered shutdown is requested.
          */
         void Register(BaseEventLoop *loop);
 
@@ -40,9 +43,12 @@ namespace uranus::eventloop {
         void ShutdownLoops();
 
     private:
-        std::jthread thread_;
-        sigset_t signals_;
         flat_hash_set<BaseEventLoop *> loops_;
+#if defined(__linux__) || defined(__APPLE__)
+        sigset_t signals_{};
+#endif
+        // Join the listener before destroying the registry and signal set.
+        std::jthread thread_;
     };
 
 }

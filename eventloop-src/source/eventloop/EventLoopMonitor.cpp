@@ -13,23 +13,24 @@
 
 
 namespace uranus::eventloop {
-    EventLoopMonitor::EventLoopMonitor()
-        : signals_() {
+    EventLoopMonitor::EventLoopMonitor() {
 #if defined(__linux__) || defined(__APPLE__)
-        // macOS drops ignored signals instead of delivering them to sigwait.
-        struct sigaction action{};
-        if (sigaction(SIGINT, nullptr, &action) != 0) {
-            throw std::system_error(errno, std::generic_category(), "sigaction(SIGINT)");
-        }
-        if (action.sa_handler == SIG_IGN) {
-            throw std::runtime_error("EventLoopMonitor requires SIGINT not to be ignored");
-        }
-
         sigemptyset(&signals_);
-        sigaddset(&signals_, SIGINT);
+        const int shutdown_signals[]{SIGINT, SIGTERM};
+        for (const int signal : shutdown_signals) {
+            // macOS drops ignored signals instead of delivering them to sigwait.
+            struct sigaction action{};
+            if (sigaction(signal, nullptr, &action) != 0) {
+                throw std::system_error(errno, std::generic_category(), "sigaction");
+            }
+            if (action.sa_handler == SIG_IGN) {
+                throw std::runtime_error("EventLoopMonitor requires SIGINT/SIGTERM not to be ignored");
+            }
+            sigaddset(&signals_, signal);
+        }
         const int error = pthread_sigmask(SIG_BLOCK, &signals_, nullptr);
         if (error != 0) {
-            throw std::system_error(error, std::generic_category(), "pthread_sigmask(SIGINT)");
+            throw std::system_error(error, std::generic_category(), "pthread_sigmask(SIGINT/SIGTERM)");
         }
 
         thread_ = std::jthread([this] {
@@ -54,7 +55,6 @@ namespace uranus::eventloop {
     }
 
     void EventLoopMonitor::ShutdownLoops() {
-        // Shutdown can start static destruction; finish traversal using local storage.
         for (auto *loop : loops_) {
             try {
                 // DefaultEventLoop asserts on shutdown before startup.

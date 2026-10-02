@@ -35,8 +35,11 @@ endif ()
 
 target_link_libraries(eventloop PUBLIC common)
 target_link_libraries(eventloop PUBLIC absl::flat_hash_map)
-find_package(Threads REQUIRED)
-target_link_libraries(eventloop PRIVATE Threads::Threads)
+if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(THREADS_PREFER_PTHREAD_FLAG TRUE)
+    find_package(Threads REQUIRED)
+    target_link_libraries(eventloop PRIVATE Threads::Threads)
+endif ()
 
 set_target_properties(eventloop PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(eventloop PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
