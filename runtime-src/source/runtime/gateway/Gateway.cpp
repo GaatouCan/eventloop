@@ -1,13 +1,14 @@
 #include "runtime/gateway/Gateway.h"
-#include "runtime/gateway/PlayerChannel.h"
 
 #include <actor/PackageCodec.h>
+#include <actor/player/PlayerChannel.h>
 #include <network/ChannelHandlerContext.h>
 
 #include <spdlog/spdlog.h>
 
 namespace uranus::runtime {
     using actor::PackageCodec;
+    using actor::PlayerChannel;
 
     Gateway::Gateway(GameWorld *world)
         : ServerModule(world) {
@@ -31,7 +32,7 @@ namespace uranus::runtime {
 
         bootstrap_.AcceptChannel<PlayerChannel>([](const PlayerChannel &ch) {
             ch.GetPipeline()->PushBack(new PackageCodec());
-        }, this);
+        }, GetWorld());
 
         bootstrap_.HandleErrorCode([](const std::error_code ec) {
             spdlog::warn("Server bootstrap error: {}", ec.message());
