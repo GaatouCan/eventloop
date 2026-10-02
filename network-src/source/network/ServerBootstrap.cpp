@@ -73,7 +73,7 @@ namespace uranus::network {
 
         if (pool_.empty()) {
             for (auto i = 0; i < threads; i++) {
-                pool_.emplace_back([this] {
+                pool_.emplace_back([this](const std::stop_token &token) {
                     ctx_.run();
                 });
             }
@@ -89,6 +89,10 @@ namespace uranus::network {
         acceptor_.close();
         guard_.reset();
         ctx_.stop();
+
+        for (auto &th : pool_) {
+            th.request_stop();
+        }
     }
 
     awaitable<void> ServerBootstrap::WaitForChannel(uint16_t port) {
