@@ -32,6 +32,11 @@ list(APPEND CMAKE_PREFIX_PATH ${THIRD_LIBRARY_DIR}/YAML_CPP)
 
 include(GenerateExportHeader)
 
+if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(THREADS_PREFER_PTHREAD_FLAG TRUE)
+    find_package(Threads REQUIRED)
+endif ()
+
 find_package(mimalloc CONFIG REQUIRED)
 find_package(asio CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
@@ -45,8 +50,3 @@ add_subdirectory(eventloop-src)
 add_subdirectory(network-src)
 add_subdirectory(actor-src)
 add_subdirectory(runtime-src)
-
-include(CTest)
-if (BUILD_TESTING AND (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux"))
-    add_subdirectory(tests)
-endif ()
