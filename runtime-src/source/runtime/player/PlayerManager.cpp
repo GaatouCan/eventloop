@@ -8,6 +8,10 @@ namespace uranus::runtime {
     PlayerManager::~PlayerManager() {
     }
 
+    void PlayerManager::RegisterPlayer(PlayerCreator &&ctor) {
+        creator_ = std::move(ctor);
+    }
+
     void PlayerManager::OnStart() {
     }
 

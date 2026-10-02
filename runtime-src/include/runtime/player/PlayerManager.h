@@ -2,18 +2,29 @@
 
 #include "runtime.export.h"
 
-#include <actor/ServerModule.h>
-#include <actor/BasePlayer.h>
 #include <absl/functional/any_invocable.h>
-
+#include <absl/container/flat_hash_map.h>
+#include <actor/ServerModule.h>
+#include <actor/player/PlayerShell.h>
+#include <common/SharedLibrary.h>
+#include <shared_mutex>
 
 namespace uranus::runtime {
 
+    using std::shared_mutex;
+    using std::unique_lock;
+    using std::shared_lock;
+    using std::shared_ptr;
+    using std::make_shared;
+    using absl::AnyInvocable;
+    using absl::flat_hash_map;
     using actor::GameWorld;
     using actor::ServerModule;
-    using actor::BasePlayer;
     using actor::ActorContext;
-    using absl::AnyInvocable;
+    using actor::BasePlayer;
+    using actor::PlayerShell;
+    using actor::PlayerID;
+
 
     class RUNTIME_API PlayerManager final : public ServerModule {
 
@@ -30,7 +41,29 @@ namespace uranus::runtime {
             return "PlayerManager";
         }
 
+        void RegisterPlayer(PlayerCreator &&ctor);
+
+        template<class T>
+        requires std::derived_from<T, BasePlayer>
+        void RegisterPlayerT();
+
         void OnStart() override;
         void OnTerminate() override;
+
+    private:
+        SharedLibrary lib_;
+        PlayerCreator creator_;
+        PlayerDeleter deleter_;
+
+        mutable shared_mutex mtx_;
+        flat_hash_map<PlayerID, shared_ptr<PlayerShell>> plrs_;
     };
+
+    template<class T>
+    requires std::derived_from<T, BasePlayer>
+    void PlayerManager::RegisterPlayerT() {
+        this->RegisterPlayer([](ActorContext *ctx) {
+            return new T(ctx);
+        });
+    }
 }
