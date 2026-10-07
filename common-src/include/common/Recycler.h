@@ -490,12 +490,9 @@ type *_##type##Pool::Create(const RecyclerHandle &handle) const {   \
 }                                                                   \
 _##type##Pool *_##type##Pool::Instance() {                          \
     static auto *_inst = new _##type##Pool();                       \
-    static std::once_flag once;                                     \
-    std::call_once(once, [&] {                                      \
-        if (!IsInitialized()) {                                     \
-            _inst->Initial();                                       \
-        }                                                           \
-    });                                                             \
+    if (!IsInitialized()) {                                         \
+        _inst->Initial();                                           \
+    }                                                               \
     return _inst;                                                   \
 }
 
