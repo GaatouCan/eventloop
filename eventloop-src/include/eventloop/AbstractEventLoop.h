@@ -7,6 +7,7 @@
 
 #include <common/IdentAllocator.h>
 #include <common/IdentFactory.h>
+#include <common/Singleton.h>
 
 #include <shared_mutex>
 #include <vector>
@@ -17,14 +18,12 @@
 
 namespace uranus::eventloop {
     namespace detail {
-        class EVENTLOOP_API EventLoopIdentFactory final : public IdentFactory<int32_t> {
+        class EVENTLOOP_API EventLoopIdentFactory final : public IdentFactory<int32_t>, public Singleton<EventLoopIdentFactory> {
+
+            friend class Singleton;
 
             EventLoopIdentFactory();
             ~EventLoopIdentFactory() override;
-
-        protected:
-            [[nodiscard]] bool IsInitial() const noexcept override;
-            void Initial() override;
         };
     }
 

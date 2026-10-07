@@ -1,24 +1,28 @@
 #pragma once
 
-#include "Singleton.h"
-
-#include <set>
 #include <atomic>
 #include <concepts>
+#include <mutex>
+#include <set>
 
 namespace uranus {
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
-    class IdentFactory : public Singleton<IdentFactory<T>> {
-
-        friend class Singleton<IdentFactory>;
-
-    protected:
-        IdentFactory() = default;
-        ~IdentFactory() override = default;
+    class IdentFactory {
 
     public:
+        IdentFactory() = default;
+        virtual ~IdentFactory() = default;
+
+        IdentFactory(IdentFactory const &) = delete;
+        IdentFactory &operator=(IdentFactory const &) = delete;
+
+        IdentFactory(IdentFactory &&) noexcept = delete;
+        IdentFactory &operator=(IdentFactory &&) noexcept = delete;
+
+        explicit IdentFactory(T start);
+
         T AcquireID();
         void RecycleID(T id);
 
@@ -27,6 +31,12 @@ namespace uranus {
         std::mutex mtx_;
         std::set<T> recycled_;
     };
+
+    template<class T>
+    requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
+    IdentFactory<T>::IdentFactory(T start)
+        : next_id_(start) {
+    }
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
