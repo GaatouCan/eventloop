@@ -117,17 +117,17 @@ namespace uranus {
         // ---- 获取对象 ----
         // 返回裸指针；优先从线程本地栈取，为空则从弱队列批量窃取，
         // 仍为空则调用 create() 新建。
-        virtual Type *Acquire();
+        Type *Acquire();
 
         // 返回 unique_ptr，析构时自动 recycle()
-        virtual TypeUnique AcquireUnique();
+        TypeUnique AcquireUnique();
 
         // 返回 shared_ptr，析构时自动 recycle()
-        virtual TypeShared AcquireShared();
+        TypeShared AcquireShared();
 
         // ---- 收缩池容量 ----
         // 根据当前使用率自动计算应释放的对象数量并 delete。
-        virtual void Shrink();
+        void Shrink();
 
     private:
         void Recycle(ThreadID tid, Type *ptr);
