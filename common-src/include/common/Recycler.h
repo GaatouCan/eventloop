@@ -118,11 +118,11 @@ namespace uranus {
         // 返回 shared_ptr，析构时自动 recycle()
         TypeShared AcquireShared();
 
-    private:
         // ---- 收缩池容量 ----
         // 根据当前使用率自动计算应释放的对象数量并 delete。
         void Shrink();
 
+    private:
         void Recycle(ThreadID tid, Type *ptr);
 
         ConcurrentQueue<Type *> *GetWeakQueue(ThreadID tid) const;
