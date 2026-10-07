@@ -18,6 +18,7 @@ namespace uranus {
     using std::shared_mutex;
     using std::shared_lock;
     using std::unique_lock;
+    using std::atomic_flag;
     using moodycamel::ConcurrentQueue;
     using ThreadID = std::thread::id;
 
@@ -46,11 +47,17 @@ namespace uranus {
 
             Recycler *owner_;   // 所属 Recycler 实例
             ThreadID tid_;      // 创建该 handle 的线程 ID
+            atomic_flag flag_;
 
         public:
             RecyclerHandle() = delete;
 
             explicit RecyclerHandle(Recycler *ptr);
+
+            RecyclerHandle(const RecyclerHandle &rhs);
+            RecyclerHandle &operator=(const RecyclerHandle &rhs);
+
+            void Reset();
 
             // 将 ptr 回收到创建该 handle 时所在的线程
             void Recycle(Type *ptr);
@@ -110,17 +117,17 @@ namespace uranus {
         // ---- 获取对象 ----
         // 返回裸指针；优先从线程本地栈取，为空则从弱队列批量窃取，
         // 仍为空则调用 create() 新建。
-        Type *Acquire();
+        virtual Type *Acquire();
 
         // 返回 unique_ptr，析构时自动 recycle()
-        TypeUnique AcquireUnique();
+        virtual TypeUnique AcquireUnique();
 
         // 返回 shared_ptr，析构时自动 recycle()
-        TypeShared AcquireShared();
+        virtual TypeShared AcquireShared();
 
         // ---- 收缩池容量 ----
         // 根据当前使用率自动计算应释放的对象数量并 delete。
-        void Shrink();
+        virtual void Shrink();
 
     private:
         void Recycle(ThreadID tid, Type *ptr);
@@ -199,6 +206,8 @@ namespace uranus {
             kStack.pop();
 
             ++kUsage;
+
+            elem->handle_.Reset();
             return elem;
         }
 
@@ -206,6 +215,7 @@ namespace uranus {
         auto *elem = Create(RecyclerHandle(this));
         ++kUsage;
 
+        elem->handle_.Reset();
         return elem;
     }
 
@@ -406,11 +416,34 @@ namespace uranus {
         tid_ = kThreadID;
     }
 
+    template<class T>
+    Recycler<T>::RecyclerHandle::RecyclerHandle(const RecyclerHandle &rhs)
+        : owner_(rhs.owner_),
+          tid_(rhs.tid_) {
+    }
+
+    template<class T>
+    Recycler<T>::RecyclerHandle &Recycler<T>::RecyclerHandle::operator=(const RecyclerHandle &rhs) {
+        if (this != &rhs) {
+            tid_ = rhs.tid_;
+            owner_ = rhs.owner_;
+        }
+        return *this;
+    }
+
+    template<class T>
+    void Recycler<T>::RecyclerHandle::Reset() {
+        flag_.clear(std::memory_order_release);
+    }
+
     // -------------------------------------------------------------------------
     // RecyclerHandle::recycle() — 将对象回收到创建该 handle 的线程。
     // -------------------------------------------------------------------------
     template<class T>
     void Recycler<T>::RecyclerHandle::Recycle(Type *ptr) {
+        if (!flag_.test_and_set(std::memory_order_acquire))
+            return;
+
         if (owner_) {
             owner_->Recycle(tid_, ptr);
             return;
@@ -488,7 +521,13 @@ class _##type##Pool final : public Recycler<type> {             \
 protected:                                                      \
     type *Create(const RecyclerHandle &handle) const override;  \
 public:                                                         \
+    using type##Unique = TypeUnique; \
+    using type##Shared = TypeShared; \
     static _##type##Pool *Instance();                           \
+    type *Acquire() override;\
+    type##Unique AcquireUnique() override; \
+    type##Shared AcquireShared() override; \
+    void Shrink() override;\
 };
 
 
@@ -502,6 +541,18 @@ _##type##Pool *_##type##Pool::Instance() {                          \
         _inst->Initial();                                           \
     }                                                               \
     return _inst;                                                   \
+}                                                                   \
+type *_##type##Pool::Acquire() {                                    \
+    return Recycler::Acquire();                                     \
+}                                                                   \
+_##type##Pool::type##Unique _##type##Pool::AcquireUnique() {        \
+    return Recycler::AcquireUnique();                               \
+}                                                                   \
+_##type##Pool::type##Shared _##type##Pool::AcquireShared() {        \
+    return Recycler::AcquireShared();                               \
+}                                                                   \
+void _##type##Pool::Shrink() {                                      \
+    Recycler::Shrink();                                             \
 }
 
 
