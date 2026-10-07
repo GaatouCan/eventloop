@@ -1,6 +1,7 @@
 #include "actor/Package.h"
 
 namespace uranus::actor {
+
     IMPLEMENT_RECYCLER_GET(Package)
 
     Package::Package(const PackageRecyclerHandle &handle)

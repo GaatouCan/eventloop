@@ -2,17 +2,17 @@
 
 #include "common.export.h"
 #include "common/IdentFactory.h"
-#include "common/Singleton.h"
 
 namespace uranus {
 
     namespace detail {
-        class COMMON_API AttributeKeyIdentFactory final : public IdentFactory<int>, public Singleton<AttributeKeyIdentFactory> {
-
-            friend class Singleton;
+        class COMMON_API AttributeKeyIdentFactory final : public IdentFactory<int> {
 
             AttributeKeyIdentFactory();
             ~AttributeKeyIdentFactory() override;
+
+        public:
+            static AttributeKeyIdentFactory *Instance();
         };
     }
 
@@ -34,6 +34,6 @@ namespace uranus {
 
     template<class T>
     AttributeKey<T>::AttributeKey()
-        : id_(detail::AttributeKeyIdentFactory::Instance().AcquireID()) {
+        : id_(detail::AttributeKeyIdentFactory::Instance()->AcquireID()) {
     }
 }

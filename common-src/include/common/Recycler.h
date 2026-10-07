@@ -1,14 +1,13 @@
 ﻿#pragma once
 
-#include "internal/ConcurrentQueue.h"
-#include "Singleton.h"
 #include "Recyclable.h"
+#include "internal/ConcurrentQueue.h"
 
 #include <cmath>
-#include <stack>
-#include <vector>
-#include <unordered_map>
 #include <shared_mutex>
+#include <stack>
+#include <unordered_map>
+#include <vector>
 
 
 namespace uranus {
@@ -113,7 +112,7 @@ namespace uranus {
 
     protected:
         // 检查回收器是否已初始化且当前线程已绑定
-        [[nodiscard]] static bool IsAvailable() noexcept;
+        [[nodiscard]] static bool IsInitialized() noexcept;
 
         // 初始化：预分配 capacity 个对象到 kStack，并将当前线程注册到 weak_queue_
         void Initial(size_t capacity = kRecyclerMinimumCapacity);
@@ -300,10 +299,10 @@ namespace uranus {
     }
 
     // -------------------------------------------------------------------------
-    // isAvailable() — 线程已绑定 ID 且已初始化（kUsage >= 0）。
+    // IsAvailable() — 线程已绑定 ID 且已初始化（kUsage >= 0）。
     // -------------------------------------------------------------------------
     template<class T>
-    bool Recycler<T>::IsAvailable() noexcept {
+    bool Recycler<T>::IsInitialized() noexcept {
         return kThreadID != std::thread::id() && kUsage >= 0;
     }
 
@@ -476,25 +475,28 @@ namespace uranus {
 }
 
 
-#define DECLARE_RECYCLER(type)                                                          \
-class _##type##Pool final : public Recycler<type>, public Singleton<_##type##Pool> {    \
-     friend class Singleton;                                                            \
-protected:                                                                              \
-    [[nodiscard]] bool IsInitial() const noexcept override;                             \
-    void Initial() override;                                                            \
-    type *Create(const RecyclerHandle &handle) const override;                          \
+#define DECLARE_RECYCLER(type)                                  \
+class _##type##Pool final : public Recycler<type> {             \
+protected:                                                      \
+    type *Create(const RecyclerHandle &handle) const override;  \
+public:                                                         \
+    static _##type##Pool *Instance();                           \
 };
 
 
 #define IMPLEMENT_RECYCLER(type)                                    \
-bool _##type##Pool::IsInitial() const noexcept {                    \
-    return IsAvailable();                                           \
-}                                                                   \
-void _##type##Pool::Initial() {                                     \
-    Recycler::Initial();                                            \
-}                                                                   \
 type *_##type##Pool::Create(const RecyclerHandle &handle) const {   \
     return new type(handle);                                        \
+}                                                                   \
+_##type##Pool *_##type##Pool::Instance() {                          \
+    static auto *_inst = new _##type##Pool();                       \
+    static std::once_flag once;                                     \
+    std::call_once(once, [&] {                                      \
+        if (!IsInitialized()) {                                     \
+            _inst->Initial();                                       \
+        }                                                           \
+    });                                                             \
+    return _inst;                                                   \
 }
 
 
@@ -514,11 +516,11 @@ private:
 
 #define IMPLEMENT_RECYCLER_GET(type)                    \
 type *type::Get() {                                     \
-    return _##type##Pool::Instance().Acquire();         \
+    return _##type##Pool::Instance()->Acquire();        \
 }                                                       \
 type::type##Unique type::GetUnique() {                  \
-    return _##type##Pool::Instance().AcquireUnique();   \
+    return _##type##Pool::Instance()->AcquireUnique();  \
 }                                                       \
 type::type##Shared type::GetShared() {                  \
-    return _##type##Pool::Instance().AcquireShared();   \
+    return _##type##Pool::Instance()->AcquireShared();  \
 }

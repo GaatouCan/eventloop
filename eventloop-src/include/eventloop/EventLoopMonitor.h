@@ -4,7 +4,6 @@
 
 #include <thread>
 #include <absl/container/flat_hash_set.h>
-#include <common/Singleton.h>
 
 #if defined(__linux__) || defined(__APPLE__)
 #include <signal.h>
@@ -24,13 +23,13 @@ namespace uranus::eventloop {
      * SIGINT/SIGTERM are the normal shutdown path; the listener exits after
      * requesting loop shutdown, and the process owns final resource cleanup.
      */
-    class EVENTLOOP_API EventLoopMonitor : public Singleton<EventLoopMonitor> {
-
-        friend class Singleton;
-
+    class EVENTLOOP_API EventLoopMonitor {
+        
         EventLoopMonitor();
 
     public:
+        static EventLoopMonitor *Instance();
+
         void Register(BaseEventLoop *loop);
 
     private:

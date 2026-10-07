@@ -6,4 +6,9 @@ namespace uranus::eventloop::detail {
     }
 
     EventLoopIdentFactory::~EventLoopIdentFactory() = default;
+
+    EventLoopIdentFactory *EventLoopIdentFactory::Instance() {
+        static auto *inst = new EventLoopIdentFactory();
+        return inst;
+    }
 }

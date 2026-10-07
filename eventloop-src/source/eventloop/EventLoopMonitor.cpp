@@ -53,6 +53,11 @@ namespace uranus::eventloop {
 #endif
     }
 
+    EventLoopMonitor *EventLoopMonitor::Instance() {
+        static auto *inst = new EventLoopMonitor();
+        return inst;
+    }
+
     void EventLoopMonitor::Register(BaseEventLoop *loop) {
         if (loop == nullptr)
             return;

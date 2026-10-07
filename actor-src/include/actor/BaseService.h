@@ -7,7 +7,7 @@
 
 namespace uranus::actor {
 
-    inline const auto kServiceIDKey = AttributeKey<ServiceID>();
+    ACTOR_API extern const AttributeKey<ServiceID> kServiceIDKey;
 
     class ACTOR_API BaseService : public BaseActor {
 

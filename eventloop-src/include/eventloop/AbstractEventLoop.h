@@ -7,7 +7,6 @@
 
 #include <common/IdentAllocator.h>
 #include <common/IdentFactory.h>
-#include <common/Singleton.h>
 
 #include <shared_mutex>
 #include <vector>
@@ -18,12 +17,13 @@
 
 namespace uranus::eventloop {
     namespace detail {
-        class EVENTLOOP_API EventLoopIdentFactory final : public IdentFactory<int32_t>, public Singleton<EventLoopIdentFactory> {
-
-            friend class Singleton;
+        class EVENTLOOP_API EventLoopIdentFactory final : public IdentFactory<int32_t> {
 
             EventLoopIdentFactory();
             ~EventLoopIdentFactory() override;
+
+        public:
+            static EventLoopIdentFactory *Instance();
         };
     }
 
@@ -75,7 +75,7 @@ namespace uranus::eventloop {
 
     template<ExecutorType Ex>
     AbstractEventLoop<Ex>::AbstractEventLoop()
-        : loop_id_(detail::EventLoopIdentFactory::Instance().AcquireID()),
+        : loop_id_(detail::EventLoopIdentFactory::Instance()->AcquireID()),
           id_alloc_(1) {
         static_assert(std::derived_from<ExecutorType, Executor<ExecutableType>>);
 
@@ -88,7 +88,7 @@ namespace uranus::eventloop {
     template<ExecutorType Ex>
     AbstractEventLoop<Ex>::~AbstractEventLoop() {
         SPDLOG_LOGGER_INFO(logger_, "EventLoop[{}] destroyed", loop_id_);
-        detail::EventLoopIdentFactory::Instance().RecycleID(loop_id_);
+        detail::EventLoopIdentFactory::Instance()->RecycleID(loop_id_);
     }
 
     template<ExecutorType Ex>
