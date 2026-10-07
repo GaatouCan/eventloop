@@ -2,12 +2,13 @@
 
 #include "runtime.export.h"
 
-#include <absl/functional/any_invocable.h>
-#include <absl/container/flat_hash_map.h>
 #include <actor/ServerModule.h>
 #include <actor/player/PlayerShell.h>
-#include <common/SharedLibrary.h>
+
 #include <shared_mutex>
+#include <absl/container/flat_hash_map.h>
+#include <absl/functional/any_invocable.h>
+#include <common/SharedLibrary.h>
 
 namespace uranus::runtime {
 
@@ -32,6 +33,7 @@ namespace uranus::runtime {
         using PlayerDeleter = AnyInvocable<void(BasePlayer *)>;
         using CreatorPointer = BasePlayer *(*)(ActorContext *);
         using DeleterPointer = void(*)(BasePlayer *);
+        using PlayerHandle = PlayerShell::ActorHandle;
 
     public:
         explicit PlayerManager(GameWorld *world);
@@ -49,6 +51,9 @@ namespace uranus::runtime {
 
         void OnStart() override;
         void OnTerminate() override;
+
+    private:
+        PlayerHandle CreatePlayer(ActorContext *ctx);
 
     private:
         SharedLibrary lib_;
