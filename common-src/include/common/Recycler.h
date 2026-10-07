@@ -86,18 +86,6 @@ namespace uranus {
         template<class U>
         Recycler &operator=(Recycler<U> &&) noexcept = delete;
 
-        // ---- 获取对象 ----
-
-        // 返回裸指针；优先从线程本地栈取，为空则从弱队列批量窃取，
-        // 仍为空则调用 create() 新建。
-        Type *Acquire();
-
-        // 返回 unique_ptr，析构时自动 recycle()
-        TypeUnique AcquireUnique();
-
-        // 返回 shared_ptr，析构时自动 recycle()
-        TypeShared AcquireShared();
-
         // ---- 调整回收策略（运行时可调） ----
 
         void SetHalfCollect(int num);          // 半回收阈值
@@ -106,9 +94,6 @@ namespace uranus {
         void SetCollectThreshold(double threshold); // 使用率阈值
         void SetCollectRate(double rate);      // 回收比例
 
-        // ---- 收缩池容量 ----
-        // 根据当前使用率自动计算应释放的对象数量并 delete。
-        void Shrink();
 
     protected:
         // 检查回收器是否已初始化且当前线程已绑定
@@ -120,7 +105,24 @@ namespace uranus {
         // 子类实现：创建新对象。handle 用于对象构造时保存回收路由信息。
         virtual Type *Create(const RecyclerHandle &) const = 0;
 
+        virtual void Destroy(Type *ptr) const noexcept;
+
+        // ---- 获取对象 ----
+        // 返回裸指针；优先从线程本地栈取，为空则从弱队列批量窃取，
+        // 仍为空则调用 create() 新建。
+        Type *Acquire();
+
+        // 返回 unique_ptr，析构时自动 recycle()
+        TypeUnique AcquireUnique();
+
+        // 返回 shared_ptr，析构时自动 recycle()
+        TypeShared AcquireShared();
+
     private:
+        // ---- 收缩池容量 ----
+        // 根据当前使用率自动计算应释放的对象数量并 delete。
+        void Shrink();
+
         void Recycle(ThreadID tid, Type *ptr);
 
         ConcurrentQueue<Type *> *GetWeakQueue(ThreadID tid) const;
@@ -151,6 +153,11 @@ namespace uranus {
         mutable shared_mutex mutex_;                           // 保护 weak_queue_
         unordered_map<ThreadID, ConcurrentQueue<Type *> *> weak_queue_; // 线程ID → 弱队列
     };
+
+    template<class T>
+    void Recycler<T>::Destroy(Type *ptr) const noexcept {
+        delete ptr;
+    }
 
     // =========================================================================
     // acquire() — 获取一个对象
@@ -293,7 +300,7 @@ namespace uranus {
             return;
 
         while (num-- > 0 && !kStack.empty()) {
-            delete kStack.top();
+            this->Destroy(kStack.top());
             kStack.pop();
         }
     }
@@ -477,6 +484,7 @@ namespace uranus {
 
 #define DECLARE_RECYCLER(type)                                  \
 class _##type##Pool final : public Recycler<type> {             \
+    friend class type;\
 protected:                                                      \
     type *Create(const RecyclerHandle &handle) const override;  \
 public:                                                         \
