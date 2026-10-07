@@ -1,13 +1,21 @@
 #include "runtime/player/PlayerManager.h"
+#include "runtime/GameWorldEngine.h"
 
-#include <spdlog/spdlog.h>
+#include <actor/player/PlayerChannel.h>
+
 #include <common/utils.h>
+#include <spdlog/spdlog.h>
+
+
 
 namespace uranus::runtime {
 
     namespace fs = std::filesystem;
 
     static constexpr auto kPlayerLibraryDirectory = "player";
+
+    using actor::kPlayerIDKey;
+    using actor::kInvalidPlayerID;
 
     PlayerManager::PlayerManager(GameWorld *world)
         : ServerModule(world) {
@@ -50,6 +58,56 @@ namespace uranus::runtime {
     }
 
     void PlayerManager::OnTerminate() {
+    }
+
+    void PlayerManager::EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data) {
+        if (!GetWorld()->IsRunning())
+            return;
+
+        if (ch == nullptr)
+            return;
+
+        const auto pid = ch->Attribute(kPlayerIDKey).value_or(kInvalidPlayerID);
+        if (pid == kInvalidPlayerID)
+            return;
+
+        // TODO: Check player id
+
+        {
+            unique_lock lock(mtx_);
+            if (const auto it = plrs_.find(pid); it != plrs_.end()) {
+                if (const auto shell = it->second; shell != nullptr && shell->IsRunning()) {
+                    shell->RebindChannel(ch);
+                    return;
+                }
+                plrs_.erase(it);
+            }
+        }
+
+        auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
+        const auto shell = world->BuildExecutor<PlayerShell>();
+
+        // TODO: Add Handler
+
+        SPDLOG_INFO("Player[{}] cell created", pid);
+
+        auto plr = CreatePlayer(shell.get());
+        if (plr == nullptr) {
+            SPDLOG_CRITICAL("Failed to create player instance");
+            return;
+        }
+        SPDLOG_INFO("Player[{}] instance created", pid);
+
+        // Bind player instance to PlayerShell
+        shell->InitialPlayer(ch, pid, std::move(plr), data);
+
+        {
+            unique_lock lock(mtx_);
+            plrs_.insert_or_assign(pid, shell);
+        }
+        SPDLOG_INFO("Add player[{}] to PlayerManager", pid);
+
+        shell->Start();
     }
 
     PlayerManager::PlayerHandle PlayerManager::CreatePlayer(ActorContext *ctx) {

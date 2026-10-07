@@ -24,7 +24,9 @@ namespace uranus::runtime {
     using actor::ActorContext;
     using actor::BasePlayer;
     using actor::PlayerShell;
+    using actor::PlayerChannel;
     using actor::PlayerID;
+    using actor::DataAsset;
 
 
     class RUNTIME_API PlayerManager final : public ServerModule {
@@ -51,6 +53,8 @@ namespace uranus::runtime {
 
         void OnStart() override;
         void OnTerminate() override;
+
+        void EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data);
 
     private:
         PlayerHandle CreatePlayer(ActorContext *ctx);

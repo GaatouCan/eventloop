@@ -1,8 +1,21 @@
 #pragma once
 
+#include "common.export.h"
 #include "common/IdentFactory.h"
 
 namespace uranus {
+
+    namespace detail {
+        class COMMON_API AttributeKeyIdentFactory : public IdentFactory<int> {
+
+            AttributeKeyIdentFactory();
+            ~AttributeKeyIdentFactory() override;
+
+        protected:
+            [[nodiscard]] bool IsInitial() const noexcept override;
+            void Initial() override;
+        };
+    }
 
     template<class T>
     class AttributeKey final {
@@ -22,6 +35,6 @@ namespace uranus {
 
     template<class T>
     AttributeKey<T>::AttributeKey()
-        : id_(IdentFactory<int>::Instance().AcquireID()) {
+        : id_(detail::AttributeKeyIdentFactory::Instance().AcquireID()) {
     }
 }
