@@ -521,13 +521,7 @@ class _##type##Pool final : public Recycler<type> {             \
 protected:                                                      \
     type *Create(const RecyclerHandle &handle) const override;  \
 public:                                                         \
-    using type##Unique = TypeUnique;                            \
-    using type##Shared = TypeShared;                            \
     static _##type##Pool *Instance();                           \
-    type *Acquire() override;                                   \
-    type##Unique AcquireUnique() override;                      \
-    type##Shared AcquireShared() override;                      \
-    void Shrink() override;                                     \
 };
 
 
@@ -541,18 +535,6 @@ _##type##Pool *_##type##Pool::Instance() {                          \
         _inst->Initial();                                           \
     }                                                               \
     return _inst;                                                   \
-}                                                                   \
-type *_##type##Pool::Acquire() {                                    \
-    return Recycler::Acquire();                                     \
-}                                                                   \
-_##type##Pool::type##Unique _##type##Pool::AcquireUnique() {        \
-    return Recycler::AcquireUnique();                               \
-}                                                                   \
-_##type##Pool::type##Shared _##type##Pool::AcquireShared() {        \
-    return Recycler::AcquireShared();                               \
-}                                                                   \
-void _##type##Pool::Shrink() {                                      \
-    Recycler::Shrink();                                             \
 }
 
 
@@ -567,6 +549,7 @@ public:                                                             \
     static type *Get();                                             \
     static type##Unique GetUnique();                                \
     static type##Shared GetShared();                                \
+    static void ShrinkPool();                                       \
 private:
 
 
@@ -579,4 +562,7 @@ type::type##Unique type::GetUnique() {                  \
 }                                                       \
 type::type##Shared type::GetShared() {                  \
     return _##type##Pool::Instance()->AcquireShared();  \
+}                                                       \
+void type::ShrinkPool() {                               \
+    _##type##Pool::Instance()->Shrink();                \
 }
