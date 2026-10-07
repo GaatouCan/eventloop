@@ -29,3 +29,7 @@ namespace uranus::actor {
         GameWorld * const world_;
     };
 }
+
+#define GAMEWORLD_MODULE(module) \
+    DISABLE_COPY_MOVE(module) \
+    [[nodiscard]] constexpr const char *GetModuleName() const noexcept override { return #module; }

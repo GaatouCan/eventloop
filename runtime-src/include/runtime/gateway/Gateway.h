@@ -28,9 +28,7 @@ namespace uranus::runtime {
         explicit Gateway(GameWorld *world);
         ~Gateway() override;
 
-        [[nodiscard]] constexpr const char *GetModuleName() const noexcept override {
-            return "Gateway";
-        }
+        GAMEWORLD_MODULE(Gateway)
 
         void OnStart() override;
         void OnTerminate() override;

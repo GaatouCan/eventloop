@@ -41,9 +41,7 @@ namespace uranus::runtime {
         explicit PlayerManager(GameWorld *world);
         ~PlayerManager() override;
 
-        [[nodiscard]] constexpr const char *GetModuleName() const noexcept override {
-            return "PlayerManager";
-        }
+        GAMEWORLD_MODULE(PlayerManager)
 
         void RegisterPlayer(PlayerCreator &&ctor);
 
@@ -54,8 +52,9 @@ namespace uranus::runtime {
         void OnStart() override;
         void OnTerminate() override;
 
-        void EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data);
+        bool TryRebindChannel(const PlayerID &pid, const shared_ptr<PlayerChannel> &ch) const;
 
+        void EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data);
         void RemovePlayer(const PlayerID &pid);
 
         [[nodiscard]] shared_ptr<PlayerShell> Find(const PlayerID &pid) const;

@@ -21,9 +21,7 @@ namespace uranus::runtime {
         explicit ConfigManager(GameWorld *world);
         ~ConfigManager() override;
 
-        [[nodiscard]] constexpr const char *GetModuleName() const noexcept override {
-            return "ConfigManager";
-        }
+        GAMEWORLD_MODULE(ConfigManager)
 
         void SetConfigPath(const string &path);
 

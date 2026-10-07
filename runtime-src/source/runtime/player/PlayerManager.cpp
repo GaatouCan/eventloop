@@ -60,6 +60,30 @@ namespace uranus::runtime {
     void PlayerManager::OnTerminate() {
     }
 
+    bool PlayerManager::TryRebindChannel(const PlayerID &pid, const shared_ptr<PlayerChannel> &ch) const {
+        if (!GetWorld()->IsRunning())
+            return false;
+
+        const auto shell = Find(pid);
+        if (shell == nullptr)
+            return false;
+
+        if (ch == nullptr) {
+            shell->RebindChannel(ch);
+            return true;
+        }
+
+        const auto exist = ch->Attribute(kPlayerIDKey).value_or(kInvalidPlayerID);
+        if (exist == kInvalidPlayerID)
+            return false;
+
+        if (exist != pid)
+            return false;
+
+        shell->RebindChannel(ch);
+        return true;
+    }
+
     void PlayerManager::EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data) {
         if (!GetWorld()->IsRunning())
             return;
