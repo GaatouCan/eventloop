@@ -110,6 +110,42 @@ namespace uranus::runtime {
         shell->Start();
     }
 
+    void PlayerManager::RemovePlayer(const PlayerID &pid) {
+        if (!GetWorld()->IsRunning())
+            return;
+
+        shared_ptr<PlayerShell> shell;
+
+        {
+            unique_lock lock(mtx_);
+
+            if (const auto it = plrs_.find(pid); it != plrs_.end()) {
+                shell = it->second;
+                plrs_.erase(it);
+            }
+        }
+
+        if (shell != nullptr) {
+            SPDLOG_INFO("Remove player[{}]", pid);
+            shell->Shutdown();
+        }
+    }
+
+    shared_ptr<PlayerShell> PlayerManager::Find(const PlayerID &pid) const {
+        if (!GetWorld()->IsRunning())
+            return nullptr;
+
+        shared_lock lock(mtx_);
+        const auto it = plrs_.find(pid);
+        if (it == plrs_.end())
+            return nullptr;
+
+        if (auto res = it->second; res != nullptr && res->IsRunning())
+            return res;
+
+        return nullptr;
+    }
+
     PlayerManager::PlayerHandle PlayerManager::CreatePlayer(ActorContext *ctx) {
         auto *plr = std::invoke(creator_, ctx);
         return { plr, [this](BasePlayer *ptr) {

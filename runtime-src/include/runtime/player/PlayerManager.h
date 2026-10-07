@@ -56,6 +56,10 @@ namespace uranus::runtime {
 
         void EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data);
 
+        void RemovePlayer(const PlayerID &pid);
+
+        [[nodiscard]] shared_ptr<PlayerShell> Find(const PlayerID &pid) const;
+
     private:
         PlayerHandle CreatePlayer(ActorContext *ctx);
 
