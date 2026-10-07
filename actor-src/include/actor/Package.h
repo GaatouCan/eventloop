@@ -16,7 +16,7 @@ namespace uranus::actor {
 
         DECLARE_RECYCLER_GET(Package)
 
-        explicit Package(const PackageRecyclerHandle& handle);
+        explicit Package(const PackageRecyclerHandle &handle);
         ~Package() override;
 
     public:
