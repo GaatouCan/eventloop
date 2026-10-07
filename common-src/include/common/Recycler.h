@@ -441,7 +441,7 @@ namespace uranus {
     // -------------------------------------------------------------------------
     template<class T>
     void Recycler<T>::RecyclerHandle::Recycle(Type *ptr) {
-        if (!flag_.test_and_set(std::memory_order_acquire))
+        if (flag_.test_and_set(std::memory_order_acquire))
             return;
 
         if (owner_) {
@@ -517,17 +517,17 @@ namespace uranus {
 
 #define DECLARE_RECYCLER(type)                                  \
 class _##type##Pool final : public Recycler<type> {             \
-    friend class type;\
+    friend class type;                                          \
 protected:                                                      \
     type *Create(const RecyclerHandle &handle) const override;  \
 public:                                                         \
-    using type##Unique = TypeUnique; \
-    using type##Shared = TypeShared; \
+    using type##Unique = TypeUnique;                            \
+    using type##Shared = TypeShared;                            \
     static _##type##Pool *Instance();                           \
-    type *Acquire() override;\
-    type##Unique AcquireUnique() override; \
-    type##Shared AcquireShared() override; \
-    void Shrink() override;\
+    type *Acquire() override;                                   \
+    type##Unique AcquireUnique() override;                      \
+    type##Shared AcquireShared() override;                      \
+    void Shrink() override;                                     \
 };
 
 
