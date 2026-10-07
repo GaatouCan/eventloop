@@ -2,13 +2,15 @@
 
 #include "eventloop/DefaultExecutor.h"
 
+#include <cassert>
+
 namespace uranus::eventloop {
     template<class Ex>
     DefaultExecutor<Ex>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor<ExecutableType>(loop, id),
           state_(0),
           consumer_token_(queue_) {
-
+        assert(dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->GetEventLoop()) != nullptr);
     }
 
     template<class Ex>
