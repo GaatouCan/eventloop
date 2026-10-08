@@ -42,8 +42,8 @@ namespace uranus {
 
         struct RecyclerHandle final {
 
-            Recycler *owner;
-            ThreadID tid;
+            Recycler * const owner;
+            const ThreadID tid;
             atomic_flag flag;
 
             RecyclerHandle() = delete;
@@ -296,9 +296,9 @@ namespace uranus {
 
     template<class T>
     Recycler<T>::RecyclerHandle::RecyclerHandle(Recycler *ptr)
-        : owner(ptr) {
+        : owner(ptr),
+          tid(kThreadID) {
         static_assert(std::derived_from<Type, Recyclable>, "Recycler element must be derived from Recyclable");
-        tid = kThreadID;
     }
 
     template<class T>
