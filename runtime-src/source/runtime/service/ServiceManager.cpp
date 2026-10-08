@@ -1,24 +1,100 @@
 #include "runtime/service/ServiceManager.h"
 
+
+#include <common/utils.h>
+
+#include <absl/strings/str_split.h>
+#include <spdlog/spdlog.h>
+
 namespace uranus::runtime {
+
+    using actor::kInvalidServiceID;
+    using actor::kServiceIDKey;
+
+    static constexpr auto kCoreServiceDirectory = "core";
+    static constexpr auto kExtendServiceDirectory = "extend";
+
     ServiceManager::ServiceManager(GameWorld *world)
-        : ServerModule(world) {
+        : ServerModule(world),
+          id_alloc_(1) {
     }
 
     ServiceManager::~ServiceManager() {
     }
 
-    void ServiceManager::RegisterService(const string &path, const ServiceCreator &ctor) {
-    }
+    void ServiceManager::RegisterService(const string &path, ServiceCreator &&ctor) {
+        const std::vector<std::string_view> list = absl::StrSplit(path, '.');
+        if (list.size() < 2) {
+            SPDLOG_CRITICAL("Register service path error format: {}", path);
+            exit(-1);
+        }
 
-    template<class T> requires std::derived_from<T, BaseService>
-    void ServiceManager::RegisterServiceT(const string &path) {
+        if (list[0] != "core" && list[0] != "extend") {
+            SPDLOG_CRITICAL("Register service path error format: {}", path);
+            exit(-1);
+        }
+
+        if (list[1].empty()) {
+            SPDLOG_CRITICAL("Register service path error format: {}", path);
+            exit(-1);
+        }
+
+        if (list[0] == "core") {
+            if (core_map_.contains(list[1])) {
+                SPDLOG_ERROR("Service [{}] already registered", path);
+                exit(-2);
+            }
+
+            auto &node = core_map_[list[1]];
+            node.ctor = std::move(ctor);
+
+            SPDLOG_INFO("Register core service: {}", list[1]);
+        } else if (list[0] == "extend") {
+            if (extend_map_.contains(list[1])) {
+                SPDLOG_ERROR("Service [{}] already registered", path);
+                exit(-2);
+            }
+
+            auto &node = extend_map_[list[1]];
+            node.ctor = std::move(ctor);
+
+            SPDLOG_INFO("Register extend service: {}", list[1]);
+        }
     }
 
     shared_ptr<ServiceShell> ServiceManager::Find(const ServiceID &sid, bool extend_hit) const {
+        if (!GetWorld()->IsRunning())
+            return nullptr;
+
+        shared_lock lock(mtx_);
+        if (extend_hit) {
+            if (const auto iter = extend_services_.find(sid); iter != extend_services_.end()) {
+                return iter->second;
+            }
+            if (const auto iter = core_services_.find(sid); iter != core_services_.end()) {
+                return iter->second;
+            }
+        } else {
+            if (const auto iter = core_services_.find(sid); iter != core_services_.end()) {
+                return iter->second;
+            }
+            if (const auto iter = extend_services_.find(sid); iter != extend_services_.end()) {
+                return iter->second;
+            }
+        }
+
+        return nullptr;
     }
 
     ServiceID ServiceManager::QueryServiceID(const string &name) const {
+        shared_lock lock(cache_mtx_);
+        if (const auto iter = core_to_id_.find(name); iter != core_to_id_.end()) {
+            return iter->second;
+        }
+        if (const auto iter = extend_to_id_.find(name); iter != extend_to_id_.end()) {
+            return iter->second;
+        }
+        return kInvalidServiceID;
     }
 
     void ServiceManager::LaunchService(const string &path, const DataAsset *data) {

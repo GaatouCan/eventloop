@@ -44,7 +44,7 @@ namespace uranus::runtime {
 
         GAMEWORLD_MODULE(ServiceManager)
 
-        void RegisterService(const string &path, const ServiceCreator &ctor);
+        void RegisterService(const string &path, ServiceCreator &&ctor);
 
         template<class T>
         requires std::derived_from<T, BaseService>
