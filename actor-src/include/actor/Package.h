@@ -50,8 +50,6 @@ namespace uranus::actor {
         int64_t id_;
         ByteArray payload_;
     };
-
-    DECLARE_RECYCLER(Package)
 }
 
 template <>

@@ -378,27 +378,27 @@ namespace uranus {
 }
 
 
-#define DECLARE_RECYCLER(type)                                  \
-class _##type##Pool final : public Recycler<type> {             \
-    friend class type;                                          \
-protected:                                                      \
-    type *Create(const RecyclerHandle &handle) const override;  \
-public:                                                         \
-    static _##type##Pool *Instance();                           \
-};
-
-
-#define IMPLEMENT_RECYCLER(type)                                    \
-type *_##type##Pool::Create(const RecyclerHandle &handle) const {   \
-    return new type(handle);                                        \
-}                                                                   \
-_##type##Pool *_##type##Pool::Instance() {                          \
-    static auto *_inst = new _##type##Pool();                       \
-    if (!IsInitialized()) {                                         \
-        _inst->Initial();                                           \
-    }                                                               \
-    return _inst;                                                   \
-}
+// #define DECLARE_RECYCLER(type)                                  \
+// class _##type##Pool final : public Recycler<type> {             \
+//     friend class type;                                          \
+// protected:                                                      \
+//     type *Create(const RecyclerHandle &handle) const override;  \
+// public:                                                         \
+//     static _##type##Pool *Instance();                           \
+// };
+//
+//
+// #define IMPLEMENT_RECYCLER(type)                                    \
+// type *_##type##Pool::Create(const RecyclerHandle &handle) const {   \
+//     return new type(handle);                                        \
+// }                                                                   \
+// _##type##Pool *_##type##Pool::Instance() {                          \
+//     static auto *_inst = new _##type##Pool();                       \
+//     if (!IsInitialized()) {                                         \
+//         _inst->Initial();                                           \
+//     }                                                               \
+//     return _inst;                                                   \
+// }
 
 
 #define DECLARE_RECYCLER_GET(type)                                  \
@@ -417,16 +417,31 @@ public:                                                             \
 private:
 
 
-#define IMPLEMENT_RECYCLER_GET(type)                    \
-type *type::Get() {                                     \
-    return _##type##Pool::Instance()->Acquire();        \
-}                                                       \
-type::type##Unique type::GetUnique() {                  \
-    return _##type##Pool::Instance()->AcquireUnique();  \
-}                                                       \
-type::type##Shared type::GetShared() {                  \
-    return _##type##Pool::Instance()->AcquireShared();  \
-}                                                       \
-void type::ShrinkPool() {                               \
-    _##type##Pool::Instance()->Shrink();                \
+#define IMPLEMENT_RECYCLER_GET(type)                            \
+class _##type##Pool final : public Recycler<type> {             \
+    friend class type;                                          \
+protected:                                                      \
+    type *Create(const RecyclerHandle &handle) const override { \
+        return new type(handle);                                \
+    }                                                           \
+public:                                                         \
+    static _##type##Pool *Instance() {                          \
+        static auto *_inst = new _##type##Pool();               \
+        if (!IsInitialized()) {                                 \
+            _inst->Initial();                                   \
+        }                                                       \
+        return _inst;                                           \
+    }                                                           \
+};                                                              \
+type *type::Get() {                                             \
+    return _##type##Pool::Instance()->Acquire();                \
+}                                                               \
+type::type##Unique type::GetUnique() {                          \
+    return _##type##Pool::Instance()->AcquireUnique();          \
+}                                                               \
+type::type##Shared type::GetShared() {                          \
+    return _##type##Pool::Instance()->AcquireShared();          \
+}                                                               \
+void type::ShrinkPool() {                                       \
+    _##type##Pool::Instance()->Shrink();                        \
 }

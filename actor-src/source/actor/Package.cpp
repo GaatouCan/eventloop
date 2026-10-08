@@ -81,6 +81,4 @@ namespace uranus::actor {
         auto *rhs = dynamic_cast<Package *>(other);
         *this = std::move(*rhs);
     }
-
-    IMPLEMENT_RECYCLER(Package)
 }
