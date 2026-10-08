@@ -1,5 +1,6 @@
 #pragma once
 
+#include "noncopy.h"
 #include "Recyclable.h"
 #include "internal/ConcurrentQueue.h"
 
@@ -8,6 +9,7 @@
 #include <vector>
 
 #include <absl/container/flat_hash_map.h>
+
 
 namespace uranus {
 
@@ -49,10 +51,14 @@ namespace uranus {
             RecyclerHandle() = delete;
 
             explicit RecyclerHandle(Recycler *ptr);
-            RecyclerHandle(const RecyclerHandle &rhs);
 
-            void Reset();
-            void Recycle(Type *ptr);
+            RecyclerHandle(const RecyclerHandle &rhs);
+            RecyclerHandle &operator=(const RecyclerHandle &rhs) = delete;
+
+            DISABLE_MOVE(RecyclerHandle)
+
+            void OnAcquire();
+            void OnRecycle(Type *ptr);
         };
 
         using TypeUnique = std::unique_ptr<T, RecyclerDeleter>;
@@ -63,11 +69,7 @@ namespace uranus {
         virtual ~Recycler();
 
     public:
-        Recycler(const Recycler &) = delete;
-        Recycler(Recycler &&) noexcept = delete;
-
-        Recycler &operator=(const Recycler &) = delete;
-        Recycler &operator=(Recycler &&) noexcept = delete;
+        DISABLE_COPY_MOVE(Recycler)
 
         template<class U>
         explicit Recycler(const Recycler<U> &) = delete;
@@ -87,13 +89,11 @@ namespace uranus {
         void SetCollectThreshold(double threshold);
         void SetCollectRate(double rate);
 
-
     protected:
         [[nodiscard]] static bool IsInitialized() noexcept;
         void Initial(size_t capacity = kRecyclerMinimumCapacity);
 
         virtual Type *Create(const RecyclerHandle &) const = 0;
-
 
         Type *Acquire();
         TypeUnique AcquireUnique();
@@ -151,14 +151,14 @@ namespace uranus {
 
             ++kUsage;
 
-            elem->handle_.Reset();
+            elem->OnAcquire();
             return elem;
         }
 
         auto *elem = this->Create(RecyclerHandle(this));
         ++kUsage;
 
-        elem->handle_.Reset();
+        elem->OnAcquire();
         return elem;
     }
 
@@ -308,12 +308,12 @@ namespace uranus {
     }
 
     template<class T>
-    void Recycler<T>::RecyclerHandle::Reset() {
+    void Recycler<T>::RecyclerHandle::OnAcquire() {
         flag.clear(std::memory_order_release);
     }
 
     template<class T>
-    void Recycler<T>::RecyclerHandle::Recycle(Type *ptr) {
+    void Recycler<T>::RecyclerHandle::OnRecycle(Type *ptr) {
         if (flag.test_and_set(std::memory_order_acquire))
             return;
 
@@ -404,7 +404,7 @@ _##type##Pool *_##type##Pool::Instance() {                          \
 #define DECLARE_RECYCLER_GET(type)                                  \
 private:                                                            \
     template<class T>                                               \
-    friend class Recycler;                                          \
+    friend class uranus::Recycler;                                  \
     friend class _##type##Pool;                                     \
     using type##RecyclerHandle = Recycler<type>::RecyclerHandle;    \
 public:                                                             \

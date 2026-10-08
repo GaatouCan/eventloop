@@ -62,10 +62,14 @@ namespace uranus::actor {
         return { reinterpret_cast<const char*>(payload_.data()), payload_.size() };
     }
 
+    void Package::OnAcquire() {
+        handle_.OnAcquire();
+    }
+
     void Package::Recycle() {
         id_ = -1;
         payload_.clear();
-        handle_.Recycle(this);
+        handle_.OnRecycle(this);
     }
 
     void Package::CopyFrom(const Message *other) {

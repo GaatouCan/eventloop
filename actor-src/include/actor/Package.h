@@ -2,9 +2,10 @@
 
 #include "actor.export.h"
 
-#include <common/Recycler.h>
 #include <common/BufferHeap.h>
+#include <common/Recycler.h>
 #include <network/Message.h>
+
 
 namespace uranus::actor {
 
@@ -38,6 +39,9 @@ namespace uranus::actor {
 
         void CopyFrom(const Message *) override;
         void TakeFrom(Message *) noexcept override;
+
+    protected:
+        void OnAcquire() override;
 
     private:
         PackageRecyclerHandle handle_;

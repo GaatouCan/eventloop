@@ -24,5 +24,8 @@ namespace uranus {
 
             std::invoke(std::forward<Fn>(fn), dynamic_cast<T *>(this));
         }
+
+    protected:
+        virtual void OnAcquire() = 0;
     };
 }
