@@ -46,7 +46,7 @@ namespace uranus::eventloop {
 
     public:
         using ExecutableType = kClearType<Ex>;
-        using EventLoopType = EventLoop<ExecutableType>;
+        using EventLoopType = DefaultEventLoop<Ex>;
 
         DefaultExecutor() = delete;
 

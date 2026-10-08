@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Recyclable.h"
 #include "internal/ConcurrentQueue.h"

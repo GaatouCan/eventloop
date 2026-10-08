@@ -33,7 +33,7 @@ namespace uranus::actor {
     public:
         using ActorHandle = unique_ptr<ActorType, AnyInvocable<void(ActorType *)>>;
 
-        AbstractActorShell(EventLoop<Envelope> *loop, const ExecutorID &id);
+        AbstractActorShell(EventLoopType *loop, const ExecutorID &id);
         ~AbstractActorShell() override;
 
         [[nodiscard]] ActorType *GetActor() const;
@@ -62,7 +62,7 @@ namespace uranus::actor {
     };
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
-    AbstractActorShell<ActorType, HandlerType>::AbstractActorShell(EventLoop<Envelope> *loop, const ExecutorID &id)
+    AbstractActorShell<ActorType, HandlerType>::AbstractActorShell(EventLoopType *loop, const ExecutorID &id)
         : DefaultExecutor(loop, id) {
     }
 

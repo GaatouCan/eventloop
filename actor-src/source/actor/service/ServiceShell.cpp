@@ -2,7 +2,7 @@
 #include "actor/service/ServiceShellPipeline.h"
 
 namespace uranus::actor {
-    ServiceShell::ServiceShell(DefaultEventLoop<Envelope> *loop, const ExecutorID &id)
+    ServiceShell::ServiceShell(EventLoopType *loop, const ExecutorID &id)
         : AbstractActorShell(loop, id) {
     }
 

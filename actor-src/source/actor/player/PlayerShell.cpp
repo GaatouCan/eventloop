@@ -2,7 +2,7 @@
 #include "actor/player/DefaultPlayerShellPipeline.h"
 
 namespace uranus::actor {
-    PlayerShell::PlayerShell(EventLoop<Envelope> *world, const ExecutorID &id)
+    PlayerShell::PlayerShell(EventLoopType *world, const ExecutorID &id)
         : AbstractActorShell(world, id) {
         SetPipeline<DefaultPlayerShellPipeline>(this);
     }
