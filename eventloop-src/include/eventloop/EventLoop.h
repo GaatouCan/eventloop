@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ExecutorID.h"
-#include "BaseEventLoop.h"
 
 #include <memory>
 #include <vector>
@@ -18,23 +17,23 @@ namespace uranus::eventloop {
     class Executor;
 
     template<class Ex>
-    class EventLoop : public BaseEventLoop {
+    class EventLoop {
 
     public:
         using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
         using ExecutorType = Executor<ExecutableType>;
 
         EventLoop() = default;
-        ~EventLoop() override = default;
+        virtual ~EventLoop() = default;
 
         DISABLE_COPY_MOVE(EventLoop)
 
-        void Run(int num) override = 0;
-        void Start(int num) override = 0;
+        virtual void Run(int num) = 0;
+        virtual void Start(int num) = 0;
 
-        void ShutdownGracefully() override = 0;
+        virtual void ShutdownGracefully() = 0;
 
-        [[nodiscard]] bool IsRunning() const override = 0;
+        [[nodiscard]] virtual bool IsRunning() const = 0;
 
         virtual void Execute(ExecutableType &&) = 0;
 
