@@ -2,8 +2,8 @@
 #include "actor/service/ServiceShellPipeline.h"
 
 namespace uranus::actor {
-    ServiceShell::ServiceShell(EventLoopType *loop, const ExecutorID &id)
-        : AbstractActorShell(loop, id) {
+    ServiceShell::ServiceShell(GameWorld *world, const ExecutorID &id)
+        : AbstractActorShell(world, id) {
     }
 
     ServiceShell::~ServiceShell() = default;

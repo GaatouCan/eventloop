@@ -109,7 +109,7 @@ namespace uranus::runtime {
         }
 
         auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
-        const auto shell = world->BuildExecutor<GameWorldEngine, PlayerShell>();
+        const auto shell = world->BuildExecutor<GameWorld, PlayerShell>();
 
         // TODO: Add Handler
 

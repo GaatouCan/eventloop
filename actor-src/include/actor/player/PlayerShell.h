@@ -15,7 +15,7 @@ namespace uranus::actor {
     class ACTOR_API PlayerShell final : public AbstractActorShell<BasePlayer, PlayerShellHandler> {
 
     public:
-        PlayerShell(EventLoopType *world, const ExecutorID &id);
+        PlayerShell(GameWorld *world, const ExecutorID &id);
         ~PlayerShell() override;
 
         void InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, const DataAsset *data);

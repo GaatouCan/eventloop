@@ -9,7 +9,7 @@ namespace uranus::actor {
     class ACTOR_API ServiceShell final : public AbstractActorShell<BaseService, ServiceShellHandler> {
 
     public:
-        ServiceShell(EventLoopType *loop, const ExecutorID &id);
+        ServiceShell(GameWorld *world, const ExecutorID &id);
         ~ServiceShell() override;
 
         void InitialService(const ServiceID &sid, ActorHandle &&handle, const DataAsset *data);
