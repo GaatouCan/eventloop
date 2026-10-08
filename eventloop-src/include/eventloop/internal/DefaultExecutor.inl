@@ -30,9 +30,11 @@ namespace uranus::eventloop {
         }
 
         if (auto *loop = this->GetDefaultEventLoop()) {
-            SPDLOG_LOGGER_INFO(this->GetLogger(),
-                "Executor[{}] try to register to event loop[{}]",
-                this->GetExecutorID().index, loop->GetEventLoopID());
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_INFO(logger,
+                    "Executor[{}] try to register to event loop[{}]",
+                    this->GetExecutorID(), loop->GetEventLoopName());
+            }
 
             loop->RegisterExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
@@ -64,9 +66,11 @@ namespace uranus::eventloop {
 
         // Without a worker owner, this producer owes a primary-queue opportunity.
         if (auto *loop = this->GetDefaultEventLoop()) {
-            SPDLOG_LOGGER_TRACE(this->GetLogger(),
-                "Executor[{}-{}] received element and enqueue",
-                this->GetExecutorID().loop, this->GetExecutorID().index);
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_TRACE(logger,
+                    "Executor[{}-{}] received element and enqueue",
+                    loop->GetEventLoopName(), this->GetExecutorID());
+            }
 
             loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
@@ -95,18 +99,22 @@ namespace uranus::eventloop {
 
         const size_t num = queue_.try_dequeue_bulk(consumer_token_, bulk.begin(), count);
 
-        SPDLOG_LOGGER_TRACE(this->GetLogger(),
-            "Executor[{}-{}] dequeue {} element(s)",
-            this->GetExecutorID().loop, this->GetEventLoopID().index, num);
+        if (auto logger = this->GetLogger()) {
+            SPDLOG_LOGGER_TRACE(logger,
+                "Executor[{}-{}] dequeue {} element(s)",
+                this->GetEventLoop()->GetEventLoopName(), this->GetEventLoopID().index, num);
+        }
 
         for (size_t idx = 0; idx < num; idx++) {
             // Check shutdown at every task boundary; an active callback may finish.
             if (!IsRunning())
                 return false;
 
-            SPDLOG_LOGGER_TRACE(this->GetLogger(),
-                "Executor[{}-{}] processing[{}/{}]...",
-                this->GetExecutorID().loop, this->GetExecutorID().index, idx, num);
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_TRACE(logger,
+                    "Executor[{}-{}] processing[{}/{}]...",
+                    this->GetEventLoop()->GetEventLoopName(), this->GetExecutorID(), idx, num);
+            }
 
             this->ProcessExecutable(std::move(bulk[idx]));
         }
@@ -134,9 +142,11 @@ namespace uranus::eventloop {
             // The local item is destroyed after its cleanup hook, before the next dequeue.
             ExecutableType item;
             if (ret = queue_.try_dequeue(consumer_token_, item); ret) {
-                SPDLOG_LOGGER_TRACE(this->GetLogger(),
-                    "Executor[{}-{}] dispose element...",
-                    this->GetExecutorID().loop, this->GetExecutorID().index);
+                if (auto logger = this->GetLogger()) {
+                    SPDLOG_LOGGER_TRACE(logger,
+                        "Executor[{}-{}] dispose element...",
+                        this->GetEventLoop()->GetEventLoopName(), this->GetExecutorID());
+                }
 
                 this->DisposeExecutable(std::move(item));
             }
@@ -158,9 +168,11 @@ namespace uranus::eventloop {
 
         // With no worker owner, request a cleanup node; primary-queue membership is checked under its lock.
         if (auto *loop = this->GetDefaultEventLoop()) {
-            SPDLOG_LOGGER_INFO(this->GetLogger(),
-                "Executor[{}-{}] shutdown and enqueue",
-                this->GetExecutorID().loop, this->GetExecutorID().index);
+            if (auto logger = loop->GetLogger()) {
+                SPDLOG_LOGGER_INFO(logger,
+                    "Executor[{}-{}] shutdown and enqueue",
+                    loop->GetEventLoopName(), this->GetExecutorID());
+            }
 
             loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }

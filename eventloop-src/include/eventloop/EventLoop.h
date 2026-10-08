@@ -1,17 +1,14 @@
 #pragma once
 
-#include "ExecutorID.h"
-
 #include <memory>
 #include <vector>
-#include <functional>
 
 
 namespace uranus::eventloop {
 
     using std::shared_ptr;
     using std::vector;
-    using std::function;
+    using ExecutorID = int32_t;
 
     template<class Ex>
     class Executor;
@@ -20,13 +17,15 @@ namespace uranus::eventloop {
     class EventLoop {
 
     public:
-        using ExecutableType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<Ex>>>;
+        using ExecutableType = kClearType<Ex>;
         using ExecutorType = Executor<ExecutableType>;
 
         EventLoop() = default;
         virtual ~EventLoop() = default;
 
         DISABLE_COPY_MOVE(EventLoop)
+
+        [[nodiscard]] virtual const char *GetEventLoopName() const noexcept = 0;
 
         virtual void Run(int num) = 0;
         virtual void Start(int num) = 0;

@@ -13,34 +13,24 @@ if (MSVC)
     endforeach()
 endif ()
 
-add_library(eventloop SHARED ${EVENTLOOP_SOURCE_FILES})
+add_library(eventloop INTERFACE ${EVENTLOOP_SOURCE_FILES})
 add_library(uranus::eventloop ALIAS eventloop)
 
-generate_export_header(eventloop
-        EXPORT_MACRO_NAME EVENTLOOP_API
-        EXPORT_FILE_NAME ${CMAKE_CURRENT_SOURCE_DIR}/include/eventloop/eventloop.export.h
-)
-
-target_compile_definitions(eventloop PRIVATE eventloop_EXPORTS)
-target_include_directories(eventloop
-        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include/eventloop
-        PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        PUBLIC $<INSTALL_INTERFACE:include>
-)
-
 if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    target_compile_options(eventloop PUBLIC -fexperimental-library)
-    target_link_options(eventloop PUBLIC -fexperimental-library)
+    target_compile_options(eventloop INTERFACE -fexperimental-library)
+    target_link_options(eventloop INTERFACE -fexperimental-library)
 endif ()
 
-target_link_libraries(eventloop PUBLIC common)
-target_link_libraries(eventloop PUBLIC spdlog::spdlog)
-target_link_libraries(eventloop PUBLIC absl::flat_hash_map)
+target_link_libraries(eventloop INTERFACE common)
+target_link_libraries(eventloop INTERFACE spdlog::spdlog)
+target_link_libraries(eventloop INTERFACE absl::flat_hash_map)
 
-if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_libraries(eventloop PRIVATE Threads::Threads)
-endif ()
+#if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+#    target_link_libraries(eventloop INTERFACE Threads::Threads)
+#endif ()
 
-set_target_properties(eventloop PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
-set_target_properties(eventloop PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
-set_target_properties(eventloop PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output/lib)
+target_compile_features(eventloop INTERFACE cxx_std_20)
+target_include_directories(eventloop
+        INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        INTERFACE $<INSTALL_INTERFACE:include>
+)

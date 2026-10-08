@@ -1,7 +1,5 @@
 #pragma once
 
-#include "eventloop.export.h"
-
 #include "AbstractExecutor.h"
 #include "EventLoop.h"
 
@@ -12,20 +10,9 @@
 #include <vector>
 #include <absl/container/flat_hash_map.h>
 #include <spdlog/spdlog.h>
-#include <spdlog/sinks/stdout_color_sinks.h>
 
 
 namespace uranus::eventloop {
-    namespace detail {
-        class EVENTLOOP_API EventLoopIdentFactory final : public IdentFactory<int32_t> {
-
-            EventLoopIdentFactory();
-            ~EventLoopIdentFactory() override;
-
-        public:
-            static EventLoopIdentFactory *Instance();
-        };
-    }
 
     using std::shared_mutex;
     using std::unique_lock;
@@ -44,15 +31,13 @@ namespace uranus::eventloop {
         AbstractEventLoop();
         ~AbstractEventLoop() override;
 
-        [[nodiscard]] int32_t GetEventLoopID() const noexcept;
-
         template<class LoopType, class T, class... Args>
         shared_ptr<kClearType<T>> BuildExecutor(Args &&... args);
 
         [[nodiscard]] shared_ptr<Executor<ExecutableType>> FindExecutor(const ExecutorID &id) const override;
         [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> GetAllExecutors() const override;
 
-        [[nodiscard]] shared_ptr<spdlog::logger> GetLogger() const noexcept { return logger_; }
+        [[nodiscard]] virtual shared_ptr<spdlog::logger> GetLogger() const noexcept = 0;
 
     protected:
         [[nodiscard]] shared_ptr<ExecutorType> RandomExecutor() const;
@@ -63,10 +48,7 @@ namespace uranus::eventloop {
         virtual void RemoveExecutor(const shared_ptr<ExecutorType> &exec);
 
     private:
-        shared_ptr<spdlog::logger> logger_;
-
-        const int32_t loop_id_;
-        IdentAllocator<int32_t, true> id_alloc_;
+        IdentAllocator<ExecutorID, true> id_alloc_;
 
     protected:
         mutable shared_mutex exec_mtx_;
@@ -75,25 +57,13 @@ namespace uranus::eventloop {
 
     template<ExecutorType Ex>
     AbstractEventLoop<Ex>::AbstractEventLoop()
-        : loop_id_(detail::EventLoopIdentFactory::Instance()->AcquireID()),
-          id_alloc_(1) {
+        : id_alloc_(1) {
         static_assert(std::derived_from<ExecutorType, Executor<ExecutableType>>);
-
-        logger_ = spdlog::stdout_color_mt(fmt::format("eventloop-{}", loop_id_));
-        logger_->set_level(spdlog::level::info);
-
-        SPDLOG_LOGGER_INFO(logger_, "EventLoop created: {}", loop_id_);
     }
 
     template<ExecutorType Ex>
     AbstractEventLoop<Ex>::~AbstractEventLoop() {
-        SPDLOG_LOGGER_INFO(logger_, "EventLoop[{}] destroyed", loop_id_);
-        detail::EventLoopIdentFactory::Instance()->RecycleID(loop_id_);
-    }
 
-    template<ExecutorType Ex>
-    int32_t AbstractEventLoop<Ex>::GetEventLoopID() const noexcept {
-        return loop_id_;
     }
 
     template<ExecutorType Ex>
@@ -107,17 +77,18 @@ namespace uranus::eventloop {
             throw std::bad_cast();
         }
 
-        const int32_t idx = id_alloc_.AcquireID();
-        const ExecutorID id(loop_id_, idx);
+        const ExecutorID id = id_alloc_.AcquireID();
 
         auto exec = make_shared<kClearType<T>>(self, id, std::forward<Args>(args)...);
-
         if (exec == nullptr) {
-            id_alloc_.RecycleID(idx);
+            id_alloc_.RecycleID(id);
             return nullptr;
         }
 
-        SPDLOG_LOGGER_INFO(logger_, "EventLoop[{}] creat executor: {}", loop_id_, id.index);
+        if (auto logger = this->GetLogger()) {
+            SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] creat executor: {}", this->GetEventLoopName(), id);
+        }
+
         return exec;
     }
 
@@ -181,8 +152,11 @@ namespace uranus::eventloop {
         if (exec != nullptr) {
             exec->Dispose();
 
-            SPDLOG_LOGGER_INFO(logger_, "EventLoop[{}] remove executor: {}", loop_id_, id.index);
-            id_alloc_.RecycleID(id.index);
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] remove executor: {}", this->GetEventLoopName(), id);
+            }
+
+            id_alloc_.RecycleID(id);
         }
     }
 
@@ -205,7 +179,10 @@ namespace uranus::eventloop {
         if (count == 0)
             return;
 
-        SPDLOG_LOGGER_INFO(logger_, "EventLoop[{}] remove executor: {}", loop_id_, id.index);
-        id_alloc_.RecycleID(id.index);
+        if (auto logger = this->GetLogger()) {
+            SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] remove executor: {}", this->GetEventLoopName(), id);
+        }
+
+        id_alloc_.RecycleID(id);
     }
 }

@@ -230,7 +230,9 @@ namespace uranus::eventloop {
                 return;
             }
 
-            SPDLOG_LOGGER_INFO(this->GetLogger(), "EventLoop[{}] is shutting down", this->GetEventLoopID());
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] is shutting down", this->GetEventLoopName());
+            }
 
             // Close admission once. Woken workers must reacquire mtx_, so they cannot
             // observe an empty shutdown queue before the cleanup nodes below are ready.
@@ -319,9 +321,11 @@ namespace uranus::eventloop {
                 }
             }
 
-            SPDLOG_LOGGER_INFO(this->GetLogger(),
-                "Executor[{}] registered to EventLoop[{}]",
-                exec->GetExecutorID().index, this->GetEventLoopID());
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_INFO(logger,
+                    "Executor[{}] registered to EventLoop[{}]",
+                    exec->GetExecutorID(), this->GetEventLoopName());
+            }
         }
 
         // Earlier submissions are captured above; later producers observe Initialed and schedule themselves.
@@ -339,8 +343,8 @@ namespace uranus::eventloop {
         if (stop_source_.stop_requested())
             return false;
 
-        if (const auto id = exec->GetExecutorID(); id.loop != this->GetEventLoopID())
-            return false;
+        // if (const auto id = exec->GetExecutorID(); id.loop != this->GetEventLoopID())
+        //     return false;
 
         {
             // Protect the primary queue and close the gap after the initial state check.
@@ -361,9 +365,12 @@ namespace uranus::eventloop {
             pending_.push_back(exec);
             exec->queued_ = true;
 
-            SPDLOG_LOGGER_TRACE(this->GetLogger(),
-                "EventLoop[{}] enqueue executor[{}]",
-                this->GetEventLoopID(), exec->GetExecutorID().index);
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_TRACE(logger,
+                    "EventLoop[{}] enqueue executor[{}]",
+                    this->GetEventLoopName(),
+                    exec->GetExecutorID());
+            }
         }
 
         cv_.notify_one();
@@ -374,9 +381,11 @@ namespace uranus::eventloop {
     void DefaultEventLoop<Ex>::WorkerLoop(const stop_token &token, int weight) {
         using detail::DefaultExecutorFlag;
 
-        SPDLOG_LOGGER_INFO(this->GetLogger(),
-            "EventLoop[{}] worker runs with weight[{}] in thread[{}]",
-            this->GetEventLoopID(), weight, std::this_thread::get_id());
+        if (auto logger = this->GetLogger()) {
+            SPDLOG_LOGGER_INFO(logger,
+                "EventLoop[{}] worker runs with weight[{}] in thread[{}]",
+                this->GetEventLoopName(), weight, std::this_thread::get_id());
+        }
 
         while (true) {
             shared_ptr<ExecutorType> exec;
@@ -414,9 +423,11 @@ namespace uranus::eventloop {
                 continue;
             }
 
-            SPDLOG_LOGGER_TRACE(this->GetLogger(),
-                "EventLoop[{}] dequeue executor[{}] and process it",
-                this->GetEventLoopID(), exec->GetExecutorID().index);
+            if (auto logger = this->GetLogger()) {
+                SPDLOG_LOGGER_TRACE(logger,
+                    "EventLoop[{}] dequeue executor[{}] and process it",
+                    this->GetEventLoopName(), exec->GetExecutorID());
+            }
 
             const bool drained = exec->Process(weight);
 
@@ -432,9 +443,11 @@ namespace uranus::eventloop {
                 pending_.back()->queued_ = true;
                 lock.unlock();
 
-                SPDLOG_LOGGER_TRACE(this->GetLogger(),
-                    "EventLoop[{}] enqueue executor[{}] in loop",
-                    this->GetEventLoopID(), exec->GetExecutorID().index);
+                if (auto logger = this->GetLogger()) {
+                    SPDLOG_LOGGER_TRACE(logger,
+                        "EventLoop[{}] enqueue executor[{}] in loop",
+                        this->GetEventLoopName(), exec->GetExecutorID());
+                }
 
                 cv_.notify_one();
             }

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ExecutorID.h"
-
+#include <cstdint>
+#include <type_traits>
 #include <common/noncopy.h>
 
 
@@ -13,6 +13,8 @@ namespace uranus::eventloop {
     template<class Ex>
     class EventLoop;
 
+    using ExecutorID = int32_t;
+    inline constexpr auto kInvalidExecutorID = -1;
 
     template<class Ex>
     class Executor {
