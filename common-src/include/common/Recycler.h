@@ -297,7 +297,7 @@ namespace uranus {
     template<class T>
     Recycler<T>::RecyclerHandle::RecyclerHandle(Recycler *ptr)
         : owner(ptr),
-          tid(kThreadID) {
+          tid(std::this_thread::get_id()) {
         static_assert(std::derived_from<Type, Recyclable>, "Recycler element must be derived from Recyclable");
     }
 
