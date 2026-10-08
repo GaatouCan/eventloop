@@ -32,7 +32,7 @@ namespace uranus::actor {
         return *this;
     }
 
-    void Package::SetID(int64_t id) {
+    void Package::SetID(const int64_t id) {
         id_ = id;
     }
 
@@ -52,7 +52,7 @@ namespace uranus::actor {
         std::memcpy(payload_.data(), bytes.data(), bytes.size());
     }
 
-    void Package::SetPayload(const uint8_t *data, size_t length) {
+    void Package::SetPayload(const uint8_t *data, const size_t length) {
         payload_.clear();
         payload_.resize(length);
         std::memcpy(payload_.data(), data, length);
