@@ -21,8 +21,5 @@ namespace uranus::actor {
         void Start(int num) override;
 
         void ShutdownGracefully() override;
-
-    private:
-        shared_ptr<spdlog::logger> logger_;
     };
 }

@@ -3,16 +3,21 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 
 namespace uranus::actor {
+
+    static constexpr auto kDefaultGameWorldLogger = "GameWorld";
+
     DefaultGameWorld::DefaultGameWorld() {
-        logger_ = spdlog::stdout_color_st("GameWorld");
-        logger_->set_level(spdlog::level::info);
+        if (spdlog::get(kDefaultGameWorldLogger) == nullptr) {
+            const auto logger = spdlog::stdout_color_mt(kDefaultGameWorldLogger);
+            logger->set_level(spdlog::level::info);
+        }
     }
 
     DefaultGameWorld::~DefaultGameWorld() {
     }
 
     shared_ptr<spdlog::logger> DefaultGameWorld::GetLogger() const noexcept {
-        return logger_;
+        return spdlog::get(kDefaultGameWorldLogger);
     }
 
     void DefaultGameWorld::Run(const int num) {
