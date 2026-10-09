@@ -1,9 +1,9 @@
 #pragma once
 
-#include "noncopy.h"
 #include "Recyclable.h"
 #include "internal/ConcurrentQueue.h"
 
+#include <cassert>
 #include <shared_mutex>
 #include <stack>
 #include <vector>
@@ -18,16 +18,17 @@ namespace uranus {
     using std::shared_mutex;
     using std::shared_lock;
     using std::unique_lock;
-    using std::atomic_flag;
+    using std::unique_ptr;
+    using std::shared_ptr;
     using moodycamel::ConcurrentQueue;
     using absl::flat_hash_map;
-    using ThreadID = std::thread::id;
 
     template<class T>
     using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
 
     template<class T>
-    class Recycler {
+    requires std::derived_from<T, Recyclable>
+    class Recycler : public BaseRecycler {
 
         static constexpr int    kRecyclerHalfCollect        = 256;
         static constexpr int    kRecyclerFullCollect        = 512;
@@ -37,36 +38,12 @@ namespace uranus {
 
     public:
         using Type = kClearType<T>;
-
-        struct RecyclerDeleter final {
-            constexpr void operator()(Type *ptr) const noexcept;
-        };
-
-        struct RecyclerHandle final {
-
-            Recycler * const owner;
-            const ThreadID tid;
-            atomic_flag flag;
-
-            RecyclerHandle() = delete;
-
-            explicit RecyclerHandle(Recycler *ptr);
-
-            RecyclerHandle(const RecyclerHandle &rhs);
-            RecyclerHandle &operator=(const RecyclerHandle &rhs) = delete;
-
-            DISABLE_MOVE(RecyclerHandle)
-
-            void OnAcquire();
-            void OnRecycle(Type *ptr);
-        };
-
-        using TypeUnique = std::unique_ptr<T, RecyclerDeleter>;
-        using TypeShared = std::shared_ptr<T>;
+        using TypeUnique = unique_ptr<Type, RecyclerDeleter>;
+        using TypeShared = shared_ptr<Type>;
 
     protected:
         Recycler();
-        virtual ~Recycler();
+        ~Recycler() override;
 
     public:
         DISABLE_COPY_MOVE(Recycler)
@@ -93,17 +70,17 @@ namespace uranus {
         [[nodiscard]] static bool IsInitialized() noexcept;
         void Initial(size_t capacity = kRecyclerMinimumCapacity);
 
-        virtual Type *Create(const RecyclerHandle &) const = 0;
+        virtual Type *Create(RecyclerHandle &&) const = 0;
 
-        Type *Acquire();
+        Recyclable *Acquire() override;
         TypeUnique AcquireUnique();
         TypeShared AcquireShared();
+
+        void Recycle(ThreadID tid, Recyclable *ptr) override;
 
         void Shrink();
 
     private:
-        void Recycle(ThreadID tid, Type *ptr);
-
         ConcurrentQueue<Type *> *GetWeakQueue(ThreadID tid) const;
 
     private:
@@ -122,9 +99,8 @@ namespace uranus {
     };
 
     template<class T>
-    Recycler<T>::Type *Recycler<T>::Acquire() {
-        static_assert(std::derived_from<Type, Recyclable>, "Recycler element must be derived from Recyclable");
-
+    requires std::derived_from<T, Recyclable>
+    Recyclable *Recycler<T>::Acquire() {
         if (kUsage < 0) {
             throw std::runtime_error("Recycler is not yet initial");
         }
@@ -151,62 +127,68 @@ namespace uranus {
 
             ++kUsage;
 
-            elem->OnAcquire();
+            elem->Initial();
             return elem;
         }
 
         auto *elem = this->Create(RecyclerHandle(this));
         ++kUsage;
 
-        elem->OnAcquire();
+        elem->Initial();
         return elem;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     Recycler<T>::TypeUnique Recycler<T>::AcquireUnique() {
-        auto *ptr = this->Acquire();
-        if (ptr != nullptr) {
-            return { ptr, RecyclerDeleter{} };
-        }
-        return nullptr;
+        auto *raw = this->Acquire();
+        assert(dynamic_cast<Type *>(raw) != nullptr);
+        assert(static_cast<Type *>(raw) == dynamic_cast<Type *>(raw));
+        return { static_cast<Type *>(raw), RecyclerDeleter{} };
     }
 
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     Recycler<T>::TypeShared Recycler<T>::AcquireShared() {
-        auto *ptr = this->Acquire();
-        if (ptr != nullptr) {
-            return { ptr, RecyclerDeleter{} };
-        }
-        return nullptr;
+        auto *raw = this->Acquire();
+        assert(dynamic_cast<Type *>(raw) != nullptr);
+        assert(static_cast<Type *>(raw) == dynamic_cast<Type *>(raw));
+        return { static_cast<Type *>(raw), RecyclerDeleter{} };
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     void Recycler<T>::SetHalfCollect(const int num) {
         half_collect_ = num;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     void Recycler<T>::SetFullCollect(const int num) {
         full_collect_ = num;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     void Recycler<T>::SetMinimumCapacity(const int num) {
         min_capacity_ = num;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     void Recycler<T>::SetCollectThreshold(const double threshold) {
         collect_threshold_ = threshold;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     void Recycler<T>::SetCollectRate(const double rate) {
         collect_rate_ = rate;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     void Recycler<T>::Shrink() {
         const size_t idle  = kStack.size();
         const size_t total = kUsage + idle;
@@ -235,11 +217,13 @@ namespace uranus {
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     bool Recycler<T>::IsInitialized() noexcept {
         return kThreadID != std::thread::id() && kUsage >= 0;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     void Recycler<T>::Initial(const size_t capacity) {
         if (kThreadID == std::thread::id()) {
             kThreadID = std::this_thread::get_id();
@@ -261,25 +245,32 @@ namespace uranus {
     }
 
     template<class T>
-    void Recycler<T>::Recycle(const ThreadID tid, Type *ptr) {
-        if (!ptr)
+    requires std::derived_from<T, Recyclable>
+    void Recycler<T>::Recycle(const ThreadID tid, Recyclable *ptr) {
+        if (ptr == nullptr)
             return;
 
+        assert(dynamic_cast<Type *>(ptr) != nullptr);
+        assert(static_cast<Type *>(ptr) == dynamic_cast<Type *>(ptr));
+
+        auto *elem = static_cast<Type *>(ptr);
+
         if (tid == kThreadID) {
-            kStack.push(ptr);
+            kStack.push(elem);
             --kUsage;
             return;
         }
 
         if (auto *weak = GetWeakQueue(tid)) {
-            weak->enqueue(ptr);
+            weak->enqueue(elem);
             return;
         }
 
-        delete ptr;
+        delete elem;
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     ConcurrentQueue<typename Recycler<T>::Type *> *Recycler<T>::GetWeakQueue(const ThreadID tid) const {
         shared_lock lock(mutex_);
         const auto it = weak_queue_.find(tid);
@@ -287,44 +278,7 @@ namespace uranus {
     }
 
     template<class T>
-    constexpr void Recycler<T>::RecyclerDeleter::operator()(Type *ptr) const noexcept {
-        static_assert(std::derived_from<Type, Recyclable>, "Recycler element must be derived from Recyclable");
-        if (ptr) {
-            ptr->Recycle();
-        }
-    }
-
-    template<class T>
-    Recycler<T>::RecyclerHandle::RecyclerHandle(Recycler *ptr)
-        : owner(ptr),
-          tid(std::this_thread::get_id()) {
-        static_assert(std::derived_from<Type, Recyclable>, "Recycler element must be derived from Recyclable");
-    }
-
-    template<class T>
-    Recycler<T>::RecyclerHandle::RecyclerHandle(const RecyclerHandle &rhs)
-        : owner(rhs.owner),
-          tid(rhs.tid) {
-    }
-
-    template<class T>
-    void Recycler<T>::RecyclerHandle::OnAcquire() {
-        flag.clear(std::memory_order_release);
-    }
-
-    template<class T>
-    void Recycler<T>::RecyclerHandle::OnRecycle(Type *ptr) {
-        if (flag.test_and_set(std::memory_order_acquire))
-            return;
-
-        if (owner) {
-            owner->Recycle(tid, ptr);
-            return;
-        }
-        delete ptr;
-    }
-
-    template<class T>
+    requires std::derived_from<T, Recyclable>
     Recycler<T>::Recycler()
         : half_collect_(kRecyclerHalfCollect),
           full_collect_(kRecyclerFullCollect),
@@ -334,6 +288,7 @@ namespace uranus {
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     Recycler<T>::~Recycler() {
         while (!kStack.empty()) {
             delete kStack.top();
@@ -368,57 +323,15 @@ namespace uranus {
     }
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     thread_local stack<kClearType<T> *, vector<kClearType<T> *> > Recycler<T>::kStack;
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     thread_local ThreadID Recycler<T>::kThreadID;
 
     template<class T>
+    requires std::derived_from<T, Recyclable>
     thread_local int64_t Recycler<T>::kUsage = -1;
 }
 
-
-#define DECLARE_RECYCLER_GET(type)                                  \
-private:                                                            \
-    template<class T>                                               \
-    friend class uranus::Recycler;                                  \
-    friend class _##type##Pool;                                     \
-    using type##RecyclerHandle = Recycler<type>::RecyclerHandle;    \
-public:                                                             \
-    using type##Unique = Recycler<type>::TypeUnique;                \
-    using type##Shared = Recycler<type>::TypeShared;                \
-    static type *Get();                                             \
-    static type##Unique GetUnique();                                \
-    static type##Shared GetShared();                                \
-    static void ShrinkPool();                                       \
-private:
-
-
-#define IMPLEMENT_RECYCLER_GET(type)                            \
-class _##type##Pool final : public Recycler<type> {             \
-    friend class type;                                          \
-protected:                                                      \
-    type *Create(const RecyclerHandle &handle) const override { \
-        return new type(handle);                                \
-    }                                                           \
-public:                                                         \
-    static _##type##Pool *Instance() {                          \
-        static auto *_inst = new _##type##Pool();               \
-        if (!IsInitialized()) {                                 \
-            _inst->Initial();                                   \
-        }                                                       \
-        return _inst;                                           \
-    }                                                           \
-};                                                              \
-type *type::Get() {                                             \
-    return _##type##Pool::Instance()->Acquire();                \
-}                                                               \
-type::type##Unique type::GetUnique() {                          \
-    return _##type##Pool::Instance()->AcquireUnique();          \
-}                                                               \
-type::type##Shared type::GetShared() {                          \
-    return _##type##Pool::Instance()->AcquireShared();          \
-}                                                               \
-void type::ShrinkPool() {                                       \
-    _##type##Pool::Instance()->Shrink();                        \
-}

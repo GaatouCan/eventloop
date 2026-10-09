@@ -1,11 +1,13 @@
 #include "actor/Package.h"
 
+#include <common/Recycler.h>
+
 namespace uranus::actor {
 
     IMPLEMENT_RECYCLER_GET(Package)
 
-    Package::Package(const PackageRecyclerHandle &handle)
-        : handle_(handle),
+    Package::Package(PackageRecyclerHandle &&handle)
+        : handle_(std::move(handle)),
           id_(-1) {
     }
 
@@ -62,14 +64,14 @@ namespace uranus::actor {
         return { reinterpret_cast<const char*>(payload_.data()), payload_.size() };
     }
 
-    void Package::OnAcquire() {
-        handle_.OnAcquire();
+    void Package::Initial() {
+        handle_.Initial();
     }
 
     void Package::Recycle() {
         id_ = -1;
         payload_.clear();
-        handle_.OnRecycle(this);
+        handle_.Recycle(this);
     }
 
     void Package::CopyFrom(const Message *other) {

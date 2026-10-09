@@ -13,6 +13,9 @@ namespace uranus::eventloop {
     template<class Ex>
     class Executor;
 
+    template<class T>
+    using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
+
     template<class Ex>
     class EventLoop {
 

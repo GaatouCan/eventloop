@@ -3,9 +3,11 @@
 #include "actor.export.h"
 
 #include <common/BufferHeap.h>
-#include <common/Recycler.h>
+#include <common/Recyclable.h>
 #include <network/Message.h>
 
+#include <string>
+#include <vector>
 
 namespace uranus::actor {
 
@@ -17,7 +19,7 @@ namespace uranus::actor {
 
         DECLARE_RECYCLER_GET(Package)
 
-        explicit Package(const PackageRecyclerHandle &handle);
+        explicit Package(PackageRecyclerHandle &&handle);
         ~Package() override;
 
     public:
@@ -41,7 +43,7 @@ namespace uranus::actor {
         void TakeFrom(Message *) noexcept override;
 
     protected:
-        void OnAcquire() override;
+        void Initial() override;
 
     private:
         PackageRecyclerHandle handle_;

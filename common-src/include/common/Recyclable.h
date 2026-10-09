@@ -1,12 +1,15 @@
 #pragma once
 
-#include "common.export.h"
-
+#include "BaseRecycler.h"
 #include "FinallyScope.h"
 
 namespace uranus {
 
     class COMMON_API Recyclable {
+
+        template<class T>
+        requires std::derived_from<T, Recyclable>
+        friend class Recycler;
 
     public:
         Recyclable();
@@ -26,6 +29,6 @@ namespace uranus {
         }
 
     protected:
-        virtual void OnAcquire() = 0;
+        virtual void Initial() = 0;
     };
 }
