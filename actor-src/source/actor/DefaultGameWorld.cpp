@@ -11,10 +11,6 @@ namespace uranus::actor {
     DefaultGameWorld::~DefaultGameWorld() {
     }
 
-    // shared_ptr<spdlog::logger> DefaultGameWorld::GetLogger() const noexcept {
-    //     return spdlog::get(kDefaultGameWorldLogger);
-    // }
-
     void DefaultGameWorld::Run(const int num) {
         DefaultEventLoop::Run(num);
     }

@@ -108,19 +108,19 @@ namespace uranus::runtime {
 
         auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
         const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
-        SPDLOG_LOGGER_INFO(world->GetEventLoopLogger(), "Created service cell[{}]", path);
+        SPDLOG_INFO("Created service cell[{}]", path);
 
         // TODO: Add handlers
 
         const auto real_name = std::string("extend.") + path;
         auto handle = CreateInstance(real_name, shell.get());
         if (handle == nullptr) {
-            SPDLOG_LOGGER_INFO(world->GetEventLoopLogger(), "Create service instance failed: {}", real_name);
+            SPDLOG_INFO("Create service instance failed: {}", real_name);
             return;
         }
 
         const ServiceID sid{ cfg->GetServerID(), id_alloc_.AcquireID() };
-        SPDLOG_LOGGER_INFO(world->GetEventLoopLogger(), "Created service instance[{} - {}]", sid, path);
+        SPDLOG_INFO("Created service instance[{} - {}]", sid, path);
 
         shell->InitialService(sid, std::move(handle));
 
@@ -137,7 +137,7 @@ namespace uranus::runtime {
             extend_to_id_[name] = sid;
         }
 
-        SPDLOG_LOGGER_INFO(world->GetEventLoopLogger(), "Started service [{} - {}]", sid, name);
+        SPDLOG_INFO("Started service [{} - {}]", sid, name);
     }
 
     void ServiceManager::TerminateService(const ServiceID &sid) {
