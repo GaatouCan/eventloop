@@ -65,7 +65,7 @@ namespace uranus::runtime {
         }
     }
 
-    shared_ptr<ServiceShell> ServiceManager::Find(const ServiceID &sid, bool extend_hit) const {
+    shared_ptr<ServiceShell> ServiceManager::Find(const ServiceID &sid, const bool extend_hit) const {
         if (!GetWorld()->IsRunning())
             return nullptr;
 

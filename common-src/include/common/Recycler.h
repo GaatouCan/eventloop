@@ -1,5 +1,6 @@
 #pragma once
 
+#include "IdentFactory.h"
 #include "Recyclable.h"
 #include "internal/ConcurrentQueue.h"
 
@@ -9,6 +10,12 @@
 #include <vector>
 
 #include <absl/container/flat_hash_map.h>
+
+#ifdef RECYCLER_SPDLOG_ACTIVE
+#include <spdlog/spdlog.h>
+#include <spdlog/fmt/std.h>
+#include <spdlog/sinks/stdout_color_sinks.h>
+#endif
 
 
 namespace uranus {
@@ -25,6 +32,15 @@ namespace uranus {
 
     template<class T>
     using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
+
+    namespace detail {
+        class COMMON_API RecyclerIdentFactory final : public IdentFactory<int> {
+            RecyclerIdentFactory();
+            ~RecyclerIdentFactory() override;
+        public:
+            static RecyclerIdentFactory *Instance();
+        };
+    }
 
     template<class T>
     requires std::derived_from<T, Recyclable>
@@ -83,6 +99,13 @@ namespace uranus {
     private:
         ConcurrentQueue<Type *> *GetWeakQueue(ThreadID tid) const;
 
+    protected:
+        int id_;
+
+#ifdef RECYCLER_SPDLOG_ACTIVE
+        shared_ptr<spdlog::logger> logger_;
+#endif
+
     private:
         static thread_local stack<Type *, vector<Type *>> kStack;
         static thread_local ThreadID kThreadID;
@@ -115,8 +138,13 @@ namespace uranus {
                     if (num == 0)
                         break;
 
-                    while (num-- > 0)
+                    while (num-- > 0) {
                         kStack.push(bulk[num]);
+                    }
+
+#ifdef RECYCLER_SPDLOG_ACTIVE
+                    SPDLOG_LOGGER_TRACE(logger_, "Recycler[{} - {}] steal from weak, num: {}", id_, kThreadID, num);
+#endif
                 }
             }
         }
@@ -126,15 +154,21 @@ namespace uranus {
             kStack.pop();
 
             ++kUsage;
-
             elem->Initial();
+
+#ifdef RECYCLER_SPDLOG_ACTIVE
+            SPDLOG_LOGGER_TRACE(logger_, "Recycler[{} - {}] acquire element", id_, kThreadID);
+#endif
             return elem;
         }
 
         auto *elem = this->Create(RecyclerHandle(this));
         ++kUsage;
-
         elem->Initial();
+
+#ifdef RECYCLER_SPDLOG_ACTIVE
+        SPDLOG_LOGGER_TRACE(logger_, "Recycler[{} - {}] acquire element with construct", id_, kThreadID);
+#endif
         return elem;
     }
 
@@ -210,6 +244,10 @@ namespace uranus {
         if (num <= 0)
             return;
 
+#ifdef RECYCLER_SPDLOG_ACTIVE
+        SPDLOG_LOGGER_DEBUG(logger_, "Recycler[{}-{}] shrink, num: {}", id_, kThreadID, num);
+#endif
+
         while (num-- > 0 && !kStack.empty()) {
             delete kStack.top();
             kStack.pop();
@@ -238,6 +276,10 @@ namespace uranus {
             kStack.push(elem);
         }
 
+#ifdef RECYCLER_SPDLOG_ACTIVE
+        SPDLOG_LOGGER_DEBUG(logger_, "Recycler[{}-{}] initial with capacity: {}", kThreadID, id, capacity);
+#endif
+
         kUsage = 0;
 
         unique_lock lock(mutex_);
@@ -258,14 +300,23 @@ namespace uranus {
         if (tid == kThreadID) {
             kStack.push(elem);
             --kUsage;
+#ifdef RECYCLER_SPDLOG_ACTIVE
+            SPDLOG_LOGGER_TRACE(logger_, "Recycler[{}-{}] direct recycle", id_, kThreadID);
+#endif
             return;
         }
 
         if (auto *weak = GetWeakQueue(tid)) {
             weak->enqueue(elem);
+#ifdef RECYCLER_SPDLOG_ACTIVE
+            SPDLOG_LOGGER_TRACE(logger_, "Recycler[{}-{}] enqueue to weak", id_, kThreadID);
+#endif
             return;
         }
 
+#ifdef RECYCLER_SPDLOG_ACTIVE
+        SPDLOG_LOGGER_WARN(logger_, "Recycler[{}-{}] delete element in recycle", id_, kThreadID);
+#endif
         delete elem;
     }
 
@@ -280,11 +331,18 @@ namespace uranus {
     template<class T>
     requires std::derived_from<T, Recyclable>
     Recycler<T>::Recycler()
-        : half_collect_(kRecyclerHalfCollect),
+        : id_(detail::RecyclerIdentFactory::Instance()->AcquireID()),
+          half_collect_(kRecyclerHalfCollect),
           full_collect_(kRecyclerFullCollect),
           min_capacity_(kRecyclerMinimumCapacity),
           collect_threshold_(kRecyclerCollectThreshold),
           collect_rate_(kRecyclerCollectRate) {
+#ifdef RECYCLER_SPDLOG_ACTIVE
+        logger_ = spdlog::stdout_color_mt(fmt::format("Recycler_{}", id_));
+        logger_->set_level(spdlog::level::trace);
+
+        SPDLOG_LOGGER_INFO(logger_, "Recycler[{}](type: {}) created", id_, typeid(Type).name());
+#endif
     }
 
     template<class T>
@@ -295,7 +353,9 @@ namespace uranus {
             kStack.pop();
         }
 
-        ConcurrentQueue<Type *> *weak = nullptr; {
+        ConcurrentQueue<Type *> *weak = nullptr;
+
+        {
             unique_lock lock(mutex_);
             const auto it = weak_queue_.find(kThreadID);
             if (it != weak_queue_.end()) {
@@ -320,6 +380,10 @@ namespace uranus {
 
             delete weak;
         }
+#ifdef RECYCLER_SPDLOG_ACTIVE
+        SPDLOG_LOGGER_INFO(logger_, "Recycler[{}](type: {}) destroyed", id_, typeid(Type).name());
+#endif
+        detail::RecyclerIdentFactory::Instance()->RecycleID(id_);
     }
 
     template<class T>

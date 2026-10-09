@@ -99,6 +99,7 @@ namespace uranus::eventloop {
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
       SPDLOG_LOGGER_INFO(logger_, "EventLoop[{}] destroyed", loop_id_);
 #endif
+        detail::EventLoopIdentFactory::Instance()->RecycleID(loop_id_);
     }
 
     template<ExecutorType Exec>

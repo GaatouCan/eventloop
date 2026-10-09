@@ -28,7 +28,10 @@ target_include_directories(common
 )
 
 target_link_libraries(common PUBLIC mimalloc)
+target_link_libraries(common PUBLIC spdlog::spdlog)
 target_link_libraries(common PUBLIC absl::flat_hash_map)
+
+target_compile_definitions(common PUBLIC RECYCLER_SPDLOG_ACTIVE=1)
 
 set_target_properties(common PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(common PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)

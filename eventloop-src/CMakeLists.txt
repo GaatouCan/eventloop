@@ -36,8 +36,6 @@ endif ()
 target_compile_definitions(eventloop PUBLIC EVENTLOOP_SPDLOG_ACTIVE=1)
 
 target_link_libraries(eventloop PUBLIC common)
-target_link_libraries(eventloop PUBLIC spdlog::spdlog)
-target_link_libraries(eventloop PUBLIC absl::flat_hash_map)
 
 #if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
 #    target_link_libraries(eventloop PRIVATE Threads::Threads)
