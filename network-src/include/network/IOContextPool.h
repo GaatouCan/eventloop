@@ -1,7 +1,7 @@
 #pragma once
 
-#include "network.export.h"
 #include "common.h"
+#include "network.export.h"
 
 #include <common/noncopy.h>
 
