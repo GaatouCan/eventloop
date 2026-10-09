@@ -33,7 +33,7 @@ namespace uranus::runtime {
             module->OnStart();
         }
         // TODO
-        DefaultEventLoop::Run(num);
+        DefaultGameWorld::Run(num);
     }
 
     void GameWorldEngine::Start(const int num) {
@@ -41,13 +41,13 @@ namespace uranus::runtime {
         for (const auto &module: modules_ | std::views::values) {
             module->OnStart();
         }
-        DefaultEventLoop::Start(num);
+        DefaultGameWorld::Start(num);
     }
 
     void GameWorldEngine::ShutdownGracefully() {
         for (const auto &module: modules_ | std::views::values) {
             module->OnTerminate();
         }
-        DefaultEventLoop::ShutdownGracefully();
+        DefaultGameWorld::ShutdownGracefully();
     }
 }

@@ -14,6 +14,7 @@
 namespace uranus::runtime {
 
     using std::shared_ptr;
+    using std::shared_mutex;
     using actor::DataAsset;
     using actor::GameWorld;
     using actor::ServerModule;
@@ -79,4 +80,12 @@ namespace uranus::runtime {
         flat_hash_map<string, ServiceID> core_to_id_;
         flat_hash_map<string, ServiceID> extend_to_id_;
     };
+
+    template<class T>
+    requires std::derived_from<T, BaseService>
+    void ServiceManager::RegisterServiceT(const string &path) {
+        this->RegisterService(path, [](ActorContext *ctx) {
+            return new T(ctx);
+        });
+    }
 }

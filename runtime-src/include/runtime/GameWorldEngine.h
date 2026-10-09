@@ -3,7 +3,7 @@
 #include "runtime.export.h"
 
 #include <absl/container/flat_hash_map.h>
-#include <actor/GameWorld.h>
+#include <actor/DefaultGameWorld.h>
 #include <eventloop/DefaultEventLoop.h>
 
 namespace uranus::runtime {
@@ -13,12 +13,12 @@ namespace uranus::runtime {
     using std::make_unique;
     using absl::flat_hash_map;
     using eventloop::DefaultEventLoop;
-    using actor::GameWorld;
+    using actor::DefaultGameWorld;
     using actor::Envelope;
     using actor::ServerModule;
 
 
-    class RUNTIME_API GameWorldEngine final : public GameWorld, public DefaultEventLoop<Envelope> {
+    class RUNTIME_API GameWorldEngine final : public DefaultGameWorld {
 
     public:
         GameWorldEngine();
