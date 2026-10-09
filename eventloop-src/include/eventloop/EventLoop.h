@@ -47,7 +47,7 @@ namespace uranus::eventloop {
         [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> GetAllExecutors() const = 0;
 
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-        [[nodiscard]] virtual shared_ptr<spdlog::logger> GetLogger() const = 0;
+        [[nodiscard]] virtual shared_ptr<spdlog::logger> GetEventLoopLogger() const = 0;
 #endif
     };
 }

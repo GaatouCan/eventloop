@@ -31,7 +31,7 @@ namespace uranus::eventloop {
 
         if (auto *loop = this->GetDefaultEventLoop()) {
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_INFO(loop->GetLogger(),
+            SPDLOG_LOGGER_INFO(loop->GetEventLoopLogger(),
                 "Executor[{}] try to register to event loop[{}]",
                 this->GetExecutorID().index, loop->GetEventLoopID()
             );
@@ -68,7 +68,7 @@ namespace uranus::eventloop {
         // Without a worker owner, this producer owes a primary-queue opportunity.
         if (auto *loop = this->GetDefaultEventLoop()) {
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_TRACE(loop->GetLogger(),
+            SPDLOG_LOGGER_TRACE(loop->GetEventLoopLogger(),
                 "Executor[{}-{}] received element and enqueue",
                 this->GetExecutorID().loop, this->GetExecutorID().index
             );
@@ -96,7 +96,7 @@ namespace uranus::eventloop {
         const size_t num = queue_.try_dequeue_bulk(consumer_token_, bulk.begin(), count);
 
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-        SPDLOG_LOGGER_TRACE(this->GetDefaultEventLoop()->GetLogger(),
+        SPDLOG_LOGGER_TRACE(this->GetEventLoop()->GetEventLoopLogger(),
             "Executor[{}-{}] dequeue {} element(s)",
             this->GetExecutorID().loop, this->GetExecutorID().index, num
         );
@@ -108,7 +108,7 @@ namespace uranus::eventloop {
                 return false;
 
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_TRACE(this->GetDefaultEventLoop()->GetLogger(),
+            SPDLOG_LOGGER_TRACE(this->GetEventLoop()->GetEventLoopLogger(),
                 "Executor[{}-{}] processing[{}/{}]...",
                 this->GetExecutorID().loop, this->GetExecutorID().index, idx, num
             );
@@ -141,7 +141,7 @@ namespace uranus::eventloop {
             ExecutableType item;
             if (ret = queue_.try_dequeue(consumer_token_, item); ret) {
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-                SPDLOG_LOGGER_TRACE(this->GetDefaultEventLoop()->GetLogger(),
+                SPDLOG_LOGGER_TRACE(this->GetEventLoop()->GetEventLoopLogger(),
                     "Executor[{}-{}] dispose element...",
                     this->GetExecutorID().loop, this->GetExecutorID().index
                 );
@@ -167,7 +167,7 @@ namespace uranus::eventloop {
         // With no worker owner, request a cleanup node; primary-queue membership is checked under its lock.
         if (auto *loop = this->GetDefaultEventLoop()) {
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_INFO(loop->GetLogger(),
+            SPDLOG_LOGGER_INFO(loop->GetEventLoopLogger(),
                 "Executor[{}-{}] shutdown and enqueue",
                 this->GetExecutorID().loop, this->GetExecutorID().index
             );

@@ -55,7 +55,7 @@ namespace uranus::eventloop {
         [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> GetAllExecutors() const override;
 
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
-        [[nodiscard]] shared_ptr<spdlog::logger> GetLogger() const override;
+        [[nodiscard]] shared_ptr<spdlog::logger> GetEventLoopLogger() const override;
 #endif
 
     protected:
@@ -158,7 +158,7 @@ namespace uranus::eventloop {
 
 #ifdef EVENTLOOP_SPDLOG_ACTIVE
     template<ExecutorType Exec>
-    shared_ptr<spdlog::logger> AbstractEventLoop<Exec>::GetLogger() const {
+    shared_ptr<spdlog::logger> AbstractEventLoop<Exec>::GetEventLoopLogger() const {
         return logger_;
     }
 #endif
