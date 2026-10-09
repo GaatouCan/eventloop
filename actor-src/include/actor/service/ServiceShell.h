@@ -12,7 +12,7 @@ namespace uranus::actor {
         ServiceShell(GameWorld *world, const ExecutorID &id);
         ~ServiceShell() override;
 
-        void InitialService(const ServiceID &sid, ActorHandle &&handle, const DataAsset *data);
+        void InitialService(const ServiceID &sid, ActorHandle &&handle, const DataAsset *data = nullptr);
 
         void SetServiceID(const ServiceID &sid);
         [[nodiscard]] ServiceID GetServiceID() const;

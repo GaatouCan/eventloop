@@ -29,6 +29,10 @@ namespace uranus::actor {
         void RegisterModuleT(Args &&... args);
 
         [[nodiscard]] virtual ServerModule *GetModule(const string &name) const = 0;
+
+        template<class T>
+        requires std::derived_from<T, ServerModule>
+        T *GetModuleT(const string &name);
     };
 
     template<class T, class ... Args>
@@ -36,6 +40,13 @@ namespace uranus::actor {
     void GameWorld::RegisterModuleT(Args &&...args) {
         auto module = make_unique<T>(this, std::forward<Args>(args)...);
         this->RegisterModule(std::move(module));
+    }
+
+    template<class T>
+    requires std::derived_from<T, ServerModule>
+    T *GameWorld::GetModuleT(const string &name) {
+        auto *res = this->GetModule(name);
+        return res != nullptr ? dynamic_cast<T *>(res) : nullptr;
     }
 }
 

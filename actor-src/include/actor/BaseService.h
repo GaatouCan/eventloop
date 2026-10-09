@@ -14,5 +14,7 @@ namespace uranus::actor {
     public:
         explicit BaseService(ActorContext *ctx);
         ~BaseService() override;
+
+        [[nodiscard]] virtual std::string GetServiceName() const = 0;
     };
 }

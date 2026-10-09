@@ -1,5 +1,6 @@
 #include "runtime/service/ServiceManager.h"
-
+#include "runtime/GameWorldEngine.h"
+#include "runtime/config/ConfigManager.h"
 
 #include <common/utils.h>
 
@@ -98,6 +99,38 @@ namespace uranus::runtime {
     }
 
     void ServiceManager::LaunchService(const string &path, const DataAsset *data) {
+        if (!GetWorld()->IsRunning())
+            return;
+
+        const auto *cfg = GET_MODULE(GetWorld(), ConfigManager);
+
+        auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
+        const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
+
+        // TODO: Add handlers
+
+        const auto real_name = std::string("extend.") + path;
+        auto handle = CreateInstance(real_name, shell.get());
+        if (handle == nullptr) {
+            return;
+        }
+
+        const ServiceID sid{ cfg->GetServerID(), id_alloc_.AcquireID() };
+
+        shell->InitialService(sid, std::move(handle));
+
+        {
+            unique_lock lock(mtx_);
+            extend_services_[sid] = shell;
+        }
+
+        shell->Start();
+
+        const auto name = shell->GetActor()->GetServiceName();
+        {
+            unique_lock lock(cache_mtx_);
+            extend_to_id_[name] = sid;
+        }
     }
 
     void ServiceManager::TerminateService(const ServiceID &sid) {
