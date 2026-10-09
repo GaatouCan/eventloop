@@ -6,11 +6,13 @@
 
 #include <absl/strings/str_split.h>
 #include <spdlog/spdlog.h>
+#include <yaml-cpp/yaml.h>
 
 namespace uranus::runtime {
 
     using actor::kInvalidServiceID;
     using actor::kServiceIDKey;
+    namespace fs = std::filesystem;
 
     static constexpr auto kCoreServiceDirectory = "core";
     static constexpr auto kExtendServiceDirectory = "extend";
@@ -106,16 +108,19 @@ namespace uranus::runtime {
 
         auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
         const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
+        SPDLOG_LOGGER_INFO(world->GetLogger(), "Created service cell[{}]", path);
 
         // TODO: Add handlers
 
         const auto real_name = std::string("extend.") + path;
         auto handle = CreateInstance(real_name, shell.get());
         if (handle == nullptr) {
+            SPDLOG_LOGGER_INFO(world->GetLogger(), "Create service instance failed: {}", real_name);
             return;
         }
 
         const ServiceID sid{ cfg->GetServerID(), id_alloc_.AcquireID() };
+        SPDLOG_LOGGER_INFO(world->GetLogger(), "Created service instance[{} - {}]", sid, path);
 
         shell->InitialService(sid, std::move(handle));
 
@@ -125,26 +130,241 @@ namespace uranus::runtime {
         }
 
         shell->Start();
-
         const auto name = shell->GetActor()->GetServiceName();
+
         {
             unique_lock lock(cache_mtx_);
             extend_to_id_[name] = sid;
         }
+
+        SPDLOG_LOGGER_INFO(world->GetLogger(), "Started service [{} - {}]", sid, name);
     }
 
     void ServiceManager::TerminateService(const ServiceID &sid) {
+        if (!GetWorld()->IsRunning())
+            return;
+
+        shared_ptr<ServiceShell> ser;
+
+        {
+            unique_lock lock(mtx_);
+            const auto iter = extend_services_.find(sid);
+            if (iter == extend_services_.end())
+                return;
+
+            ser = iter->second;
+            extend_services_.erase(iter);
+        }
+
+        if (ser == nullptr)
+            return;
+
+        {
+            const auto name = ser->GetActor()->GetServiceName();
+
+            unique_lock lock(cache_mtx_);
+            const auto it = extend_to_id_.find(name);
+
+            // Can not terminate core service
+            if (it == extend_to_id_.end())
+                return;
+
+            extend_to_id_.erase(it);
+        }
+
+        ser->RemoveAttribute(kServiceIDKey);
+        ser->Shutdown();
+
+        id_alloc_.RecycleID(sid.unique_id);
     }
 
     ServiceManager::ServiceHandle ServiceManager::CreateInstance(const string &path, ActorContext *ctx) {
+        if (path.empty())
+            return nullptr;
+
+        const std::vector<std::string_view> list = absl::StrSplit(path, '.');
+        if (path.size() < 2)
+            return nullptr;
+
+        if (list[0] != "core" && list[0] != "extend")
+            return nullptr;
+
+        if (list[1].empty())
+            return nullptr;
+
+        if (list[0] == "core") {
+            if (const auto iter = core_map_.find(list[1]); iter != core_map_.end()) {
+                auto *ser = std::invoke(iter->second.ctor, ctx);
+                return {ser, [node = &iter->second](BaseService *ptr) {
+                    if (node->del != nullptr) {
+                        std::invoke(node->del, ptr);
+                        return;
+                    }
+                    delete ptr;
+                }};
+            }
+        } else if (list[0] == "extend") {
+            if (const auto iter = extend_map_.find(list[1]); iter != extend_map_.end()) {
+                auto *ser = std::invoke(iter->second.ctor, ctx);
+                return {ser, [node = &iter->second](BaseService *ptr) {
+                    if (node->del != nullptr) {
+                        std::invoke(node->del, ptr);
+                        return;
+                    }
+                    delete ptr;
+                }};
+            }
+        }
+
+        return nullptr;
     }
 
     void ServiceManager::UpdateCache() {
+        unique_lock cache_lock(cache_mtx_);
+        core_to_id_.clear();
+        extend_to_id_.clear();
+
+        shared_lock lock(mtx_);
+        for (const auto &[key, val] : core_services_) {
+            core_to_id_[val->GetActor()->GetServiceName()] = key;
+        }
+        for (const auto &[key, val] : extend_services_) {
+            extend_to_id_[val->GetActor()->GetServiceName()] = key;
+        }
     }
 
     void ServiceManager::OnStart() {
+        auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
+        const auto *config = GET_MODULE(world, ConfigManager);
+
+        const auto core_dir = utils::GetExecutableDirectory() / kCoreServiceDirectory;
+        const auto extend_dir = utils::GetExecutableDirectory() / kExtendServiceDirectory;
+
+        if (!fs::exists(core_dir)) {
+            fs::create_directories(core_dir);
+            SPDLOG_INFO("Create core service library directory: {}", kCoreServiceDirectory);
+        }
+
+        for (const auto &entry : fs::directory_iterator(core_dir)) {
+            if (!entry.is_regular_file())
+                continue;
+
+            if (const auto &path = entry.path(); path.extension() == utils::kDynamicLibraryExtension) {
+                const auto name = path.stem().string();
+
+                if (core_map_.contains(name)) {
+                    continue;
+                }
+
+                SharedLibrary lib(path);
+                if (!lib) {
+                    SPDLOG_WARN("Failed to load service library: {}", name);
+                    continue;
+                }
+
+                const auto ctor = lib.GetSymbol<CreatorPointer>("CreateInstance");
+                const auto dtor = lib.GetSymbol<DeleterPointer>("DestroyInstance");
+
+                if (ctor == nullptr || dtor == nullptr) {
+                    SPDLOG_WARN("Failed to load service library creator or deleter: {}", name);
+                    continue;
+                }
+
+                auto &node = core_map_[name];
+
+                node.lib = lib;
+                node.ctor = ctor;
+                node.del = dtor;
+
+                SPDLOG_INFO("Load service library: core.{}", name);
+            }
+        }
+
+        if (!fs::exists(extend_dir)) {
+            fs::create_directories(extend_dir);
+            SPDLOG_INFO("Create extend service library directory: {}", kExtendServiceDirectory);
+        }
+
+        for (const auto &entry : fs::directory_iterator(extend_dir)) {
+            if (!entry.is_regular_file())
+                continue;
+
+            if (const auto &path = entry.path(); path.extension() == utils::kDynamicLibraryExtension) {
+                const auto name = path.stem().string();
+
+                if (extend_map_.contains(name)) {
+                    continue;
+                }
+
+                SharedLibrary lib(path);
+                if (!lib) {
+                    SPDLOG_WARN("Failed to load service library: {}", name);
+                    continue;
+                }
+
+                const auto ctor = lib.GetSymbol<CreatorPointer>("CreateInstance");
+                const auto dtor = lib.GetSymbol<DeleterPointer>("DestroyInstance");
+
+                if (ctor == nullptr || dtor == nullptr) {
+                    SPDLOG_WARN("Failed to load service library creator or deleter: {}", name);
+                    continue;
+                }
+
+                auto &node = extend_map_[name];
+
+                node.lib = lib;
+                node.ctor = ctor;
+                node.del = dtor;
+
+                SPDLOG_INFO("Load service library: extend.{}", name);
+            }
+        }
+
+        const auto &cfg = config->GetServerConfig();
+        const auto server_id = config->GetServerID();
+
+        for (const auto &item : cfg["server"]["service"]["core"]) {
+            const auto filename = item.as<std::string>();
+            const auto real_name = std::string("core.") + filename;
+
+            const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
+            // TODO: Add handlers
+
+            SPDLOG_INFO("Create service cell[{}]", filename);
+
+            auto handle = CreateInstance(real_name, shell.get());
+
+            if (handle == nullptr) {
+                SPDLOG_ERROR("Failed to create service [{}]", real_name);
+                exit(-1);
+            }
+
+            const ServiceID sid{ server_id, id_alloc_.AcquireID() };
+            shell->InitialService(sid, std::move(handle));
+
+            core_services_.insert_or_assign(sid, shell);
+            SPDLOG_INFO("Created service instance[{} - {}]", sid, filename);
+        }
+
+        for (const auto &[sid, ctx] : core_services_) {
+            ctx->Start();
+
+            const auto name = ctx->GetActor()->GetServiceName();
+            SPDLOG_INFO("Started service [{} - {}]", sid, name);
+
+            core_to_id_[name] = sid;
+        }
     }
 
     void ServiceManager::OnTerminate() {
+        for (const auto &[sid, ctx] : core_services_) {
+            ctx->Shutdown();
+            SPDLOG_INFO("Stopped service [{} - {}]", sid, ctx->GetActor()->GetServiceName());
+        }
+
+        for (const auto &[sid, ctx] : extend_services_) {
+            ctx->Shutdown();
+            SPDLOG_INFO("Stopped service [{} - {}]", sid, ctx->GetActor()->GetServiceName());
+        }
     }
 }

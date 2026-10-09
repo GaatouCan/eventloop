@@ -17,6 +17,7 @@ namespace uranus::runtime {
     using std::shared_mutex;
     using std::shared_lock;
     using std::unique_lock;
+    using std::make_shared;
     using actor::DataAsset;
     using actor::GameWorld;
     using actor::ServerModule;
