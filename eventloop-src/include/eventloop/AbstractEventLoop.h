@@ -42,7 +42,7 @@ namespace uranus::eventloop {
         AbstractEventLoop();
         ~AbstractEventLoop() override;
 
-        [[nodiscard]] int32_t GetEventLoopID() const noexcept;
+        [[nodiscard]] int32_t GetEventLoopID() const noexcept override;
 
         template<class LoopType, class T, class... Args>
         shared_ptr<kClearType<T>> BuildExecutor(Args &&... args);
