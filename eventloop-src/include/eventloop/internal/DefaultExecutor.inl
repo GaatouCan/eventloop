@@ -33,7 +33,8 @@ namespace uranus::eventloop {
             if (auto logger = this->GetLogger()) {
                 SPDLOG_LOGGER_INFO(logger,
                     "Executor[{}] try to register to event loop[{}]",
-                    this->GetExecutorID(), loop->GetEventLoopName());
+                    this->GetExecutorID().index, loop->GetEventLoopID()
+                );
             }
 
             loop->RegisterExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
@@ -69,7 +70,8 @@ namespace uranus::eventloop {
             if (auto logger = this->GetLogger()) {
                 SPDLOG_LOGGER_TRACE(logger,
                     "Executor[{}-{}] received element and enqueue",
-                    loop->GetEventLoopName(), this->GetExecutorID());
+                    this->GetExecutorID().loop, this->GetExecutorID().index
+                );
             }
 
             loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
@@ -102,7 +104,8 @@ namespace uranus::eventloop {
         if (auto logger = this->GetLogger()) {
             SPDLOG_LOGGER_TRACE(logger,
                 "Executor[{}-{}] dequeue {} element(s)",
-                this->GetEventLoop()->GetEventLoopName(), this->GetEventLoopID().index, num);
+                this->GetExecutorID().loop, this->GetExecutorID().index, num
+            );
         }
 
         for (size_t idx = 0; idx < num; idx++) {
@@ -113,7 +116,8 @@ namespace uranus::eventloop {
             if (auto logger = this->GetLogger()) {
                 SPDLOG_LOGGER_TRACE(logger,
                     "Executor[{}-{}] processing[{}/{}]...",
-                    this->GetEventLoop()->GetEventLoopName(), this->GetExecutorID(), idx, num);
+                    this->GetExecutorID().loop, this->GetExecutorID().index, idx, num
+                );
             }
 
             this->ProcessExecutable(std::move(bulk[idx]));
@@ -145,7 +149,8 @@ namespace uranus::eventloop {
                 if (auto logger = this->GetLogger()) {
                     SPDLOG_LOGGER_TRACE(logger,
                         "Executor[{}-{}] dispose element...",
-                        this->GetEventLoop()->GetEventLoopName(), this->GetExecutorID());
+                        this->GetExecutorID().loop, this->GetExecutorID().index
+                    );
                 }
 
                 this->DisposeExecutable(std::move(item));
@@ -171,7 +176,8 @@ namespace uranus::eventloop {
             if (auto logger = loop->GetLogger()) {
                 SPDLOG_LOGGER_INFO(logger,
                     "Executor[{}-{}] shutdown and enqueue",
-                    loop->GetEventLoopName(), this->GetExecutorID());
+                    this->GetExecutorID().loop, this->GetExecutorID().index
+                );
             }
 
             loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));

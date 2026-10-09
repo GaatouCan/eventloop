@@ -22,10 +22,6 @@ namespace uranus::actor {
 
         DISABLE_COPY_MOVE(GameWorld)
 
-        [[nodiscard]] const char *GetEventLoopName() const noexcept override {
-            return "GameWorld";
-        }
-
         virtual void RegisterModule(unique_ptr<ServerModule> &&module) = 0;
 
         template<class T, class... Args>

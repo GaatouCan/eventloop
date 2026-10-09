@@ -20,6 +20,17 @@ namespace uranus::eventloop {
     using std::vector;
     using absl::flat_hash_map;
 
+    namespace detail {
+        class EVENTLOOP_API EventLoopIdentFactory final : public IdentFactory<int32_t> {
+
+            EventLoopIdentFactory();
+            ~EventLoopIdentFactory() override;
+
+        public:
+            static EventLoopIdentFactory *Instance();
+        };
+    }
+
 
     template<ExecutorType Exec>
     class AbstractEventLoop : public virtual EventLoop<typename Exec::ExecutableType> {
@@ -30,6 +41,8 @@ namespace uranus::eventloop {
 
         AbstractEventLoop();
         ~AbstractEventLoop() override;
+
+        [[nodiscard]] int32_t GetEventLoopID() const noexcept;
 
         template<class LoopType, class T, class... Args>
         shared_ptr<kClearType<T>> BuildExecutor(Args &&... args);
@@ -48,7 +61,8 @@ namespace uranus::eventloop {
         virtual void RemoveExecutor(const shared_ptr<ExecutorType> &exec);
 
     private:
-        IdentAllocator<ExecutorID, true> id_alloc_;
+        const int32_t loop_id_;
+        IdentAllocator<int32_t, true> id_alloc_;
 
     protected:
         mutable shared_mutex exec_mtx_;
@@ -57,13 +71,19 @@ namespace uranus::eventloop {
 
     template<ExecutorType Ex>
     AbstractEventLoop<Ex>::AbstractEventLoop()
-        : id_alloc_(1) {
+        : loop_id_(detail::EventLoopIdentFactory::Instance()->AcquireID()),
+          id_alloc_(1) {
         static_assert(std::derived_from<ExecutorType, Executor<ExecutableType>>);
     }
 
     template<ExecutorType Ex>
     AbstractEventLoop<Ex>::~AbstractEventLoop() {
 
+    }
+
+    template<ExecutorType Exec>
+    int32_t AbstractEventLoop<Exec>::GetEventLoopID() const noexcept {
+        return loop_id_;
     }
 
     template<ExecutorType Ex>
@@ -77,16 +97,17 @@ namespace uranus::eventloop {
             throw std::bad_cast();
         }
 
-        const ExecutorID id = id_alloc_.AcquireID();
+        const int32_t idx = id_alloc_.AcquireID();
+        const ExecutorID id(loop_id_, idx);
 
         auto exec = make_shared<kClearType<T>>(self, id, std::forward<Args>(args)...);
         if (exec == nullptr) {
-            id_alloc_.RecycleID(id);
+            id_alloc_.RecycleID(id.index);
             return nullptr;
         }
 
         if (auto logger = this->GetLogger()) {
-            SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] creat executor: {}", this->GetEventLoopName(), id);
+            SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] creat executor: {}", loop_id_, id.index);
         }
 
         return exec;
@@ -153,7 +174,7 @@ namespace uranus::eventloop {
             exec->Dispose();
 
             if (auto logger = this->GetLogger()) {
-                SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] remove executor: {}", this->GetEventLoopName(), id);
+                SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] remove executor: {}", loop_id_, id.index);
             }
 
             id_alloc_.RecycleID(id);
@@ -165,7 +186,7 @@ namespace uranus::eventloop {
         if (exec == nullptr)
             return;
 
-        const auto id = exec->GetExecutorID();
+        const ExecutorID id = exec->GetExecutorID();
 
         size_t count = 0;
         {
@@ -180,9 +201,9 @@ namespace uranus::eventloop {
             return;
 
         if (auto logger = this->GetLogger()) {
-            SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] remove executor: {}", this->GetEventLoopName(), id);
+            SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] remove executor: {}", loop_id_, id.index);
         }
 
-        id_alloc_.RecycleID(id);
+        id_alloc_.RecycleID(id.index);
     }
 }

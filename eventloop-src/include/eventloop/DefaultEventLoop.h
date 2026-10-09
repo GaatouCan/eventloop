@@ -151,7 +151,7 @@ namespace uranus::eventloop {
 namespace uranus::eventloop {
     template<class Ex>
     DefaultEventLoop<Ex>::DefaultEventLoop() {
-        // static_assert(std::derived_from<ExecutorType, DefaultExecutor<ExecutorType, ExecutableType>>);
+
     }
 
     template<class Ex>
@@ -231,7 +231,10 @@ namespace uranus::eventloop {
             }
 
             if (auto logger = this->GetLogger()) {
-                SPDLOG_LOGGER_INFO(logger, "EventLoop[{}] is shutting down", this->GetEventLoopName());
+                SPDLOG_LOGGER_INFO(logger,
+                    "EventLoop[{}] is shutting down",
+                    this->GetEventLoopID()
+                );
             }
 
             // Close admission once. Woken workers must reacquire mtx_, so they cannot
@@ -323,8 +326,10 @@ namespace uranus::eventloop {
 
             if (auto logger = this->GetLogger()) {
                 SPDLOG_LOGGER_INFO(logger,
-                    "Executor[{}] registered to EventLoop[{}]",
-                    exec->GetExecutorID(), this->GetEventLoopName());
+                    "EventLoop[{}] add executor[{}]",
+                    this->GetEventLoopID(),
+                    exec->GetExecutorID().index
+                );
             }
         }
 
@@ -368,8 +373,9 @@ namespace uranus::eventloop {
             if (auto logger = this->GetLogger()) {
                 SPDLOG_LOGGER_TRACE(logger,
                     "EventLoop[{}] enqueue executor[{}]",
-                    this->GetEventLoopName(),
-                    exec->GetExecutorID());
+                    this->GetEventLoopID(),
+                    exec->GetExecutorID().index
+                );
             }
         }
 
@@ -384,7 +390,9 @@ namespace uranus::eventloop {
         if (auto logger = this->GetLogger()) {
             SPDLOG_LOGGER_INFO(logger,
                 "EventLoop[{}] worker runs with weight[{}] in thread[{}]",
-                this->GetEventLoopName(), weight, std::this_thread::get_id());
+                this->GetEventLoopID(),
+                weight, std::this_thread::get_id()
+            );
         }
 
         while (true) {
@@ -426,7 +434,9 @@ namespace uranus::eventloop {
             if (auto logger = this->GetLogger()) {
                 SPDLOG_LOGGER_TRACE(logger,
                     "EventLoop[{}] dequeue executor[{}] and process it",
-                    this->GetEventLoopName(), exec->GetExecutorID());
+                    this->GetEventLoopID(),
+                    exec->GetExecutorID().index
+                );
             }
 
             const bool drained = exec->Process(weight);
@@ -446,7 +456,9 @@ namespace uranus::eventloop {
                 if (auto logger = this->GetLogger()) {
                     SPDLOG_LOGGER_TRACE(logger,
                         "EventLoop[{}] enqueue executor[{}] in loop",
-                        this->GetEventLoopName(), exec->GetExecutorID());
+                        this->GetEventLoopID(),
+                        exec->GetExecutorID().index
+                    );
                 }
 
                 cv_.notify_one();
