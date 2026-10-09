@@ -93,9 +93,9 @@ public:                                                             \
 };                                                                  \
 type *type::Get() {                                                 \
     auto *raw = _##type##Pool::Instance()->Acquire();               \
-    assert(dynamic_cast<type *>(raw) != nullptr);                   \
-    assert(static_cast<type *>(raw) == dynamic_cast<type *>(raw));  \
-    return static_cast<type *>(raw);                                \
+    auto *res = dynamic_cast<type *>(raw);                          \
+    assert(res != nullptr);                                         \
+    return res;                                                     \
 }                                                                   \
 type::type##Unique type::GetUnique() {                              \
     return _##type##Pool::Instance()->AcquireUnique();              \
