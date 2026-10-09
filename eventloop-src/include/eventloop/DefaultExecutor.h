@@ -3,8 +3,10 @@
 #include "AbstractExecutor.h"
 
 #include <common/internal/ConcurrentQueue.h>
-#include <spdlog/spdlog.h>
 
+#ifdef EVENTLOOP_SPDLOG_ACTIVE
+#include <spdlog/spdlog.h>
+#endif
 
 namespace uranus::eventloop {
 
@@ -77,8 +79,6 @@ namespace uranus::eventloop {
 
     protected:
         [[nodiscard]] DefaultEventLoop<Ex> *GetDefaultEventLoop() const;
-
-        [[nodiscard]] shared_ptr<spdlog::logger> GetLogger() const;
 
         /**
          * Processes one batch with positive weight as its size divisor. Returns false for

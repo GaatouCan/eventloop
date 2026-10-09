@@ -33,6 +33,8 @@ if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
     target_link_options(eventloop PUBLIC -fexperimental-library)
 endif ()
 
+target_compile_definitions(eventloop PUBLIC EVENTLOOP_SPDLOG_ACTIVE=1)
+
 target_link_libraries(eventloop PUBLIC common)
 target_link_libraries(eventloop PUBLIC spdlog::spdlog)
 target_link_libraries(eventloop PUBLIC absl::flat_hash_map)
