@@ -2,11 +2,14 @@
 
 #include "recycler.export.h"
 
+#include <concepts>
+#include <memory>
+
 namespace uranus::recycler {
 
     class RECYCLER_API Recyclable {
 
-        friend class Recycler;
+        friend class BaseRecycler;
 
     public:
         Recyclable();
@@ -28,6 +31,20 @@ namespace uranus::recycler {
     protected:
         virtual void Initial() = 0;
     };
+
+    namespace detail {
+        struct RECYCLER_API RecyclableDeleter final {
+            void operator()(Recyclable *ptr) const noexcept;
+        };
+    }
+
+    template<class T>
+    requires std::derived_from<T, Recyclable>
+    using RecyclableUnique = std::unique_ptr<T, detail::RecyclableDeleter>;
+
+    template<class T>
+    requires std::derived_from<T, Recyclable>
+    using RecyclableShared = std::shared_ptr<T>;
 }
 
 // #define DECLARE_RECYCLER_GET(type)                                          \

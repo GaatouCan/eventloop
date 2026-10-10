@@ -1,9 +1,9 @@
 #include "recycler/RecyclerHandle.h"
 #include "recycler/Recyclable.h"
-#include "recycler/Recycler.h"
+#include "recycler/BaseRecycler.h"
 
 namespace uranus::recycler {
-    RecyclerHandle::RecyclerHandle(Recycler *recycler)
+    RecyclerHandle::RecyclerHandle(BaseRecycler *recycler)
         : owner_(recycler),
           tid_(std::this_thread::get_id()) {
     }

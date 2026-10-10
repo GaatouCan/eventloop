@@ -28,18 +28,13 @@ target_include_directories(recycler
         PUBLIC $<INSTALL_INTERFACE:include>
 )
 
-if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    target_compile_options(recycler PUBLIC -fexperimental-library)
-    target_link_options(recycler PUBLIC -fexperimental-library)
-endif ()
-
-target_compile_definitions(recycler PUBLIC RECYCLER_SPDLOG_ACTIVE=1)
+#if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+#    target_compile_options(recycler PUBLIC -fexperimental-library)
+#    target_link_options(recycler PUBLIC -fexperimental-library)
+#endif ()
 
 target_link_libraries(recycler PUBLIC common)
-
-#if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-#    target_link_libraries(eventloop PRIVATE Threads::Threads)
-#endif ()
+target_link_libraries(recycler PUBLIC spdlog::spdlog)
 
 set_target_properties(recycler PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(recycler PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)

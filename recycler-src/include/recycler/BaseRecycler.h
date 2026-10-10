@@ -2,13 +2,15 @@
 
 #include "recycler.export.h"
 
-#include <common/internal/ConcurrentQueue.h>
+#include <common/ConcurrentQueue.h>
+#include <common/noncopy.h>
 
 #include <thread>
 #include <shared_mutex>
 #include <stack>
 #include <vector>
 #include <absl/container/flat_hash_map.h>
+
 
 namespace uranus::recycler {
 
@@ -26,8 +28,34 @@ namespace uranus::recycler {
 
     class Recyclable;
     class RecyclerHandle;
+    class BaseRecycler;
 
-    class RECYCLER_API Recycler {
+    namespace detail {
+        struct RecyclerDeleter final {
+            void operator()(Recyclable *ptr) const noexcept;
+        };
+
+        using RecyclerElement = unique_ptr<Recyclable, RecyclerDeleter>;
+
+        struct ThreadLocalData final {
+            BaseRecycler * const owner;
+            stack<RecyclerElement, vector<RecyclerElement>> stack;
+            ThreadID tid;
+            int64_t usage;
+
+            ThreadLocalData() = delete;
+
+            explicit ThreadLocalData(BaseRecycler *recycler);
+            ~ThreadLocalData();
+
+            DISABLE_COPY_MOVE(ThreadLocalData)
+        };
+    }
+
+    class RECYCLER_API BaseRecycler {
+
+        friend class detail::ThreadLocalData;
+        using QueueType = ConcurrentQueue<detail::RecyclerElement>;
 
         static constexpr int    kRecyclerHalfCollect        = 256;
         static constexpr int    kRecyclerFullCollect        = 512;
@@ -35,29 +63,14 @@ namespace uranus::recycler {
         static constexpr float  kRecyclerCollectRate        = 0.5f;
         static constexpr int    kRecyclerMinimumCapacity    = 64;
 
-        struct ElementDeleter final {
-            void operator()(Recyclable *ptr) const noexcept;
-        };
-
-        using Element = unique_ptr<Recyclable, ElementDeleter>;
-
-        struct ThreadLocalData final {
-            Recycler * const owner;
-            stack<Element, vector<Element>> stack;
-            ThreadID tid;
-            int64_t usage;
-
-            ThreadLocalData() = delete;
-
-            explicit ThreadLocalData(Recycler *recycler);
-            ~ThreadLocalData();
-        };
-
     protected:
-        Recycler();
-        virtual ~Recycler();
+
+        BaseRecycler();
+        virtual ~BaseRecycler();
 
     public:
+        DISABLE_COPY_MOVE(BaseRecycler)
+
         Recyclable *Acquire();
         void Recycle(ThreadID tid, Recyclable *ptr);
 
@@ -73,20 +86,20 @@ namespace uranus::recycler {
         virtual Recyclable *Create(RecyclerHandle &&handle) = 0;
 
     private:
-        [[nodiscard]] ThreadLocalData *GetThreadLocalData();
+        [[nodiscard]] detail::ThreadLocalData *GetThreadLocalData();
 
         void InsertWeakQueue(ThreadID tid);
         void EraseWeakQueue(ThreadID tid);
 
-        [[nodiscard]] ConcurrentQueue<Element> *GetWeakQueue(ThreadID id) const;
+        [[nodiscard]] QueueType *GetWeakQueue(ThreadID id) const;
 
-        bool TryEnqueueWeak(ThreadID tid, Element &&elem);
+        bool TryEnqueueWeak(ThreadID tid, detail::RecyclerElement &&elem);
 
     private:
         const int id_;
 
         mutable shared_mutex mutex_;
-        flat_hash_map<ThreadID, unique_ptr<ConcurrentQueue<Element>>> weak_queue_;
+        flat_hash_map<ThreadID, unique_ptr<QueueType>> weak_queue_;
 
         size_t half_collect_;
         size_t full_collect_;

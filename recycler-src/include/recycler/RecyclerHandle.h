@@ -10,7 +10,7 @@ namespace uranus::recycler {
     using std::atomic_flag;
     using ThreadID = std::thread::id;
 
-    class Recycler;
+    class BaseRecycler;
     class Recyclable;
 
     class RECYCLER_API RecyclerHandle final {
@@ -18,7 +18,7 @@ namespace uranus::recycler {
     public:
         RecyclerHandle() = delete;
 
-        explicit RecyclerHandle(Recycler *recycler);
+        explicit RecyclerHandle(BaseRecycler *recycler);
 
         RecyclerHandle(const RecyclerHandle &rhs);
         RecyclerHandle(RecyclerHandle &&rhs) noexcept;
@@ -30,7 +30,7 @@ namespace uranus::recycler {
         void Recycle(Recyclable *ptr);
 
     private:
-        Recycler * const owner_;
+        BaseRecycler * const owner_;
         const ThreadID tid_;
         atomic_flag flag_;
     };
