@@ -73,7 +73,7 @@ namespace uranus::recycler {
         virtual Recyclable *Create(RecyclerHandle &&handle) = 0;
 
     private:
-        [[nodiscard]] ThreadLocalData *GetThreadLocalNode();
+        [[nodiscard]] ThreadLocalData *GetThreadLocalData();
 
         void InsertWeakQueue(ThreadID tid);
         void EraseWeakQueue(ThreadID tid);

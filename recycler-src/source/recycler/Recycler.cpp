@@ -55,7 +55,7 @@ namespace uranus::recycler {
         // RecyclerIdentFactory::Instance()->RecycleID(id_);
     }
 
-    Recycler::ThreadLocalData *Recycler::GetThreadLocalNode() {
+    Recycler::ThreadLocalData *Recycler::GetThreadLocalData() {
         thread_local flat_hash_map<int, unique_ptr<ThreadLocalData>> kNodes;
 
         if (const auto it = kNodes.find(id_); it != kNodes.end()) {
@@ -95,7 +95,7 @@ namespace uranus::recycler {
     }
 
     Recyclable *Recycler::Acquire() {
-        auto *node = GetThreadLocalNode();
+        auto *node = GetThreadLocalData();
         if (node->stack.empty()) {
             if (auto *weak = GetWeakQueue(node->tid); weak != nullptr && weak->size_approx() > 0) {
                 vector<Element> bulk(16);
@@ -138,7 +138,7 @@ namespace uranus::recycler {
         Element elem{ptr, ElementDeleter{}};
 
         if (tid == std::this_thread::get_id()) {
-            auto *data = GetThreadLocalNode();
+            auto *data = GetThreadLocalData();
             data->stack.push(std::move(elem));
             --data->usage;
             return;
@@ -152,7 +152,7 @@ namespace uranus::recycler {
     }
 
     void Recycler::Shrink() {
-        auto *data = GetThreadLocalNode();
+        auto *data = GetThreadLocalData();
 
         const size_t idle  = data->stack.size();
         const size_t total = data->usage + idle;
