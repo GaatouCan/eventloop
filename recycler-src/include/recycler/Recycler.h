@@ -3,6 +3,8 @@
 #include "BaseRecycler.h"
 #include "Recyclable.h"
 
+#include <cassert>
+
 namespace uranus::recycler {
 
     template<class T>
@@ -19,6 +21,8 @@ namespace uranus::recycler {
     RecyclableUnique<T> Recycler<T>::AcquireUnique() {
         auto *raw = this->Acquire();
         auto *ptr = static_cast<T *>(raw);
+        assert(dynamic_cast<T *>(raw) != nullptr);
+        assert(dynamic_cast<T *>(raw) == ptr);
         return { ptr, detail::RecyclableDeleter{} };
     }
 
@@ -27,6 +31,8 @@ namespace uranus::recycler {
     RecyclableShared<T> Recycler<T>::AcquireShared() {
         auto *raw = this->Acquire();
         auto *ptr = static_cast<T *>(raw);
+        assert(dynamic_cast<T *>(raw) != nullptr);
+        assert(dynamic_cast<T *>(raw) == ptr);
         return { ptr, detail::RecyclableDeleter{} };
     }
 }
