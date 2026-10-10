@@ -3,6 +3,7 @@
 #include "recycler/RecyclerHandle.h"
 
 #include <common/IdentFactory.h>
+#include <cmath>
 
 namespace uranus::recycler {
     namespace {
@@ -21,7 +22,7 @@ namespace uranus::recycler {
     }
 
     namespace detail {
-        void RecyclerDeleter::operator()(Recyclable *ptr) const noexcept {
+        void ElementDeleter::operator()(Recyclable *ptr) const noexcept {
             delete ptr;
         }
 
@@ -31,7 +32,7 @@ namespace uranus::recycler {
               usage(0) {
             for (auto idx = owner->min_capacity_; idx > 0; --idx) {
                 auto *elem = owner->Create(RecyclerHandle(owner));
-                stack.push({elem, RecyclerDeleter{}});
+                stack.push({elem, ElementDeleter{}});
             }
             owner->InsertWeakQueue(tid);
         }
@@ -136,7 +137,7 @@ namespace uranus::recycler {
         if (ptr == nullptr)
             return;
 
-        detail::RecyclerElement elem{ptr, detail::RecyclerDeleter{}};
+        detail::RecyclerElement elem{ptr, detail::ElementDeleter{}};
 
         if (tid == std::this_thread::get_id()) {
             auto *data = GetThreadLocalData();
@@ -148,8 +149,6 @@ namespace uranus::recycler {
         if (TryEnqueueWeak(tid, std::move(elem))) {
             return;
         }
-
-        delete ptr;
     }
 
     void BaseRecycler::Shrink() {

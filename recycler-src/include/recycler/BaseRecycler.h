@@ -31,11 +31,11 @@ namespace uranus::recycler {
     class BaseRecycler;
 
     namespace detail {
-        struct RecyclerDeleter final {
+        struct ElementDeleter final {
             void operator()(Recyclable *ptr) const noexcept;
         };
 
-        using RecyclerElement = unique_ptr<Recyclable, RecyclerDeleter>;
+        using RecyclerElement = unique_ptr<Recyclable, ElementDeleter>;
 
         struct ThreadLocalData final {
             BaseRecycler * const owner;
