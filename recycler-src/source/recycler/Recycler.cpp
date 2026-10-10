@@ -48,7 +48,7 @@ namespace uranus::recycler {
 
     ConcurrentQueue<Recycler::Element> *Recycler::GetWeakQueue(ThreadID id) const noexcept {
         shared_lock lock(mutex_);
-        const auto it = weak_queue_.find(tid);
+        const auto it = weak_queue_.find(id);
         return it != weak_queue_.end() ? it->second : nullptr;
     }
 
