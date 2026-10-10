@@ -60,31 +60,31 @@ public:                                                                         
     static void ShrinkPool();                                                                   \
 private:
 
-#define IMPLEMENT_RECYCLER_GET(type)                                \
-class _##type##Pool final : public Recycler<type> {                 \
-    friend class type;                                              \
-protected:                                                          \
-    type *Create(RecyclerHandle &&handle) const override {          \
-        return new type(std::move(handle));                         \
-    }                                                               \
-public:                                                             \
-    static _##type##Pool *Instance() {                              \
-        static auto *_inst = new _##type##Pool();                   \
-        return _inst;                                               \
-    }                                                               \
-};                                                                  \
-type *type::Get() {                                                 \
-    auto *raw = _##type##Pool::Instance()->Acquire();               \
-    auto *res = dynamic_cast<type *>(raw);                          \
-    assert(res != nullptr);                                         \
-    return res;                                                     \
-}                                                                   \
-type::type##Unique type::GetUnique() {                              \
-    return _##type##Pool::Instance()->AcquireUnique();              \
-}                                                                   \
-type::type##Shared type::GetShared() {                              \
-    return _##type##Pool::Instance()->AcquireShared();              \
-}                                                                   \
-void type::ShrinkPool() {                                           \
-    _##type##Pool::Instance()->Shrink();                            \
+#define IMPLEMENT_RECYCLER_GET(type)                                    \
+class _##type##Pool final : public uranus::recycler::Recycler<type> {   \
+    friend class type;                                                  \
+protected:                                                              \
+    Recyclable *Create(RecyclerHandle &&handle) const override {        \
+        return new type(std::move(handle));                             \
+    }                                                                   \
+public:                                                                 \
+    static _##type##Pool *Instance() {                                  \
+        static auto *_inst = new _##type##Pool();                       \
+        return _inst;                                                   \
+    }                                                                   \
+};                                                                      \
+type *type::Get() {                                                     \
+    auto *raw = _##type##Pool::Instance()->Acquire();                   \
+    auto *res = dynamic_cast<type *>(raw);                              \
+    assert(res != nullptr);                                             \
+    return res;                                                         \
+}                                                                       \
+type::type##Unique type::GetUnique() {                                  \
+    return _##type##Pool::Instance()->AcquireUnique();                  \
+}                                                                       \
+type::type##Shared type::GetShared() {                                  \
+    return _##type##Pool::Instance()->AcquireShared();                  \
+}                                                                       \
+void type::ShrinkPool() {                                               \
+    _##type##Pool::Instance()->Shrink();                                \
 }

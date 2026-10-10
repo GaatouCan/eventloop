@@ -83,7 +83,7 @@ namespace uranus::recycler {
         void SetCollectRate(double rate);
 
     protected:
-        virtual Recyclable *Create(RecyclerHandle &&handle) = 0;
+        virtual Recyclable *Create(RecyclerHandle &&handle) const = 0;
 
     private:
         [[nodiscard]] detail::ThreadLocalData *GetThreadLocalData();
