@@ -3,7 +3,8 @@
 #include "actor.export.h"
 
 #include <common/BufferHeap.h>
-#include <common/Recyclable.h>
+#include <recycler/Recyclable.h>
+#include <recycler/RecyclerHandle.h>
 #include <network/Message.h>
 
 #include <string>
@@ -12,21 +13,32 @@
 namespace uranus::actor {
 
     using network::Message;
+    using recycler::Recyclable;
+    using recycler::RecyclerHandle;
 
     class ACTOR_API Package final : public Message, public Recyclable {
 
         using ByteArray = std::vector<std::byte, BufferAllocator<std::byte>>;
 
-        DECLARE_RECYCLER_GET(Package)
+        // DECLARE_RECYCLER_GET(Package)
 
-        explicit Package(PackageRecyclerHandle &&handle);
+        friend class PackagePool;
+
+        explicit Package(RecyclerHandle &&handle);
         ~Package() override;
 
     public:
+        using PackageUnique = std::unique_ptr<Package, recycler::detail::RecyclableDeleter>;
+        using PackageShared = std::shared_ptr<Package>;
+
         Package() = delete;
 
         Package &operator=(const Package &rhs);
         Package &operator=(Package &&rhs) noexcept;
+
+        static Package *Get();
+        static PackageUnique GetUnique();
+        static PackageShared GetShared();
 
         void SetID(int64_t id);
         [[nodiscard]] int64_t GetID() const;
@@ -46,7 +58,7 @@ namespace uranus::actor {
         void Initial() override;
 
     private:
-        PackageRecyclerHandle handle_;
+        RecyclerHandle handle_;
 
     public:
         int64_t id_;

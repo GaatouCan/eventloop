@@ -27,6 +27,7 @@ target_include_directories(actor
         PUBLIC $<INSTALL_INTERFACE:include>
 )
 
+target_link_libraries(actor PUBLIC recycler)
 target_link_libraries(actor PUBLIC network)
 target_link_libraries(actor PUBLIC eventloop)
 target_link_libraries(actor PUBLIC spdlog::spdlog)
