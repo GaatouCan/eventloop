@@ -45,6 +45,7 @@ find_package(absl CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
 
 add_subdirectory(common-src)
+add_subdirectory(recycler-src)
 add_subdirectory(pipeline-src)
 add_subdirectory(eventloop-src)
 add_subdirectory(network-src)

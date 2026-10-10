@@ -1,6 +1,6 @@
-#include "common/Recyclable.h"
+#include "recycler/Recyclable.h"
 
-namespace uranus {
+namespace uranus::recycler {
     Recyclable::Recyclable() = default;
     Recyclable::~Recyclable() = default;
 }
