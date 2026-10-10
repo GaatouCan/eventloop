@@ -1,6 +1,11 @@
 #include "recycler/Recycler.h"
+#include "recycler/Recyclable.h"
 
 namespace uranus::recycler {
+    void Recycler::ElementDeleter::operator()(Recyclable *ptr) const noexcept {
+        delete ptr;
+    }
+
     Recycler::Recycler() {
     }
 
