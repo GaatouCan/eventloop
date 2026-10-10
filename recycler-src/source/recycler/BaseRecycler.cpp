@@ -57,16 +57,16 @@ namespace uranus::recycler {
     }
 
     detail::ThreadLocalData *BaseRecycler::GetThreadLocalData() {
-        thread_local flat_hash_map<int, unique_ptr<detail::ThreadLocalData> > kNodes;
+        thread_local flat_hash_map<int, unique_ptr<detail::ThreadLocalData>> tlDataMap;
 
-        if (const auto it = kNodes.find(id_); it != kNodes.end()) {
+        if (const auto it = tlDataMap.find(id_); it != tlDataMap.end()) {
             return it->second.get();
         }
 
         auto node = make_unique<detail::ThreadLocalData>(this);
         auto *raw = node.get();
 
-        kNodes.insert_or_assign(id_, std::move(node));
+        tlDataMap.insert_or_assign(id_, std::move(node));
         return raw;
     }
 
