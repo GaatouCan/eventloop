@@ -5,9 +5,9 @@
 #include <common/ConcurrentQueue.h>
 #include <common/noncopy.h>
 
-#include <thread>
 #include <shared_mutex>
 #include <stack>
+#include <thread>
 #include <vector>
 #include <absl/container/flat_hash_map.h>
 
