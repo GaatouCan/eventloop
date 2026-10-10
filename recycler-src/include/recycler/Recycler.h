@@ -2,11 +2,9 @@
 
 #include "recycler.export.h"
 
-#include <common/IdentFactory.h>
 #include <common/internal/ConcurrentQueue.h>
 
 #include <thread>
-#include <cassert>
 #include <shared_mutex>
 #include <stack>
 #include <vector>
@@ -21,6 +19,7 @@ namespace uranus::recycler {
     using std::unique_lock;
     using std::unique_ptr;
     using std::shared_ptr;
+    using std::make_unique;
     using ThreadID = std::thread::id;
     using absl::flat_hash_map;
     using moodycamel::ConcurrentQueue;
@@ -30,16 +29,28 @@ namespace uranus::recycler {
 
     class RECYCLER_API Recycler {
 
+        static constexpr int    kRecyclerHalfCollect        = 256;
+        static constexpr int    kRecyclerFullCollect        = 512;
+        static constexpr float  kRecyclerCollectThreshold   = 0.3f;
+        static constexpr float  kRecyclerCollectRate        = 0.5f;
+        static constexpr int    kRecyclerMinimumCapacity    = 64;
+
         struct ElementDeleter final {
             void operator()(Recyclable *ptr) const noexcept;
         };
 
         using Element = unique_ptr<Recyclable, ElementDeleter>;
 
-        struct ThreadLocalNode final {
+        struct ThreadLocalData final {
+            Recycler * const owner;
             stack<Element, vector<Element>> stack;
             ThreadID tid;
-            int64_t usage = -1;
+            int64_t usage;
+
+            ThreadLocalData() = delete;
+
+            explicit ThreadLocalData(Recycler *recycler);
+            ~ThreadLocalData();
         };
 
     protected:
@@ -48,25 +59,40 @@ namespace uranus::recycler {
 
     public:
         Recyclable *Acquire();
-        void Recycle(std::thread::id tid, Recyclable *ptr);
+        void Recycle(ThreadID tid, Recyclable *ptr);
+
+        void Shrink();
+
+        void SetHalfCollect(int num);
+        void SetFullCollect(int num);
+        void SetMinimumCapacity(int num);
+        void SetCollectThreshold(double threshold);
+        void SetCollectRate(double rate);
 
     protected:
-        [[nodiscard]] bool IsInitialized() const noexcept;
-        void Initial(size_t capacity);
-
         virtual Recyclable *Create(RecyclerHandle &&handle) = 0;
 
     private:
-        [[nodiscard]] ThreadLocalNode *GetThreadLocalNode() const noexcept;
-        [[nodiscard]] ConcurrentQueue<Element> *GetWeakQueue(ThreadID id) const noexcept;
+        [[nodiscard]] ThreadLocalData *GetThreadLocalNode();
+
+        void InsertWeakQueue(ThreadID tid);
+        void EraseWeakQueue(ThreadID tid);
+
+        [[nodiscard]] ConcurrentQueue<Element> *GetWeakQueue(ThreadID id) const;
+
+        bool TryEnqueueWeak(ThreadID tid, Element &&elem);
 
     private:
-        static thread_local flat_hash_map<int, unique_ptr<ThreadLocalNode>> kNodes;
-
         const int id_;
 
         mutable shared_mutex mutex_;
-        flat_hash_map<ThreadID, ConcurrentQueue<Element> *> weak_queue_;
+        flat_hash_map<ThreadID, unique_ptr<ConcurrentQueue<Element>>> weak_queue_;
+
+        size_t half_collect_;
+        size_t full_collect_;
+        size_t min_capacity_;
+        double collect_threshold_;
+        double collect_rate_;
     };
 
 }
