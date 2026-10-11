@@ -77,49 +77,49 @@ namespace uranus::recycler {
     using RecyclableShared = std::shared_ptr<T>;
 }
 
-#define DECLARE_RECYCLER_GET(type)                                                              \
-private:\
-    template<class T>\
-    friend class uranus::recycler::RecyclerHandle;\
-    template<class T>\
-    requires std::derived_from<T, Recyclable>\
-    friend struct uranus::recycler::detail::ElementDeleter;\
-    template<class T>\
-    requires std::derived_from<T, Recyclable>\
-    friend class uranus::recycler::Recycler;\
-    friend class _##type##Pool;\
-    using type##RecyclerHandle = RecyclerHandle<type>;\
-public:\
-    using type##Unique = std::unique_ptr<type, uranus::recycler::detail::RecyclableDeleter<type>>;\
-    using type##Shared = std::shared_ptr<type>;\
-    static type *Get();\
-    static type##Unique GetUnique();\
-    static type##Shared GetShared();\
-    static void ShrinkPool();\
+#define DECLARE_RECYCLER_GET(type) \
+private: \
+    template<class T> \
+    friend class uranus::recycler::RecyclerHandle; \
+    template<class T> \
+    requires std::derived_from<T, Recyclable> \
+    friend struct uranus::recycler::detail::ElementDeleter; \
+    template<class T> \
+    requires std::derived_from<T, Recyclable> \
+    friend class uranus::recycler::Recycler; \
+    friend class _##type##Pool; \
+    using type##RecyclerHandle = RecyclerHandle<type>; \
+public: \
+    using type##Unique = std::unique_ptr<type, uranus::recycler::detail::RecyclableDeleter<type>>; \
+    using type##Shared = std::shared_ptr<type>; \
+    static type *Get(); \
+    static type##Unique GetUnique(); \
+    static type##Shared GetShared(); \
+    static void ShrinkPool(); \
 private:
 
-#define IMPLEMENT_RECYCLER_GET(type)                                    \
-class _##type##Pool final : public uranus::recycler::Recycler<type> {\
-friend class type;\
-protected:\
-type *Create(type::type##RecyclerHandle &&handle) const override {\
-    return new type(std::move(handle));\
-}\
-public:\
-static _##type##Pool *Instance() {\
-    static auto *_inst = new _##type##Pool();\
-    return _inst;\
-}\
-    };\
-type *type::Get() {\
-    return _##type##Pool::Instance()->Acquire();\
-}\
-type::type##Unique type::GetUnique() {\
-    return _##type##Pool::Instance()->AcquireUnique();\
-}\
-type::type##Shared type::GetShared() {\
-    return _##type##Pool::Instance()->AcquireShared();\
-}\
-void type::ShrinkPool() {\
-    _##type##Pool::Instance()->Shrink();\
+#define IMPLEMENT_RECYCLER_GET(type) \
+class _##type##Pool final : public uranus::recycler::Recycler<type> { \
+friend class type; \
+protected: \
+    type *Create(type::type##RecyclerHandle &&handle) const override { \
+        return new type(std::move(handle)); \
+    } \
+public: \
+    static _##type##Pool *Instance() { \
+        static auto *_inst = new _##type##Pool(); \
+        return _inst; \
+    } \
+}; \
+type *type::Get() { \
+    return _##type##Pool::Instance()->Acquire(); \
+} \
+type::type##Unique type::GetUnique() { \
+    return _##type##Pool::Instance()->AcquireUnique(); \
+} \
+type::type##Shared type::GetShared() { \
+    return _##type##Pool::Instance()->AcquireShared(); \
+} \
+void type::ShrinkPool() { \
+    _##type##Pool::Instance()->Shrink(); \
 }
