@@ -80,12 +80,12 @@ namespace uranus::recycler {
 #define DECLARE_RECYCLER_GET(type)                                                              \
 private:\
     template<class T>\
-    friend struct uranus::recycler::RecyclerHandle;\
+    friend class uranus::recycler::RecyclerHandle;\
     template<class T>\
-    requires std::derived_from<T, uranus::recycler::Recyclable>\
+    requires std::derived_from<T, Recyclable>\
     friend struct uranus::recycler::detail::ElementDeleter;\
     template<class T>\
-    requires std::derived_from<T, uranus::recycler::Recyclable>\
+    requires std::derived_from<T, Recyclable>\
     friend class uranus::recycler::Recycler;\
     friend class _##type##Pool;\
     using type##RecyclerHandle = RecyclerHandle<type>;\
@@ -94,7 +94,7 @@ public:\
     using type##Shared = std::shared_ptr<type>;\
     static type *Get();\
     static type##Unique GetUnique();\
-    static type##Unique GetShared();\
+    static type##Shared GetShared();\
     static void ShrinkPool();\
 private:
 

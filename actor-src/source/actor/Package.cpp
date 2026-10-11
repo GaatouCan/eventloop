@@ -4,24 +4,7 @@
 
 namespace uranus::actor {
 
-    // IMPLEMENT_RECYCLER_GET(Package)
-    class _PackagePool final : public uranus::recycler::Recycler<Package> {
-        friend class Package;
-
-    protected:
-        Package *Create(Package::PackageRecyclerHandle &&handle) const override { return new Package(std::move(handle)); }
-
-    public:
-        static _PackagePool *Instance() {
-            static auto *_inst = new _PackagePool();
-            return _inst;
-        }
-    };
-
-    Package *Package::Get() { return _PackagePool::Instance()->Acquire(); }
-    Package::PackageUnique Package::GetUnique() { return _PackagePool::Instance()->AcquireUnique(); }
-    Package::PackageShared Package::GetShared() { return _PackagePool::Instance()->AcquireShared(); }
-    void Package::ShrinkPool() { _PackagePool::Instance()->Shrink(); }
+    IMPLEMENT_RECYCLER_GET(Package)
 
     Package::Package(PackageRecyclerHandle &&handle)
         : handle_(std::move(handle)),

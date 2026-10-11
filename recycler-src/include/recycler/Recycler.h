@@ -292,13 +292,13 @@ namespace uranus::recycler {
     template<class T>
     requires std::derived_from<T, Recyclable>
     RecyclableUnique<typename Recycler<T>::Type> Recycler<T>::AcquireUnique() {
-        return { this->Acquire(), detail::RecyclableDeleter<Type>{} };
+        return RecyclableUnique<Type>{ this->Acquire(), detail::RecyclableDeleter<Type>{} };
     }
 
     template<class T>
     requires std::derived_from<T, Recyclable>
     RecyclableShared<typename Recycler<T>::Type> Recycler<T>::AcquireShared() {
-        return { this->Acquire(), detail::RecyclableDeleter<Type>{} };
+        return RecyclableShared<Type>{ this->Acquire(), detail::RecyclableDeleter<Type>{} };
     }
 
     template<class T>
