@@ -19,9 +19,11 @@ namespace uranus::recycler {
     //             return inst;
     //         }
     //     };
+    BaseRecycler::BaseRecycler() = default;
+    BaseRecycler::~BaseRecycler() = default;
     }
 
-    namespace detail {
+
         // void ElementDeleter::operator()(Recyclable *ptr) const noexcept {
         //     delete ptr;
         // }
@@ -42,7 +44,7 @@ namespace uranus::recycler {
         //         owner->EraseWeakQueue(tid);
         //     }
         // }
-    }
+    // }
 
     // BaseRecycler::BaseRecycler()
     //     : id_(RecyclerIdentFactory::Instance()->AcquireID()),
@@ -202,4 +204,4 @@ namespace uranus::recycler {
     // void BaseRecycler::SetCollectRate(const double rate) {
     //     collect_rate_ = rate;
     // }
-// }
+//}

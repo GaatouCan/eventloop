@@ -2,7 +2,7 @@
 
 namespace uranus::recycler {
     template<class T>
-    RecyclerHandle<T>::RecyclerHandle(Recycler<T> *recycler)
+    RecyclerHandle<T>::RecyclerHandle(BaseRecycler *recycler)
         : owner_(recycler),
           tid_(std::this_thread::get_id()) {
         static_assert(std::derived_from<T, Recyclable>);
@@ -31,7 +31,7 @@ namespace uranus::recycler {
             return;
 
         if (owner_ != nullptr) {
-            owner_->Recycle(tid_, ptr);
+            static_cast<Recycler<T> *>(owner_)->Recycle(tid_, ptr);
             return;
         }
 
