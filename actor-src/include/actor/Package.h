@@ -20,9 +20,26 @@ namespace uranus::actor {
 
         using ByteArray = std::vector<std::byte, BufferAllocator<std::byte>>;
 
-        DECLARE_RECYCLER_GET(Package)
+        // DECLARE_RECYCLER_GET(Package)
 
-        explicit Package(RecyclerHandle &&handle);
+    private:
+        friend class _PackagePool;
+        using PackageRecyclerHandle = RecyclerHandle<Package>;
+
+    public:
+        using PackageUnique = std::unique_ptr<Package, uranus::recycler::detail::RecyclableDeleter<Package>>;
+        using PackageShared = std::shared_ptr<Package>;
+
+        static Package *Get();
+
+        static PackageUnique GetUnique();
+        static PackageShared GetShared();
+
+        // static void ShrinkPool();
+
+    private:
+
+        explicit Package(PackageRecyclerHandle &&handle);
         ~Package() override;
 
     public:
@@ -50,7 +67,7 @@ namespace uranus::actor {
         void Initial() override;
 
     private:
-        RecyclerHandle handle_;
+        RecyclerHandle<Package> handle_;
 
     public:
         int64_t id_;

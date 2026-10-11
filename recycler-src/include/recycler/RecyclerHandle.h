@@ -1,6 +1,6 @@
 #pragma once
 
-#include "recycler.export.h"
+#include "Recyclable.h"
 
 #include <atomic>
 #include <thread>
@@ -10,15 +10,21 @@ namespace uranus::recycler {
     using std::atomic_flag;
     using ThreadID = std::thread::id;
 
-    class BaseRecycler;
-    class Recyclable;
+    template<class T>
+    requires std::derived_from<T, Recyclable>
+    class Recycler;
 
-    class RECYCLER_API RecyclerHandle final {
+    template<class T>
+    class RecyclerHandle final {
+
+        template<class U>
+        requires std::derived_from<U, Recyclable>
+        friend class Recycler;
 
     public:
         RecyclerHandle() = delete;
 
-        explicit RecyclerHandle(BaseRecycler *recycler);
+        explicit RecyclerHandle(Recycler<T> *recycler);
 
         RecyclerHandle(const RecyclerHandle &rhs);
         RecyclerHandle(RecyclerHandle &&rhs) noexcept;
@@ -27,11 +33,13 @@ namespace uranus::recycler {
         RecyclerHandle &operator=(RecyclerHandle &&) noexcept = delete;
 
         void Initial();
-        void Recycle(Recyclable *ptr);
+        void Recycle(T *ptr);
 
     private:
-        BaseRecycler * const owner_;
+        Recycler<T> * const owner_;
         const ThreadID tid_;
         atomic_flag flag_;
     };
+
+
 }

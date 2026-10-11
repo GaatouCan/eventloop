@@ -2,11 +2,14 @@
 
 #include "recycler.export.h"
 
-#include <common/FinallyScope.h>
 #include <concepts>
 #include <memory>
+#include <common/FinallyScope.h>
 
 namespace uranus::recycler {
+
+    template<class T>
+    using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
 
     class RECYCLER_API Recyclable {
 
@@ -18,30 +21,40 @@ namespace uranus::recycler {
 
         virtual void Recycle() = 0;
 
-        template<class T, class Fn>
-        void Use(Fn &&fn) {
-            static_assert(std::derived_from<T, Recyclable>);
-
-            auto guard = FinallyScope([&] {
-                this->Recycle();
-            });
-
-            std::invoke(std::forward<Fn>(fn), dynamic_cast<T *>(this));
-        }
+        // template<class T, class Fn>
+        // void Use(Fn &&fn) {
+        //     static_assert(std::derived_from<T, Recyclable>);
+        //
+        //     auto guard = FinallyScope([&] {
+        //         this->Recycle();
+        //     });
+        //
+        //     std::invoke(std::forward<Fn>(fn), dynamic_cast<T *>(this));
+        // }
 
     protected:
         virtual void Initial() = 0;
     };
 
     namespace detail {
-        struct RECYCLER_API RecyclableDeleter final {
-            void operator()(Recyclable *ptr) const noexcept;
+        template<class T>
+        struct RecyclableDeleter final {
+
+            using Type = kClearType<T>;
+
+            RecyclableDeleter() {
+                static_assert(std::derived_from<T, Recyclable>);
+            }
+
+            constexpr void operator()(Type *ptr) const noexcept {
+                ptr->Recycle();
+            }
         };
     }
 
     template<class T>
     requires std::derived_from<T, Recyclable>
-    using RecyclableUnique = std::unique_ptr<T, detail::RecyclableDeleter>;
+    using RecyclableUnique = std::unique_ptr<T, detail::RecyclableDeleter<T>>;
 
     template<class T>
     requires std::derived_from<T, Recyclable>
