@@ -1,7 +1,5 @@
 #pragma once
 
-#include "recycler.export.h"
-
 #include <atomic>
 #include <thread>
 
