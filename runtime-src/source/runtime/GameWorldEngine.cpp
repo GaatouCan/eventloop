@@ -20,6 +20,7 @@ namespace uranus::runtime {
         if (modules_.contains(name))
             return;
 
+        ordered_.emplace_back(module.get());
         modules_[name] = std::move(module);
     }
 
@@ -29,7 +30,7 @@ namespace uranus::runtime {
     }
 
     void GameWorldEngine::Run(const int num) {
-        for (const auto &module: modules_ | std::views::values) {
+        for (auto *module: ordered_) {
             module->OnStart();
         }
         // TODO
@@ -38,15 +39,15 @@ namespace uranus::runtime {
 
     void GameWorldEngine::Start(const int num) {
         // TODO
-        for (const auto &module: modules_ | std::views::values) {
+        for (auto *module: ordered_) {
             module->OnStart();
         }
         DefaultGameWorld::Start(num);
     }
 
     void GameWorldEngine::ShutdownGracefully() {
-        for (const auto &module: modules_ | std::views::values) {
-            module->OnTerminate();
+        for (auto it = ordered_.crbegin(); it != ordered_.crend(); ++it) {
+            (*it)->OnTerminate();
         }
         DefaultGameWorld::ShutdownGracefully();
     }
