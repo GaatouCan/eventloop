@@ -278,9 +278,7 @@ namespace uranus::recycler {
             return;
         }
 
-        if (this->TryEnqueueWeak(tid, std::move(elem))) {
-            return;
-        }
+        [[maybe_unused]] const auto ret = this->TryEnqueueWeak(tid, std::move(elem));
     }
 
     template<class T>
