@@ -4,10 +4,10 @@ namespace uranus::runtime {
     using network::ChannelHandlerMask;
 
     int ClientInboundHandler::GetInboundMask() const {
-        return static_cast<int>(ChannelHandlerMask::kActive)
-               | static_cast<int>(ChannelHandlerMask::kInactive)
-               | static_cast<int>(ChannelHandlerMask::kRead)
-               | static_cast<int>(ChannelHandlerMask::kException);
+        return static_cast<int>(ChannelHandlerMask::kActive) |
+               static_cast<int>(ChannelHandlerMask::kInactive) |
+               static_cast<int>(ChannelHandlerMask::kRead) |
+               static_cast<int>(ChannelHandlerMask::kException);
     }
 
     void ClientInboundHandler::ChannelActive(ChannelHandlerContext<Package> *ctx) {

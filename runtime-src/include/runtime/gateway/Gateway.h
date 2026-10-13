@@ -22,6 +22,9 @@ namespace uranus::runtime {
     using std::unique_lock;
     using absl::flat_hash_map;
 
+    inline const auto kChannelRepeatedKey = AttributeKey<bool>();
+    inline const auto kChannelLogoutKey = AttributeKey<bool>();
+
     class RUNTIME_API Gateway final : public ServerModule {
 
     public:
