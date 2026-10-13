@@ -53,7 +53,7 @@ namespace uranus::actor {
         void Start() override;
 
     protected:
-        void ProcessExecutable(Envelope &&evl) override;
+        void HandleExecutable(Envelope &&evl) override;
 
         void Dispose() override;
 
@@ -131,7 +131,7 @@ namespace uranus::actor {
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
-    void AbstractActorShell<ActorType, HandlerType>::ProcessExecutable(Envelope &&evl) {
+    void AbstractActorShell<ActorType, HandlerType>::HandleExecutable(Envelope &&evl) {
         pipeline_->FireEnvelope(std::move(evl));
     }
 }

@@ -121,7 +121,7 @@ namespace uranus::eventloop {
          * Pass an empty token for the caller's worker. Exits only when shutdown has emptied
          * the primary queue; other workers may still be active and requeue their own cleanup.
          */
-        void WorkerLoop(const stop_token& token, int weight);
+        void WorkerLooping(const stop_token& token, int weight);
 
     protected:
         /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
@@ -185,13 +185,13 @@ namespace uranus::eventloop {
             workers_.reserve(num - 1);
             for (int idx = 0; idx < num - 1; idx++) {
                 workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                    WorkerLoop(token, weight);
+                    WorkerLooping(token, weight);
                 });
             }
         }
 
         // The caller has no jthread-local stop source; it observes the global source in WorkerLoop.
-        WorkerLoop(stop_source_.get_token(), weight[num - 1]);
+        WorkerLooping(stop_source_.get_token(), weight[num - 1]);
     }
 
     template<class Ex>
@@ -212,7 +212,7 @@ namespace uranus::eventloop {
         for (int idx = 0; idx < num; idx++) {
             unique_lock lock{mtx_};
             workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                WorkerLoop(token, weight);
+                WorkerLooping(token, weight);
             });
         }
     }
@@ -374,7 +374,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::WorkerLoop(const stop_token &token, int weight) {
+    void DefaultEventLoop<Ex>::WorkerLooping(const stop_token &token, int weight) {
         using detail::DefaultExecutorFlag;
 
         SPDLOG_INFO("EventLoop[{}] worker runs with weight[{}] in thread[{}]",

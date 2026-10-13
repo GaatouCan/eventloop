@@ -33,7 +33,7 @@ namespace uranus::eventloop {
         [[nodiscard]] EventLoopType *GetEventLoop() const override { return loop_; }
 
     protected:
-        virtual void ProcessExecutable(ExecutableType &&elem) = 0;
+        virtual void HandleExecutable(ExecutableType &&elem) = 0;
 
     private:
         EventLoopType *const loop_;

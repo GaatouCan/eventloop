@@ -106,7 +106,7 @@ namespace uranus::eventloop {
                 this->GetExecutorID().index,
                 idx, num
             );
-            this->ProcessExecutable(std::move(bulk[idx]));
+            this->HandleExecutable(std::move(bulk[idx]));
         }
 
         // A full batch may leave work behind. Dirty covers submissions during this batch.
