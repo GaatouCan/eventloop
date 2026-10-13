@@ -13,10 +13,7 @@
 #include <stop_token>
 #include <thread>
 #include <vector>
-
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
 #include <spdlog/fmt/std.h>
-#endif
 
 
 namespace uranus::eventloop {
@@ -233,12 +230,7 @@ namespace uranus::eventloop {
                 return;
             }
 
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_INFO(this->logger_,
-                "EventLoop[{}] is shutting down",
-                this->GetEventLoopID()
-            );
-#endif
+            SPDLOG_INFO("EventLoop[{}] is shutting down", this->GetEventLoopID());
 
             // Close admission once. Woken workers must reacquire mtx_, so they cannot
             // observe an empty shutdown queue before the cleanup nodes below are ready.
@@ -327,13 +319,10 @@ namespace uranus::eventloop {
                 }
             }
 
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_INFO(this->logger_,
-                    "EventLoop[{}] add executor[{}]",
-                    this->GetEventLoopID(),
-                    exec->GetExecutorID().index
-                );
-#endif
+            SPDLOG_INFO("EventLoop[{}] add executor[{}]",
+                this->GetEventLoopID(),
+                exec->GetExecutorID().index
+            );
         }
 
         // Earlier submissions are captured above; later producers observe Initialed and schedule themselves.
@@ -373,14 +362,11 @@ namespace uranus::eventloop {
             pending_.push_back(exec);
             exec->queued_ = true;
 
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_TRACE(this->logger_,
-                "EventLoop[{}] enqueue executor[{}]",
+
+            SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}]",
                 this->GetEventLoopID(),
                 exec->GetExecutorID().index
             );
-#endif
-
         }
 
         cv_.notify_one();
@@ -391,13 +377,10 @@ namespace uranus::eventloop {
     void DefaultEventLoop<Ex>::WorkerLoop(const stop_token &token, int weight) {
         using detail::DefaultExecutorFlag;
 
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-        SPDLOG_LOGGER_INFO(this->logger_,
-            "EventLoop[{}] worker runs with weight[{}] in thread[{}]",
+        SPDLOG_INFO("EventLoop[{}] worker runs with weight[{}] in thread[{}]",
             this->GetEventLoopID(),
             weight, std::this_thread::get_id()
         );
-#endif
 
         while (true) {
             shared_ptr<ExecutorType> exec;
@@ -435,13 +418,10 @@ namespace uranus::eventloop {
                 continue;
             }
 
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-            SPDLOG_LOGGER_TRACE(logger_,
-                "EventLoop[{}] dequeue executor[{}] and process it",
+            SPDLOG_TRACE("EventLoop[{}] dequeue executor[{}] and process it",
                 this->GetEventLoopID(),
                 exec->GetExecutorID().index
             );
-#endif
 
             const bool drained = exec->Process(weight);
 
@@ -457,13 +437,11 @@ namespace uranus::eventloop {
                 pending_.back()->queued_ = true;
                 lock.unlock();
 
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-                SPDLOG_LOGGER_TRACE(logger_,
-                    "EventLoop[{}] enqueue executor[{}] in loop",
+                SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}] in loop",
                     this->GetEventLoopID(),
                     exec->GetExecutorID().index
                 );
-#endif
+
                 cv_.notify_one();
             }
         }

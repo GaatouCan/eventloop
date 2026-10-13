@@ -6,10 +6,6 @@
 #include <memory>
 #include <vector>
 
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-#include <spdlog/spdlog.h>
-#endif
-
 
 namespace uranus::eventloop {
 
@@ -45,9 +41,5 @@ namespace uranus::eventloop {
 
         [[nodiscard]] virtual shared_ptr<ExecutorType> FindExecutor(const ExecutorID &id) const = 0;
         [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> GetAllExecutors() const = 0;
-
-#ifdef EVENTLOOP_SPDLOG_ACTIVE
-        [[nodiscard]] virtual shared_ptr<spdlog::logger> GetEventLoopLogger() const = 0;
-#endif
     };
 }
