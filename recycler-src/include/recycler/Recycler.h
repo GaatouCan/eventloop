@@ -23,35 +23,6 @@ namespace uranus::recycler {
     using std::shared_lock;
     using absl::flat_hash_map;
 
-    // template<class T>
-    // requires std::derived_from<T, Recyclable>
-    // class Recycler : public BaseRecycler {
-    //
-    // public:
-    //     RecyclableUnique<T> AcquireUnique();
-    //     RecyclableShared<T> AcquireShared();
-    // };
-    //
-    // template<class T>
-    // requires std::derived_from<T, Recyclable>
-    // RecyclableUnique<T> Recycler<T>::AcquireUnique() {
-    //     auto *raw = this->Acquire();
-    //     auto *ptr = static_cast<T *>(raw);
-    //     assert(dynamic_cast<T *>(raw) != nullptr);
-    //     assert(dynamic_cast<T *>(raw) == ptr);
-    //     return { ptr, detail::RecyclableDeleter{} };
-    // }
-    //
-    // template<class T>
-    // requires std::derived_from<T, Recyclable>
-    // RecyclableShared<T> Recycler<T>::AcquireShared() {
-    //     auto *raw = this->Acquire();
-    //     auto *ptr = static_cast<T *>(raw);
-    //     assert(dynamic_cast<T *>(raw) != nullptr);
-    //     assert(dynamic_cast<T *>(raw) == ptr);
-    //     return { ptr, detail::RecyclableDeleter{} };
-    // }
-
     template<class T>
     requires std::derived_from<T, Recyclable>
     class Recycler;
@@ -66,31 +37,22 @@ namespace uranus::recycler {
 
         template<class T>
         requires std::derived_from<T, Recyclable>
-        class ThreadLocalData final {
-
-            template<class U>
-            requires std::derived_from<U, Recyclable>
-            friend class Recycler;
-
+        struct ThreadLocalData final {
             using Type = kClearType<T>;
-            using RecyclerType = Recycler<Type>;
-            using ElementType = RecyclerElement<Type>;
 
-        public:
+            Recycler<Type> *const recycler;
+            stack<RecyclerElement<Type>, vector<RecyclerElement<Type>>> stack;
+            ThreadID thread_id;
+            int64_t usage;
+
             ThreadLocalData() = delete;
 
-            explicit ThreadLocalData(RecyclerType *ptr);
+            explicit ThreadLocalData(Recycler<Type> *ptr);
             ~ThreadLocalData();
 
             DISABLE_COPY_MOVE(ThreadLocalData)
 
-            static ThreadLocalData &Instance(RecyclerType *recycler);
-
-        private:
-            RecyclerType *const recycler_;
-            stack<ElementType, vector<ElementType>> stack_;
-            ThreadID tid_;
-            int64_t usage_;
+            static ThreadLocalData &Instance(Recycler<Type> *recycler);
         };
     }
 
@@ -103,7 +65,7 @@ namespace uranus::recycler {
 
         template<class U>
         requires std::derived_from<U, Recyclable>
-        friend class detail::ThreadLocalData;
+        friend struct detail::ThreadLocalData;
 
         static constexpr int    kRecyclerHalfCollect        = 256;
         static constexpr int    kRecyclerFullCollect        = 512;
@@ -177,28 +139,28 @@ namespace uranus::recycler {
     namespace detail {
         template<class T>
         requires std::derived_from<T, Recyclable>
-        ThreadLocalData<T>::ThreadLocalData(RecyclerType *ptr)
-            : recycler_(ptr),
-              usage_(0) {
-            for (auto idx = recycler_->min_capacity_; idx > 0; --idx) {
-                auto *elem = recycler_->Create(RecyclerHandle<Type>(recycler_));
-                stack_.push({ elem, ElementDeleter<T>{} });
+        ThreadLocalData<T>::ThreadLocalData(Recycler<Type> *ptr)
+            : recycler(ptr),
+              usage(0) {
+            for (auto idx = recycler->min_capacity_; idx > 0; --idx) {
+                auto *elem = recycler->Create(RecyclerHandle<Type>(recycler));
+                stack.push({ elem, ElementDeleter<T>{} });
             }
 
-            recycler_->InsertWeakQueue(tid_);
+            recycler->InsertWeakQueue(thread_id);
         }
 
         template<class T>
         requires std::derived_from<T, Recyclable>
         ThreadLocalData<T>::~ThreadLocalData() {
-            if (recycler_ != nullptr) {
-                recycler_->EraseWeakQueue(tid_);
+            if (recycler != nullptr) {
+                recycler->EraseWeakQueue(thread_id);
             }
         }
 
         template<class T>
         requires std::derived_from<T, Recyclable>
-        ThreadLocalData<T> &ThreadLocalData<T>::Instance(RecyclerType *recycler) {
+        ThreadLocalData<T> &ThreadLocalData<T>::Instance(Recycler<Type> *recycler) {
             thread_local ThreadLocalData inst(recycler);
             return inst;
         }
@@ -254,8 +216,8 @@ namespace uranus::recycler {
     requires std::derived_from<T, Recyclable>
     Recycler<T>::Type *Recycler<T>::Acquire() {
         auto &data = detail::ThreadLocalData<Type>::Instance(this);
-        if (data.stack_.empty()) {
-            if (auto *weak = this->GetWeakQueue(data.tid_); weak != nullptr && weak->size_approx() > 0) {
+        if (data.stack.empty()) {
+            if (auto *weak = this->GetWeakQueue(data.thread_id); weak != nullptr && weak->size_approx() > 0) {
                 vector<detail::RecyclerElement<Type>> bulk(16);
 
                 while (true) {
@@ -265,17 +227,17 @@ namespace uranus::recycler {
                         break;
 
                     while (num-- > 0) {
-                        data.stack_.push(std::move(bulk[num]));
+                        data.stack.push(std::move(bulk[num]));
                     }
                 }
             }
         }
 
-        if (!data.stack_.empty()) {
-            auto *elem = data.stack_.top().release();
-            data.stack_.pop();
+        if (!data.stack.empty()) {
+            auto *elem = data.stack.top().release();
+            data.stack.pop();
 
-            ++data.usage_;
+            ++data.usage;
             elem->Initial();
 
             return elem;
@@ -283,7 +245,7 @@ namespace uranus::recycler {
 
         auto *elem = this->Create(RecyclerHandle<Type>(this));
 
-        ++data.usage_;
+        ++data.usage;
         elem->Initial();
 
         return elem;
@@ -311,8 +273,8 @@ namespace uranus::recycler {
 
         if (tid == std::this_thread::get_id()) {
             auto &data = detail::ThreadLocalData<Type>::Instance(this);
-            data.stack_.push(std::move(elem));
-            --data.usage_;
+            data.stack.push(std::move(elem));
+            --data.usage;
             return;
         }
 
@@ -326,13 +288,13 @@ namespace uranus::recycler {
     void Recycler<T>::Shrink() {
         auto &data = detail::ThreadLocalData<Type>::Instance(this);
 
-        const size_t idle  = data.stack_.size();
-        const size_t total = data.usage_ + idle;
+        const size_t idle  = data.stack.size();
+        const size_t total = data.usage + idle;
 
         if (idle < half_collect_)
             return;
 
-        if (const double usage_rate = (static_cast<double>(data.usage_) / static_cast<double>(total));
+        if (const double usage_rate = (static_cast<double>(data.usage) / static_cast<double>(total));
             idle < full_collect_ && usage_rate > collect_threshold_
         ) {
             return;
@@ -350,8 +312,8 @@ namespace uranus::recycler {
 //         SPDLOG_LOGGER_DEBUG(logger_, "Recycler[{}-{}] shrink, num: {}", id_, kThreadID, num);
 // #endif
 
-        while (num-- > 0 && !data.stack_.empty()) {
-            data.stack_.pop();
+        while (num-- > 0 && !data.stack.empty()) {
+            data.stack.pop();
         }
     }
 
