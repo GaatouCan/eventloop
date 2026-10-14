@@ -2,7 +2,6 @@
 
 #include "Package.h"
 
-#include <functional>
 #include <chrono>
 
 namespace uranus::actor {
