@@ -206,7 +206,6 @@ namespace uranus::eventloop {
             }
         }
 
-
         // The caller has no jthread-local stop source; it observes the global source in WorkerLoop.
         this->WorkerLooping(stop_source_.get_token(), weight[num - 1]);
     }
