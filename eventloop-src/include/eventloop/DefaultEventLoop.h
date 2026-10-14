@@ -548,8 +548,6 @@ namespace uranus::eventloop {
         vector<TimerNode> expired;
 
         while (!token.stop_requested() && !stop_source_.stop_requested()) {
-            steady_clock::time_point now;
-
             {
                 unique_lock lock(timer_mtx_);
 
@@ -560,22 +558,29 @@ namespace uranus::eventloop {
                     break;
 
                 // Catch up on every elapsed tick when the thread was scheduled late.
-                now = steady_clock::now();
-                const auto diff = (now - last) / kTimerTick;
+                const auto diff = (steady_clock::now() - last) / kTimerTick;
                 last += diff * kTimerTick;
 
                 for (int64_t idx = 0; idx < diff; idx++) {
+                    // Logical time point for this specific tick: last is already snapped to the
+                    // tick grid, so each step gives the exact boundary time that tick would have
+                    // fired at, independent of when the thread actually woke up.
+                    const TimePoint tick_tp = last + idx * kTimerTick;
+
                     // Same order as skynet timer_update: execute, shift, execute.
                     this->CollectTimers(expired);
                     this->ShiftTimers();
                     this->CollectTimers(expired);
-                }
-            }
 
-            // Dispatch outside timer_mtx_ so it stays a leaf lock; Execute may acquire mtx_ and exec_mtx_.
-            if (!expired.empty()) {
-                this->DispatchTimers(expired, now);
-                expired.clear();
+                    if (!expired.empty()) {
+                        // Dispatch per-tick outside timer_mtx_ so it stays a leaf lock;
+                        // Execute may acquire mtx_ and exec_mtx_.
+                        lock.unlock();
+                        this->DispatchTimers(expired, tick_tp);
+                        expired.clear();
+                        lock.lock();
+                    }
+                }
             }
 
             // TODO: Per-wake-up housekeeping belongs here, outside timer_mtx_.
