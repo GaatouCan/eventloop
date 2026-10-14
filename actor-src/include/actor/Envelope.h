@@ -3,32 +3,33 @@
 #include "Package.h"
 
 #include <functional>
-#include <variant>
+#include <chrono>
 
 namespace uranus::actor {
-    using PackageUnique = Package::PackageUnique;
-    // using DataAssetHandle   = std::unique_ptr<DataAsset>;
 
-#if defined(_WIN32) || defined(_WIN64) || defined(__linux__)
-    using ActorTask = std::move_only_function<void(class BaseActor *)>;
-#else
-    using ActorTask = std::function<void(class BaseActor *)>;
-#endif
+    using PackageUnique = Package::PackageUnique;
+    using std::chrono::duration_cast;
+    using std::chrono::steady_clock;
 
     enum class EnvelopeType : uint8_t {
         kInvalid    = 0,
         kPackage    = 1,
         kRequest    = 2,
         kResponse   = 3,
-        kEvent      = 4,
-        kTickInfo   = 5,
-        kTask       = 6
+        kTimer      = 4,
+    };
+
+    enum class EnvelopeFlag : uint8_t {
+        kFromClient     = 1,
+        kFromPlayer     = 1 << 1,
+        kFromService    = 1 << 2,
+        kToClient       = 1 << 3,
+        kToPlayer       = 1 << 4,
+        kToService      = 1 << 5,
     };
 
 
     struct ACTOR_API Envelope final {
-
-        using Payload = std::variant<PackageUnique, ActorTask>;
 
         EnvelopeType type = EnvelopeType::kInvalid;
         int32_t flag = 0;
@@ -36,7 +37,7 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        Payload payload;
+        PackageUnique payload;
 
         static Envelope FromPackage(
             int32_t flag,
@@ -44,25 +45,6 @@ namespace uranus::actor {
             PackageUnique &&pkg
         );
 
-        // static Envelope MakeRequest(
-        //     int32_t flag,
-        //     int64_t src,
-        //     int64_t sess,
-        //     PackageUnique &&req
-        // );
-        //
-        // static Envelope MakeResponse(
-        //     int32_t flag,
-        //     int64_t src,
-        //     int64_t sess,
-        //     PackageUnique &&res
-        // );
-        //
-        // static Envelope MakeEventData(
-        //     int64_t evt,
-        //     DataAssetHandle &&param
-        // );
-
-        static Envelope FromActorTask(ActorTask &&task);
+        static Envelope FromTimer(int32_t timer_id, steady_clock::time_point tp);
     };
 }

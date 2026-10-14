@@ -65,6 +65,7 @@ namespace uranus::actor {
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
     AbstractActorShell<ActorType, HandlerType>::AbstractActorShell(GameWorld *world, const ExecutorID &id)
         : DefaultExecutor(world, id) {
+        DefaultExecutor::OnTimeout(Envelope::FromTimer);
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
