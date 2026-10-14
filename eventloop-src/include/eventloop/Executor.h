@@ -22,7 +22,7 @@ namespace uranus::eventloop {
     public:
         using ExecutableType = kClearType<Ex>;
         using EventLoopType = EventLoop<ExecutableType>;
-        using TimePoint = std::chrono::time_point<std::chrono::steady_clock>;
+        using TimePoint = std::chrono::steady_clock::time_point;
         using TimeoutCallback = absl::AnyInvocable<ExecutableType(TimerID, TimePoint)>;
 
         Executor() = default;
