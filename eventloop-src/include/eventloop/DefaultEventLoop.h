@@ -9,8 +9,8 @@
 #include <cassert>
 #include <chrono>
 #include <condition_variable>
-#include <limits>
 #include <deque>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -87,7 +87,7 @@ namespace uranus::eventloop {
 
         struct Timer final {
             ExecutorID executor_id;
-            int64_t timer_id = -1;
+            TimerID timer_id = -1;
             uint32_t expired = 0;
         };
 

@@ -45,7 +45,7 @@ namespace uranus::eventloop {
 
     static constexpr auto kInvalidExecutorID = ExecutorID{ -1, -1 };
 
-    using TimerID = int64_t;
+    using TimerID = int32_t;
 }
 
 template <>
