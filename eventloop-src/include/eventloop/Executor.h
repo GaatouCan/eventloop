@@ -3,6 +3,8 @@
 #include "ExecutorID.h"
 
 #include <common/noncopy.h>
+
+#include <chrono>
 #include <absl/functional/any_invocable.h>
 
 
@@ -10,9 +12,6 @@ namespace uranus::eventloop {
 
     template<class T>
     using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
-
-    template<class Ex>
-    using TimeoutCallback = absl::AnyInvocable<Ex(int64_t, int64_t)>;
 
     template<class Ex>
     class EventLoop;
@@ -23,6 +22,8 @@ namespace uranus::eventloop {
     public:
         using ExecutableType = kClearType<Ex>;
         using EventLoopType = EventLoop<ExecutableType>;
+        using TimePoint = std::chrono::time_point<std::chrono::steady_clock>;
+        using TimeoutCallback = absl::AnyInvocable<ExecutableType(TimerID, TimePoint)>;
 
         Executor() = default;
         virtual ~Executor() = default;
@@ -42,7 +43,7 @@ namespace uranus::eventloop {
         virtual void Timeout(int64_t tick, TimerID id) = 0;
 
     protected:
-        virtual void OnTimeout(TimeoutCallback<ExecutableType> &&func) = 0;
+        virtual void OnTimeout(TimeoutCallback &&func) = 0;
 
         virtual bool Process(int weight) = 0;
         virtual void Dispose() = 0;
