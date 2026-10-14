@@ -413,7 +413,7 @@ namespace uranus::eventloop {
 
         // Insertions before Start are anchored when the timer thread begins at time_ == 0.
         unique_lock lock(timer_mtx_);
-        AddTimer(Timer{eid, tid, time_ + delta});
+        this->AddTimer(Timer{.executor_id = eid, .timer_id = tid, .expired = time_ + delta});
     }
 
     template<class Ex>
