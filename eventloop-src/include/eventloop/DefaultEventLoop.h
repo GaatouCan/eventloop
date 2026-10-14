@@ -125,9 +125,13 @@ namespace uranus::eventloop {
          */
         void WorkerLooping(const stop_token& token, int weight);
 
+        void TimerLooping(const stop_token &token);
+
     protected:
         /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
         vector<jthread> workers_;
+
+        jthread timer_th_;
 
     private:
         /**
@@ -158,6 +162,10 @@ namespace uranus::eventloop {
 
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
+        if (timer_th_.joinable()) {
+            timer_th_.join();
+        }
+
         // Shutdown is externally driven. Join explicitly before jthread destruction so
         // automatic stop requests do not replace the event loop's cleanup protocol.
         for (auto &th: workers_) {
@@ -181,19 +189,26 @@ namespace uranus::eventloop {
         if (initialed_.test_and_set(std::memory_order_acq_rel))
             return;
 
-        // Additional workers run in owned threads; the caller is also a worker.
-        if (num > 1) {
+        {
             unique_lock lock{mtx_};
-            workers_.reserve(num - 1);
-            for (int idx = 0; idx < num - 1; idx++) {
-                workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                    WorkerLooping(token, weight);
-                });
+            timer_th_ = jthread([this](const stop_token &token) {
+                this->TimerLooping(token);
+            });
+
+            // Additional workers run in owned threads; the caller is also a worker.
+            if (num > 1) {
+                workers_.reserve(num - 1);
+                for (int idx = 0; idx < num - 1; idx++) {
+                    workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
+                        this->WorkerLooping(token, weight);
+                    });
+                }
             }
         }
 
+
         // The caller has no jthread-local stop source; it observes the global source in WorkerLoop.
-        WorkerLooping(stop_source_.get_token(), weight[num - 1]);
+        this->WorkerLooping(stop_source_.get_token(), weight[num - 1]);
     }
 
     template<class Ex>
@@ -209,12 +224,17 @@ namespace uranus::eventloop {
         if (initialed_.test_and_set(std::memory_order_acq_rel))
             return;
 
+
+        unique_lock lock{mtx_};
+        timer_th_ = jthread([this](const stop_token &token) {
+            this->TimerLooping(token);
+        });
+
         // Every worker runs in an owned thread; the caller returns after startup.
         workers_.reserve(num);
         for (int idx = 0; idx < num; idx++) {
-            unique_lock lock{mtx_};
             workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                WorkerLooping(token, weight);
+                this->WorkerLooping(token, weight);
             });
         }
     }
@@ -347,9 +367,6 @@ namespace uranus::eventloop {
         if (stop_source_.stop_requested())
             return false;
 
-        // if (const auto id = exec->GetExecutorID(); id.loop != this->GetEventLoopID())
-        //     return false;
-
         {
             // Protect the primary queue and close the gap after the initial state check.
             unique_lock lock(mtx_);
@@ -452,5 +469,10 @@ namespace uranus::eventloop {
                 cv_.notify_one();
             }
         }
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::TimerLooping(const stop_token &token) {
+        // TODO
     }
 }

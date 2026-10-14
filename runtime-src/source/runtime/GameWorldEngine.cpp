@@ -5,6 +5,10 @@ namespace uranus::runtime {
     }
 
     GameWorldEngine::~GameWorldEngine() {
+        if (timer_th_.joinable()) {
+            timer_th_.join();
+        }
+
         for (auto &th: workers_) {
             if (th.joinable()) {
                 th.join();
