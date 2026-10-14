@@ -29,8 +29,7 @@ namespace uranus::actor {
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
     class AbstractActorShell : public ActorShell,
                                public DefaultAttributeMap,
-                               public DefaultExecutor<Envelope>,
-                               public enable_shared_from_this<AbstractActorShell<ActorType, HandlerType>> {
+                               public DefaultExecutor<Envelope> {
     public:
         using ActorHandle = unique_ptr<ActorType, AnyInvocable<void(ActorType *)>>;
 
