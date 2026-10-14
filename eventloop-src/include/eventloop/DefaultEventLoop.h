@@ -410,7 +410,7 @@ namespace uranus::eventloop {
         if (tick <= 0 || stop_source_.stop_requested())
             return;
 
-        const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick, std::numeric_limits<uint32_t>::max()));
+        const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick, std::numeric_limits<int32_t>::max()));
 
         // Insertions before Start are anchored when the timer thread begins at time_ == 0.
         unique_lock lock(timer_mtx_);
