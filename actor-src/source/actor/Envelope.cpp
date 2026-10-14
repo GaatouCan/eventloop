@@ -10,7 +10,7 @@ namespace uranus::actor {
         evl.flag = flag;
         evl.source = src;
         evl.extend = 0;
-        evl.payload = std::move(pkg);
+        evl.package = std::move(pkg);
 
         return evl;
     }
@@ -25,15 +25,37 @@ namespace uranus::actor {
         return evl;
     }
 
-    // Envelope Envelope::FromActorTask(ActorTask &&task) {
-    //     Envelope evl;
-    //
-    //     evl.type = EnvelopeType::kTask;
-    //     evl.flag = 0;
-    //     evl.source = 0;
-    //     evl.extend = 0;
-    //     evl.payload = std::move(task);
-    //
-    //     return evl;
-    // }
+    Envelope Envelope::FromRequest(
+        const int32_t flag,
+        const int64_t src,
+        const int64_t session,
+        PackageUnique &&pkg
+    ) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kRequest;
+        evl.flag = flag;
+        evl.source = src;
+        evl.extend = session;
+        evl.package = std::move(pkg);
+
+        return evl;
+    }
+
+    Envelope Envelope::FromResponse(
+        const int32_t flag,
+        const int64_t src,
+        const int64_t session,
+        PackageUnique &&pkg
+    ) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kResponse;
+        evl.flag = flag;
+        evl.source = src;
+        evl.extend = session;
+        evl.package = std::move(pkg);
+
+        return evl;
+    }
 }

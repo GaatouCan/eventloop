@@ -11,7 +11,7 @@ namespace uranus::actor {
     using std::chrono::duration_cast;
     using std::chrono::steady_clock;
 
-    enum class EnvelopeType : uint8_t {
+    enum class EnvelopeType : uint16_t {
         kInvalid    = 0,
         kPackage    = 1,
         kRequest    = 2,
@@ -19,7 +19,7 @@ namespace uranus::actor {
         kTimer      = 4,
     };
 
-    enum class EnvelopeFlag : uint8_t {
+    enum class EnvelopeFlag {
         kFromClient     = 1,
         kFromPlayer     = 1 << 1,
         kFromService    = 1 << 2,
@@ -37,11 +37,25 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        PackageUnique payload;
+        PackageUnique package;
 
         static Envelope FromPackage(
             int32_t flag,
             int64_t src,
+            PackageUnique &&pkg
+        );
+
+        static Envelope FromRequest(
+            int32_t flag,
+            int64_t src,
+            int64_t session,
+            PackageUnique &&pkg
+        );
+
+        static Envelope FromResponse(
+            int32_t flag,
+            int64_t src,
+            int64_t session,
             PackageUnique &&pkg
         );
 
