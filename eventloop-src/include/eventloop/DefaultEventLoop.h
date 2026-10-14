@@ -193,7 +193,7 @@ namespace uranus::eventloop {
         /** Only provides a stop-interruptible sleep; producers never notify it. */
         condition_variable_any timer_cv_;
         /** Current tick; wraps around at 2^32 like skynet. */
-        uint32_t time_ = 0;
+        uint32_t time_;
         std::array<vector<Timer>, detail::kTimerNearSize> near_;
         std::array<std::array<vector<Timer>, detail::kTimerLevelSize>, 4> levels_;
     };
@@ -203,7 +203,8 @@ namespace uranus::eventloop {
 
 namespace uranus::eventloop {
     template<class Ex>
-    DefaultEventLoop<Ex>::DefaultEventLoop() {
+    DefaultEventLoop<Ex>::DefaultEventLoop()
+        : time_(0) {
 
     }
 
