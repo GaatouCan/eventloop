@@ -74,8 +74,12 @@ namespace uranus::eventloop {
          */
         void Execute(ExecutableType &&elem) override;
 
+        void Timeout(int64_t tick, TimerID id) override;
+
     protected:
         [[nodiscard]] DefaultEventLoop<Ex> *GetDefaultEventLoop() const;
+
+        void OnTimeout(TimeoutCallback<ExecutableType> &&func) override;
 
         /**
          * Processes one batch with positive weight as its size divisor. Returns false for
@@ -107,5 +111,7 @@ namespace uranus::eventloop {
 
         /** Reused by Process and Dispose; the scheduler serializes their use even when the worker thread changes. */
         moodycamel::ConsumerToken consumer_token_;
+
+        TimeoutCallback<ExecutableType> timeout_cb_;
     };
 }

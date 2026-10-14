@@ -37,9 +37,12 @@ namespace uranus::eventloop {
 
         [[nodiscard]] bool IsRunning() const override = 0;
 
-        virtual void Execute(ExecutableType &&) = 0;
+        virtual void Execute(const ExecutorID &, ExecutableType &&) = 0;
 
         [[nodiscard]] virtual shared_ptr<ExecutorType> FindExecutor(const ExecutorID &id) const = 0;
         [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> GetAllExecutors() const = 0;
+
+    protected:
+        virtual void Timeout(const ExecutorID &eid, int64_t tick, TimerID tid) = 0;
     };
 }

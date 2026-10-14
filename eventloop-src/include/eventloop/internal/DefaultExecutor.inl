@@ -73,8 +73,26 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
+    void DefaultExecutor<Ex>::Timeout(int64_t tick, TimerID id) {
+        if (tick <= 0) {
+            // FIXME: Get now timestamp
+            const int64_t now_tm = -1;
+            ExecutableType elem = std::invoke(timeout_cb_, id, now_tm);
+            this->Execute(std::move(elem));
+        } else {
+            auto *loop = this->GetDefaultEventLoop();
+            loop->Timeout(this->GetExecutorID(), tick, id);
+        }
+    }
+
+    template<class Ex>
     DefaultEventLoop<Ex> *DefaultExecutor<Ex>::GetDefaultEventLoop() const {
         return dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->GetEventLoop());
+    }
+
+    template<class Ex>
+    void DefaultExecutor<Ex>::OnTimeout(TimeoutCallback<ExecutableType> &&func) {
+        timeout_cb_ = std::move(func);
     }
 
     template<class Ex>

@@ -98,7 +98,7 @@ namespace uranus::eventloop {
         [[nodiscard]] bool IsRunning() const override;
 
         /** Submits through an arbitrary registered executor; does nothing when the registry is empty. */
-        void Execute(ExecutableType &&elem) override;
+        void Execute(const ExecutorID &id, ExecutableType &&elem) override;
 
     protected:
         /**
@@ -106,6 +106,8 @@ namespace uranus::eventloop {
          * Schedules buffered work after releasing exec_mtx_.
          */
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
+
+        void Timeout(const ExecutorID &eid, int64_t tick, TimerID tid) override;
 
     private:
         /**
@@ -270,9 +272,9 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::Execute(ExecutableType &&elem) {
+    void DefaultEventLoop<Ex>::Execute(const ExecutorID &id, ExecutableType &&elem) {
         // The registry returns a short-lived strong reference for this submission only.
-        auto exec = this->RandomExecutor();
+        auto exec = this->FindExecutor(id);
         if (exec != nullptr) {
             exec->Execute(std::move(elem));
         }
@@ -330,6 +332,11 @@ namespace uranus::eventloop {
         if (previous & (unsigned)DefaultExecutorFlag::kDirty) {
             this->EnqueueExecutor(exec);
         }
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::Timeout(const ExecutorID &eid, int64_t tick, TimerID tid) {
+
     }
 
     template<class Ex>
