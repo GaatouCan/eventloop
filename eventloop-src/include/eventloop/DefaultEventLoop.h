@@ -86,7 +86,7 @@ namespace uranus::eventloop {
         template<class E>
         friend class DefaultExecutor;
 
-        struct TimerData final {
+        struct TimerNode final {
             ExecutorID executor_id;
             TimerID timer_id = -1;
             uint32_t expired = 0;
@@ -153,7 +153,7 @@ namespace uranus::eventloop {
         void TimerLooping(const stop_token &token);
 
         /** Inserts a timer by its absolute expiry tick; requires timer_mtx_. */
-        void EmplaceTimer(TimerData &&timer);
+        void EmplaceTimer(TimerNode &&timer);
 
         /** Redistributes one level slot into lower levels; requires timer_mtx_. */
         void MoveTimerList(int level, uint32_t idx);
@@ -162,10 +162,10 @@ namespace uranus::eventloop {
         void ShiftTimers();
 
         /** Moves the current near slot into out; requires timer_mtx_. */
-        void CollectTimers(vector<TimerData> &out);
+        void CollectTimers(vector<TimerNode> &out);
 
         /** Builds timeout tasks through each executor's callback and submits them; must not hold timer_mtx_. */
-        void DispatchTimers(const vector<TimerData> &expired, TimePoint now);
+        void DispatchTimers(const vector<TimerNode> &expired, TimePoint now);
 
     protected:
         /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
@@ -195,8 +195,8 @@ namespace uranus::eventloop {
         condition_variable_any timer_cv_;
 
         uint32_t cur_time_;
-        array<vector<TimerData>, detail::kTimerNearSize> near_;
-        array<array<vector<TimerData>, detail::kTimerLevelSize>, 4> levels_;
+        array<vector<TimerNode>, detail::kTimerNearSize> near_;
+        array<array<vector<TimerNode>, detail::kTimerLevelSize>, 4> levels_;
     };
 }
 
@@ -324,8 +324,8 @@ namespace uranus::eventloop {
 
                     // Running workers enqueue themselves for cleanup after their batch.
                     // Executors without a worker or primary node need a cleanup node here.
-                    const auto previous = exec->state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
-                    if (!exec->queued_ && !(previous & (unsigned)DefaultExecutorFlag::kRunning)) {
+                    const auto previous = exec->state_.fetch_or(static_cast<unsigned>(DefaultExecutorFlag::kTerminated), std::memory_order_acq_rel);
+                    if (!exec->queued_ && !(previous & static_cast<unsigned>(DefaultExecutorFlag::kRunning))) {
                         pending_.push_back(std::move(exec));
                         pending_.back()->queued_ = true;
                     }
@@ -366,7 +366,7 @@ namespace uranus::eventloop {
             }
 
             previous = exec->state_.load(std::memory_order_acquire);
-            if (previous & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)) {
+            if (previous & (static_cast<unsigned>(DefaultExecutorFlag::kInitialed) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) {
                 return;
             }
 
@@ -377,11 +377,11 @@ namespace uranus::eventloop {
 
             // Publish Initialed only if Shutdown has not won; preserve every Dirty publication.
             while (!exec->state_.compare_exchange_weak(previous,
-                previous | (unsigned)DefaultExecutorFlag::kInitialed,
+                previous | static_cast<unsigned>(DefaultExecutorFlag::kInitialed),
                 std::memory_order_acq_rel,
                 std::memory_order_acquire)
             ) {
-                if (previous & (unsigned)DefaultExecutorFlag::kTerminated) {
+                if (previous & static_cast<unsigned>(DefaultExecutorFlag::kTerminated)) {
                     // The entry was never published outside this lock. Abandon it without Dispose or ID recycling.
                     this->exec_map_.erase(it);
                     return;
@@ -396,7 +396,7 @@ namespace uranus::eventloop {
 
         // Earlier submissions are captured above; later producers observe Initialed and schedule themselves.
         // Release the registry lock before acquiring the primary-queue lock in EnqueueExecutor.
-        if (previous & (unsigned)DefaultExecutorFlag::kDirty) {
+        if (previous & static_cast<unsigned>(DefaultExecutorFlag::kDirty)) {
             this->EnqueueExecutor(exec);
         }
     }
@@ -411,7 +411,7 @@ namespace uranus::eventloop {
 
         // Insertions before Start are anchored when the timer thread begins at time_ == 0.
         unique_lock lock(timer_mtx_);
-        this->EmplaceTimer(TimerData{
+        this->EmplaceTimer(TimerNode{
             .executor_id = eid,
             .timer_id = tid,
             .expired = cur_time_ + delta
@@ -438,7 +438,9 @@ namespace uranus::eventloop {
             // A worker may have claimed the executor after the producer published Dirty.
             // Worker claims/releases use this lock; disposal retains Running to exclude late requeueing.
             const auto exec_state = exec->state_.load(std::memory_order_acquire);
-            if (!(exec_state & (unsigned)DefaultExecutorFlag::kInitialed) || exec->queued_ || (exec_state & (unsigned)DefaultExecutorFlag::kRunning)) {
+            if (!(exec_state & static_cast<unsigned>(DefaultExecutorFlag::kInitialed)) ||
+                exec->queued_ || (exec_state & static_cast<unsigned>(DefaultExecutorFlag::kRunning))
+            ) {
                 return false;
             }
 
@@ -486,7 +488,8 @@ namespace uranus::eventloop {
                 // Claim Running and clear old Dirty publications without overwriting the lifecycle flags.
                 auto expected = exec->state_.load(std::memory_order_relaxed);
                 while (!exec->state_.compare_exchange_weak(expected,
-                    (expected & ~(unsigned)DefaultExecutorFlag::kDirty) | (unsigned)DefaultExecutorFlag::kRunning,
+                    (expected & ~static_cast<unsigned>(DefaultExecutorFlag::kDirty)) |
+                        static_cast<unsigned>(DefaultExecutorFlag::kRunning),
                     std::memory_order_acq_rel,
                     std::memory_order_acquire)
                 ) {
@@ -512,8 +515,8 @@ namespace uranus::eventloop {
             // Earlier submissions/shutdowns are handled here; later callers observe no Running owner.
             unique_lock lock(mtx_);
 
-            const auto previous = exec->state_.fetch_and(~((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kDirty), std::memory_order_acq_rel);
-            if (!drained || (previous & ((unsigned)DefaultExecutorFlag::kDirty | (unsigned)DefaultExecutorFlag::kTerminated)) || !IsRunning()) {
+            const auto previous = exec->state_.fetch_and(~(static_cast<unsigned>(DefaultExecutorFlag::kRunning) | static_cast<unsigned>(DefaultExecutorFlag::kDirty)), std::memory_order_acq_rel);
+            if (!drained || (previous & (static_cast<unsigned>(DefaultExecutorFlag::kDirty) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) || !IsRunning()) {
                 // Give terminated executors one final queue turn before disposal.
                 // Publish directly under the lock so global shutdown cannot reject this cleanup node.
                 pending_.push_back(std::move(exec));
@@ -542,7 +545,7 @@ namespace uranus::eventloop {
 
         // Logical wall time of the current tick; advanced by whole ticks to avoid drift.
         auto last = steady_clock::now();
-        vector<TimerData> expired;
+        vector<TimerNode> expired;
 
         while (!token.stop_requested() && !stop_source_.stop_requested()) {
             steady_clock::time_point now;
@@ -580,7 +583,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::EmplaceTimer(TimerData &&timer) {
+    void DefaultEventLoop<Ex>::EmplaceTimer(TimerNode &&timer) {
         using namespace detail;
 
         const uint32_t expire = timer.expired;
@@ -603,7 +606,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::MoveTimerList(const int level, const uint32_t idx) {
-        vector<TimerData> list;
+        vector<TimerNode> list;
         list.swap(levels_[level][idx]);
 
         for (auto &timer : list) {
@@ -639,7 +642,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::CollectTimers(vector<TimerData> &out) {
+    void DefaultEventLoop<Ex>::CollectTimers(vector<TimerNode> &out) {
         auto &slot = near_[cur_time_ & detail::kTimerNearMask];
         if (slot.empty())
             return;
@@ -650,7 +653,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::DispatchTimers(const vector<TimerData> &expired, const std::chrono::steady_clock::time_point now) {
+    void DefaultEventLoop<Ex>::DispatchTimers(const vector<TimerNode> &expired, const std::chrono::steady_clock::time_point now) {
         // Resolve the whole batch under one registry lock, then submit without it.
         vector<shared_ptr<ExecutorType>> targets(expired.size());
         {
