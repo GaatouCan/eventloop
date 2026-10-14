@@ -577,6 +577,10 @@ namespace uranus::eventloop {
                 this->DispatchTimers(expired, now);
                 expired.clear();
             }
+
+            // TODO: Per-wake-up housekeeping belongs here, outside timer_mtx_.
+            //       Check a volatile sig_atomic_t flag set by a signal handler and act on it,
+            //       e.g. reload config on SIGHUP or call ShutdownGracefully() on SIGTERM.
         }
 
         SPDLOG_INFO("EventLoop[{}] timer exits", this->GetEventLoopID());
