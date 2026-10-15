@@ -152,20 +152,11 @@ namespace uranus::eventloop {
          */
         void TimerLooping(const stop_token &token);
 
-        /** Inserts a timer by its absolute expiry tick; requires timer_mtx_. */
-        void EmplaceTimer(TimerNode &&timer);
+        /** Places a timer by its absolute expiry tick relative to cur_time_; requires timer_mtx_. */
+        void PlaceTimer(TimerNode &&timer);
 
-        /** Redistributes one level slot into lower levels; requires timer_mtx_. */
-        void MoveTimerList(int level, uint32_t idx);
-
-        /** Advances time_ by one tick and cascades the due level slot; requires timer_mtx_. */
+        /** Advances cur_time_ by one tick and cascades the due level slot; requires timer_mtx_. */
         void ShiftTimers();
-
-        /** Moves the current near slot into out; requires timer_mtx_. */
-        void CollectTimers(vector<TimerNode> &out);
-
-        /** Builds timeout tasks through each executor's callback and submits them; must not hold timer_mtx_. */
-        void DispatchTimers(const vector<TimerNode> &expired, TimePoint now);
 
     protected:
         /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
@@ -411,37 +402,14 @@ namespace uranus::eventloop {
 
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick, std::numeric_limits<int32_t>::max()));
 
-        // Insertions before Start are anchored when the timer thread begins at time_ == 0.
-        // unique_lock lock(timer_mtx_);
-        // this->EmplaceTimer(TimerNode{
-        //     .executor_id = eid,
-        //     .timer_id = tid,
-        //     .expired = cur_time_ + delta
-        // });
-
-        TimerNode timer{
+        // Insertions before Start are anchored when the timer thread begins at cur_time_ == 0.
+        // Read cur_time_ under the lock so the expiry and its placement use the same tick.
+        unique_lock lock(timer_mtx_);
+        this->PlaceTimer(TimerNode{
             .executor_id = eid,
             .timer_id = tid,
             .expired = cur_time_ + delta
-        };
-
-        unique_lock lock(timer_mtx_);
-        const uint32_t expire = timer.expired;
-
-        if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
-            near_[expire & kTimerNearMask].push_back(std::move(timer));
-            return;
-        }
-
-        uint32_t mask = kTimerNearSize << kTimerLevelShift;
-        int level = 0;
-        for (; level < 3; level++) {
-            if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
-                break;
-            mask <<= kTimerLevelShift;
-        }
-
-        levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+        });
     }
 
     template<class Ex>
@@ -592,22 +560,21 @@ namespace uranus::eventloop {
             last += diff * kTimerTick;
 
             for (int64_t idx = 0; idx < diff; idx++) {
-                this->ShiftTimers();
-
                 {
+                    // Advance and collect atomically; producers always place at cur_time_ + 1 or later.
                     unique_lock lock(timer_mtx_);
-                    auto &slot = near_[cur_time_ & detail::kTimerNearMask];
-                    if (slot.empty())
-                        return;
+                    this->ShiftTimers();
 
+                    auto &slot = near_[cur_time_ & detail::kTimerNearMask];
                     expired.insert(expired.end(), std::make_move_iterator(slot.begin()), std::make_move_iterator(slot.end()));
                     slot.clear();
                 }
 
+                // Dispatch outside timer_mtx_ so it stays a leaf lock; Execute may acquire mtx_ and exec_mtx_.
                 if (!expired.empty()) {
                     const auto tick = base + (idx + 1) * kTimerTick;
 
-                    targets.reserve(expired.size());
+                    targets.resize(expired.size());
                     {
                         std::shared_lock lock(this->exec_mtx_);
                         for (size_t index = 0; index < expired.size(); index++) {
@@ -641,7 +608,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::EmplaceTimer(TimerNode &&timer) {
+    void DefaultEventLoop<Ex>::PlaceTimer(TimerNode &&timer) {
         using namespace detail;
 
         const uint32_t expire = timer.expired;
@@ -663,16 +630,6 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::MoveTimerList(const int level, const uint32_t idx) {
-        vector<TimerNode> list;
-        list.swap(levels_[level][idx]);
-
-        for (auto &timer : list) {
-            this->EmplaceTimer(std::move(timer));
-        }
-    }
-
-    template<class Ex>
     void DefaultEventLoop<Ex>::ShiftTimers() {
         using namespace detail;
 
@@ -680,27 +637,11 @@ namespace uranus::eventloop {
 
         // The 32-bit tick counter wrapped around.
         if (ct == 0) {
-            unique_lock lock(timer_mtx_);
-
             vector<TimerNode> list;
             list.swap(levels_[3][0]);
 
             for (auto &timer : list) {
-                const uint32_t expire = timer.expired;
-                if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
-                    near_[expire & kTimerNearMask].push_back(std::move(timer));
-                    return;
-                }
-
-                uint32_t mask = kTimerNearSize << kTimerLevelShift;
-                int level = 0;
-                for (; level < 3; level++) {
-                    if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
-                        break;
-                    mask <<= kTimerLevelShift;
-                }
-
-                levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+                this->PlaceTimer(std::move(timer));
             }
             return;
         }
@@ -711,71 +652,17 @@ namespace uranus::eventloop {
 
         while ((ct & (mask - 1)) == 0) {
             if (const uint32_t idx = time & kTimerLevelMask; idx != 0) {
-                unique_lock lock(timer_mtx_);
                 vector<TimerNode> list;
                 list.swap(levels_[level][idx]);
 
                 for (auto &timer : list) {
-                    const uint32_t expire = timer.expired;
-                    if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
-                        near_[expire & kTimerNearMask].push_back(std::move(timer));
-                        return;
-                    }
-
-                    uint32_t mk = kTimerNearSize << kTimerLevelShift;
-                    int lv = 0;
-                    for (; lv < 3; lv++) {
-                        if ((expire | (mk - 1)) == (cur_time_ | (mk - 1)))
-                            break;
-                        mk <<= kTimerLevelShift;
-                    }
-
-                    levels_[lv][(expire >> (kTimerNearShift + lv * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+                    this->PlaceTimer(std::move(timer));
                 }
-
                 break;
             }
             mask <<= kTimerLevelShift;
             time >>= kTimerLevelShift;
             ++level;
-        }
-    }
-
-    template<class Ex>
-    void DefaultEventLoop<Ex>::CollectTimers(vector<TimerNode> &out) {
-        auto &slot = near_[cur_time_ & detail::kTimerNearMask];
-        if (slot.empty())
-            return;
-
-        // The lock is held throughout, so one drain suffices; clear() keeps the slot capacity.
-        out.insert(out.end(), std::make_move_iterator(slot.begin()), std::make_move_iterator(slot.end()));
-        slot.clear();
-    }
-
-    template<class Ex>
-    void DefaultEventLoop<Ex>::DispatchTimers(const vector<TimerNode> &expired, const std::chrono::steady_clock::time_point now) {
-        // Resolve the whole batch under one registry lock, then submit without it.
-        vector<shared_ptr<ExecutorType>> targets(expired.size());
-        {
-            std::shared_lock lock(this->exec_mtx_);
-            for (size_t idx = 0; idx < expired.size(); idx++) {
-                if (const auto it = this->exec_map_.find(expired[idx].executor_id); it != this->exec_map_.end()) {
-                    targets[idx] = it->second;
-                }
-            }
-        }
-
-        for (size_t idx = 0; idx < expired.size(); idx++) {
-            const auto &exec = targets[idx];
-
-            // Timers of removed, stopped or callback-less executors are dropped.
-            if (exec == nullptr || !exec->IsRunning() || !exec->timeout_cb_)
-                continue;
-
-            // timeout_cb_ runs on the timer thread and may race the tick <= 0 path on a worker,
-            // so it must be a stateless factory configured before Start.
-            ExecutableType elem = std::invoke(exec->timeout_cb_, expired[idx].timer_id, now);
-            exec->Execute(std::move(elem));
         }
     }
 }
