@@ -26,24 +26,45 @@ namespace uranus::runtime {
     }
 
     void ClientLoginHandler::ChannelInactive(ChannelHandlerContext<Package> *ctx) {
-        auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
+        const auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
 
+        if (ch->HasAttribute(kChannelRepeatedKey) || ch->HasAttribute(kChannelLogoutKey))
+            return;
+
+        const auto pid_op = ch->Attribute(actor::kPlayerIDKey);
+        if (!pid_op)
+            return;
+
+        const auto pid = pid_op.value();
+
+        auto *gateway = GET_MODULE(ch, Gateway);
+        const auto *plr_mgr = GET_MODULE(ch, PlayerManager);
+
+        gateway->OnClientLogout(pid);
+        [[maybe_unused]] const auto ret = plr_mgr->TryRebindChannel(pid, nullptr);
     }
 
     awaitable<void> ClientLoginHandler::ChannelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
         auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
 
+        auto *auth = GET_MODULE(ch, LoginAuth);
         auto *gateway = GET_MODULE(ch, Gateway);
         auto *plr_mgr = GET_MODULE(ch, PlayerManager);
-        auto *auth = GET_MODULE(ch, LoginAuth);
 
-        const auto pid_op = ch->Attribute(actor::kPlayerIDKey);
-        if (pid_op.has_value()) {
+        if (const auto pid_op = ch->Attribute(actor::kPlayerIDKey)) {
             const auto pid = pid_op.value();
+
             if (pkg->GetID() == static_cast<int>(LoginProtocol::kLogoutRequest)) {
                 ch->SetAttribute(kChannelLogoutKey, true);
                 ch->RemoveAttribute(actor::kPlayerIDKey);
+
+                gateway->OnClientLogout(pid);
+                plr_mgr->RemovePlayer(pid);
+                auth->OnLogoutRequest(std::dynamic_pointer_cast<PlayerChannel>(ch->shared_from_this()), std::move(pkg));
+
+                co_return;
             }
+
             co_await ctx->FireChannelRead(std::move(pkg));
             co_return;
         }

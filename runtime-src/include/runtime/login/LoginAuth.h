@@ -22,5 +22,6 @@ namespace uranus::runtime {
         GAMEWORLD_MODULE(LoginAuth)
 
         virtual void OnLoginRequest(const shared_ptr<PlayerChannel> &ch, PackageUnique &&pkg) = 0;
+        virtual void OnLogoutRequest(const shared_ptr<PlayerChannel> &ch, PackageUnique &&pkg) = 0;
     };
 }
