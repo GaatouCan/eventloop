@@ -119,9 +119,6 @@ namespace uranus::eventloop {
         void WorkerLooping(const stop_token& token, int weight);
         void TimerLooping(const stop_token &token);
 
-        // void PlaceTimer(TimerNode &&timer);
-        // void ShiftTimers();
-
     protected:
         vector<jthread> workers_;
         jthread timer_th_;
@@ -154,6 +151,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
+        timer_th_.request_stop();
         if (timer_th_.joinable()) {
             timer_th_.join();
         }
@@ -528,6 +526,9 @@ namespace uranus::eventloop {
             last += diff * kTimerTick;
 
             for (int64_t step = 0; step < diff; step++) {
+                if (token.stop_requested())
+                    break;
+
                 {
                     unique_lock lock(timer_mtx_);
 
@@ -631,63 +632,4 @@ namespace uranus::eventloop {
 
         SPDLOG_INFO("EventLoop[{}] timer exits", this->GetEventLoopID());
     }
-
-    // template<class Ex>
-    // void DefaultEventLoop<Ex>::PlaceTimer(TimerNode &&timer) {
-    //     using namespace detail;
-    //
-    //     const uint32_t expire = timer.expired;
-    //
-    //     if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
-    //         near_[expire & kTimerNearMask].push_back(std::move(timer));
-    //         return;
-    //     }
-    //
-    //     uint32_t mask = kTimerNearSize << kTimerLevelShift;
-    //     int level = 0;
-    //     for (; level < 3; level++) {
-    //         if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
-    //             break;
-    //         mask <<= kTimerLevelShift;
-    //     }
-    //
-    //     levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
-    // }
-
-    // template<class Ex>
-    // void DefaultEventLoop<Ex>::ShiftTimers() {
-    //     using namespace detail;
-    //
-    //     const uint32_t ct = ++cur_time_;
-    //
-    //     // The 32-bit tick counter wrapped around.
-    //     if (ct == 0) {
-    //         vector<TimerNode> list;
-    //         list.swap(levels_[3][0]);
-    //
-    //         for (auto &timer : list) {
-    //             this->PlaceTimer(std::move(timer));
-    //         }
-    //         return;
-    //     }
-    //
-    //     uint32_t mask = kTimerNearSize;
-    //     uint32_t time = ct >> kTimerNearShift;
-    //     int level = 0;
-    //
-    //     while ((ct & (mask - 1)) == 0) {
-    //         if (const uint32_t idx = time & kTimerLevelMask; idx != 0) {
-    //             vector<TimerNode> list;
-    //             list.swap(levels_[level][idx]);
-    //
-    //             for (auto &timer : list) {
-    //                 this->PlaceTimer(std::move(timer));
-    //             }
-    //             break;
-    //         }
-    //         mask <<= kTimerLevelShift;
-    //         time >>= kTimerLevelShift;
-    //         ++level;
-    //     }
-    // }
 }

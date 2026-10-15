@@ -5,6 +5,7 @@ namespace uranus::runtime {
     }
 
     GameWorldEngine::~GameWorldEngine() {
+        timer_th_.request_stop();
         if (timer_th_.joinable()) {
             timer_th_.join();
         }
