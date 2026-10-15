@@ -124,12 +124,14 @@ namespace uranus::eventloop {
         atomic_flag initialed_;
         stop_source stop_source_;
 
+#pragma region Timer definations
         mutex timer_mtx_;
         condition_variable_any timer_cv_;
 
         uint32_t cur_time_;
         array<vector<TimerNode>, detail::kTimerNearSize> near_;
         array<array<vector<TimerNode>, detail::kTimerLevelSize>, 4> levels_;
+#pragma endregion
     };
 }
 
@@ -345,7 +347,7 @@ namespace uranus::eventloop {
 
         // Insertions before Start are anchored when the timer thread begins at cur_time_ == 0.
         // Read cur_time_ under the lock so the expiry and its placement use the same tick.
-        unique_lock lock(timer_mtx_);
+        unique_lock lock{timer_mtx_};
 
         TimerNode timer{
             .executor_id = eid,
@@ -504,7 +506,7 @@ namespace uranus::eventloop {
 
         while (!token.stop_requested() && !stop_source_.stop_requested()) {
             {
-                unique_lock lock(timer_mtx_);
+                unique_lock lock{timer_mtx_};
 
                 // Sleep to the next tick boundary; only a stop request wakes it early.
                 // The wait releases timer_mtx_ so producers can insert meanwhile.
@@ -523,7 +525,7 @@ namespace uranus::eventloop {
                     break;
 
                 {
-                    unique_lock lock(timer_mtx_);
+                    unique_lock lock{timer_mtx_};
 
                     // Shrift timers
                     if (const uint32_t ct = ++cur_time_; ct == 0) {

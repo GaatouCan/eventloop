@@ -42,7 +42,7 @@ namespace uranus {
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
     T IdentFactory<T>::AcquireID() {
         {
-            std::unique_lock lock(mtx_);
+            std::unique_lock lock{mtx_};
             if (!recycled_.empty()) {
                 auto it = recycled_.begin();
                 auto result = *it;
@@ -63,7 +63,7 @@ namespace uranus {
             return;
         }
 
-        std::unique_lock lock(mtx_);
+        std::unique_lock lock{mtx_};
         recycled_.insert(id);
     }
 }

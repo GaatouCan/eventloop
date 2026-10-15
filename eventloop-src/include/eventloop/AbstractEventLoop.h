@@ -113,7 +113,7 @@ namespace uranus::eventloop {
     template<ExecutorType Ex>
     shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>> AbstractEventLoop<Ex>::FindExecutor(const ExecutorID &id) const {
         // The returned strong reference is intended for immediate, bounded use.
-        std::shared_lock lock(exec_mtx_);
+        std::shared_lock lock{exec_mtx_};
         const auto it = exec_map_.find(id);
         return it == exec_map_.end() ? nullptr : it->second;
     }
@@ -124,7 +124,7 @@ namespace uranus::eventloop {
         vector<shared_ptr<Executor<ExecutableType>>> result;
 
         {
-            shared_lock lock(exec_mtx_);
+            shared_lock lock{exec_mtx_};
             result.reserve(exec_map_.size());
             for (const auto &exec : exec_map_ | std::views::values) {
                 result.emplace_back(exec);
@@ -137,7 +137,7 @@ namespace uranus::eventloop {
     template<ExecutorType Ex>
     shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::RandomExecutor() const {
         // Copy one temporary strong reference while the registry is stable.
-        shared_lock lock(exec_mtx_);
+        shared_lock lock{exec_mtx_};
         const auto it = exec_map_.begin();
         if (it == exec_map_.end()) {
             return nullptr;
@@ -150,7 +150,7 @@ namespace uranus::eventloop {
         if (exec == nullptr)
             return;
 
-        unique_lock lock(exec_mtx_);
+        unique_lock lock{exec_mtx_};
         exec_map_[exec->GetExecutorID()] = exec;
     }
 
@@ -160,7 +160,7 @@ namespace uranus::eventloop {
         shared_ptr<Ex> exec;
 
         {
-            unique_lock lock(exec_mtx_);
+            unique_lock lock{exec_mtx_};
             if (const auto it = exec_map_.find(id); it != exec_map_.end()) {
                 exec = it->second;
                 exec_map_.erase(it);
@@ -184,7 +184,7 @@ namespace uranus::eventloop {
 
         size_t count = 0;
         {
-            unique_lock lock(exec_mtx_);
+            unique_lock lock{exec_mtx_};
             count = exec_map_.erase(id);
         }
 

@@ -52,7 +52,7 @@ namespace uranus {
     requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
     Type IdentAllocator<Type, bConcurrent>::AcquireID() {
         if constexpr (bConcurrent) {
-            std::unique_lock lock(mtx_);
+            std::unique_lock lock{mtx_};
             if (const auto iter = recycled_.begin(); iter != recycled_.end()) {
                 const auto res = *iter;
                 recycled_.erase(iter);
@@ -79,7 +79,7 @@ namespace uranus {
     void IdentAllocator<Type, bConcurrent>::RecycleID(Type id) {
         bool result = false;
         if constexpr (bConcurrent) {
-            std::unique_lock lock(mtx_);
+            std::unique_lock lock{mtx_};
             const auto [it, ret] = recycled_.emplace(id);
             result = ret;
         }

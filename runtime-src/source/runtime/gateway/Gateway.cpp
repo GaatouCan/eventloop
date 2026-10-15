@@ -1,5 +1,7 @@
 #include "runtime/gateway/Gateway.h"
 
+#include <actor/BasePlayer.h>
+#include <actor/GameWorld.h>
 #include <actor/PackageCodec.h>
 #include <actor/player/PlayerChannel.h>
 #include <network/ChannelHandlerContext.h>
@@ -10,6 +12,7 @@ namespace uranus::runtime {
 
     using actor::PackageCodec;
     using actor::PlayerChannel;
+    using actor::kPlayerIDKey;
 
     Gateway::Gateway(GameWorld *world)
         : ServerModule(world) {
@@ -49,5 +52,60 @@ namespace uranus::runtime {
 
     void Gateway::OnTerminate() {
         bootstrap_.ShutdownGracefully();
+    }
+
+    pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel>> Gateway::OnClientLogin(
+        const PlayerID pid,
+        const shared_ptr<PlayerChannel> &ch
+    ) {
+        pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel>> result;
+
+        if (!GetWorld()->IsRunning())
+            return result;
+
+        shared_ptr<PlayerChannel> old;
+
+        do {
+            unique_lock lock{mtx_};
+
+            if (const auto it = channel_map_.find(pid); it != channel_map_.end()) {
+                old = it->second;
+                channel_map_.insert_or_assign(it, pid, ch);
+            } else {
+                channel_map_.insert_or_assign(pid, ch);
+            }
+        } while (false);
+
+        if (old != nullptr) {
+            SPDLOG_WARN("Player[{}] login repeated, redirect from[{}] to [{}]", pid, old->GetRemoteAddress().to_string(), ch->GetRemoteAddress().to_string());
+
+            old->SetAttribute(kChannelRepeatedKey, true);
+            old->RemoveAttribute(kPlayerIDKey);
+
+            result.first = old;
+        }
+
+        SPDLOG_INFO("Player[{}] login from: {}", pid, ch->GetRemoteAddress().to_string());
+        ch->SetAttribute(kPlayerIDKey, pid);
+
+        result.second = ch;
+        return result;
+    }
+
+    void Gateway::OnClientLogout(const PlayerID pid) {
+        if (!GetWorld()->IsRunning())
+            return;
+
+        unique_lock lock{mtx_};
+        channel_map_.erase(pid);
+    }
+
+    shared_ptr<PlayerChannel> Gateway::FindChannel(const PlayerID pid) const {
+        if (!GetWorld()->IsRunning())
+            return nullptr;
+
+        shared_lock lock{mtx_};
+        const auto it = channel_map_.find(pid);
+        return it != channel_map_.end() ? it->second : nullptr;
     }
 }

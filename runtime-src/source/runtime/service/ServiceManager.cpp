@@ -69,7 +69,7 @@ namespace uranus::runtime {
         if (!GetWorld()->IsRunning())
             return nullptr;
 
-        shared_lock lock(mtx_);
+        shared_lock lock{mtx_};
         if (extend_hit) {
             if (const auto iter = extend_services_.find(sid); iter != extend_services_.end()) {
                 return iter->second;
@@ -90,7 +90,7 @@ namespace uranus::runtime {
     }
 
     ServiceID ServiceManager::QueryServiceID(const string &name) const {
-        shared_lock lock(cache_mtx_);
+        shared_lock lock{cache_mtx_};
         if (const auto iter = core_to_id_.find(name); iter != core_to_id_.end()) {
             return iter->second;
         }
@@ -125,7 +125,7 @@ namespace uranus::runtime {
         shell->InitialService(sid, std::move(handle));
 
         {
-            unique_lock lock(mtx_);
+            unique_lock lock{mtx_};
             extend_services_[sid] = shell;
         }
 
@@ -133,7 +133,7 @@ namespace uranus::runtime {
         const auto name = shell->GetActor()->GetServiceName();
 
         {
-            unique_lock lock(cache_mtx_);
+            unique_lock lock{cache_mtx_};
             extend_to_id_[name] = sid;
         }
 
@@ -147,7 +147,7 @@ namespace uranus::runtime {
         shared_ptr<ServiceShell> ser;
 
         {
-            unique_lock lock(mtx_);
+            unique_lock lock{mtx_};
             const auto iter = extend_services_.find(sid);
             if (iter == extend_services_.end())
                 return;
@@ -162,7 +162,7 @@ namespace uranus::runtime {
         {
             const auto name = ser->GetActor()->GetServiceName();
 
-            unique_lock lock(cache_mtx_);
+            unique_lock lock{cache_mtx_};
             const auto it = extend_to_id_.find(name);
 
             // Can not terminate core service
@@ -220,11 +220,11 @@ namespace uranus::runtime {
     }
 
     void ServiceManager::UpdateCache() {
-        unique_lock cache_lock(cache_mtx_);
+        unique_lock cache_lock{cache_mtx_};
         core_to_id_.clear();
         extend_to_id_.clear();
 
-        shared_lock lock(mtx_);
+        shared_lock lock{mtx_};
         for (const auto &[key, val] : core_services_) {
             core_to_id_[val->GetActor()->GetServiceName()] = key;
         }

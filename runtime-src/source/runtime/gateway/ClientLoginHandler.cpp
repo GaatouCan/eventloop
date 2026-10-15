@@ -1,6 +1,8 @@
 #include "runtime/gateway/ClientLoginHandler.h"
 #include "runtime/gateway/Gateway.h"
 #include "runtime/player/PlayerManager.h"
+#include "runtime/login/LoginAuth.h"
+#include "runtime/login/LoginProtocol.h"
 
 #include <actor/player/PlayerChannel.h>
 #include <actor/GameWorld.h>
@@ -29,18 +31,23 @@ namespace uranus::runtime {
     }
 
     awaitable<void> ClientLoginHandler::ChannelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
-        const auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
+        auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
 
         auto *gateway = GET_MODULE(ch, Gateway);
         auto *plr_mgr = GET_MODULE(ch, PlayerManager);
+        auto *auth = GET_MODULE(ch, LoginAuth);
 
         const auto pid_op = ch->Attribute(actor::kPlayerIDKey);
         if (pid_op.has_value()) {
-            // TODO: handle logout request
+            const auto pid = pid_op.value();
+            if (pkg->GetID() == static_cast<int>(LoginProtocol::kLogoutRequest)) {
+                ch->SetAttribute(kChannelLogoutKey, true);
+                ch->RemoveAttribute(actor::kPlayerIDKey);
+            }
             co_await ctx->FireChannelRead(std::move(pkg));
             co_return;
         }
 
-        // TODO: handle login request
+        auth->OnLoginRequest(std::dynamic_pointer_cast<PlayerChannel>(ch->shared_from_this()), std::move(pkg));
     }
 }

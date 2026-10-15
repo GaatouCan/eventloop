@@ -96,7 +96,7 @@ namespace uranus::runtime {
         // TODO: Check player id
 
         {
-            unique_lock lock(mtx_);
+            unique_lock lock{mtx_};
             if (const auto it = plrs_.find(pid); it != plrs_.end()) {
                 if (const auto shell = it->second; shell != nullptr && shell->IsRunning()) {
                     shell->RebindChannel(ch);
@@ -124,7 +124,7 @@ namespace uranus::runtime {
         shell->InitialPlayer(ch, pid, std::move(plr), data);
 
         {
-            unique_lock lock(mtx_);
+            unique_lock lock{mtx_};
             plrs_.insert_or_assign(pid, shell);
         }
         SPDLOG_INFO("Add player[{}] to PlayerManager", pid);
@@ -139,7 +139,7 @@ namespace uranus::runtime {
         shared_ptr<PlayerShell> shell;
 
         {
-            unique_lock lock(mtx_);
+            unique_lock lock{mtx_};
 
             if (const auto it = plrs_.find(pid); it != plrs_.end()) {
                 shell = it->second;
@@ -157,7 +157,7 @@ namespace uranus::runtime {
         if (!GetWorld()->IsRunning())
             return nullptr;
 
-        shared_lock lock(mtx_);
+        shared_lock lock{mtx_};
         const auto it = plrs_.find(pid);
         if (it == plrs_.end())
             return nullptr;

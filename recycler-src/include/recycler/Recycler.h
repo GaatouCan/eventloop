@@ -318,21 +318,21 @@ namespace uranus::recycler {
     template<class T>
     requires std::derived_from<T, Recyclable>
     void Recycler<T>::InsertWeakQueue(ThreadID tid) {
-        unique_lock lock(mutex_);
+        unique_lock lock{mutex_};
         weak_queue_[tid] = make_unique<QueueType>();
     }
 
     template<class T>
     requires std::derived_from<T, Recyclable>
     void Recycler<T>::EraseWeakQueue(ThreadID tid) {
-        unique_lock lock(mutex_);
+        unique_lock lock{mutex_};
         weak_queue_.erase(tid);
     }
 
     template<class T>
     requires std::derived_from<T, Recyclable>
     Recycler<T>::QueueType *Recycler<T>::GetWeakQueue(ThreadID id) const {
-        shared_lock lock(mutex_);
+        shared_lock lock{mutex_};
         const auto it = weak_queue_.find(id);
         return it != weak_queue_.end() ? it->second.get() : nullptr;
     }
@@ -340,7 +340,7 @@ namespace uranus::recycler {
     template<class T>
     requires std::derived_from<T, Recyclable>
     bool Recycler<T>::TryEnqueueWeak(ThreadID tid, ElementType &&elem) {
-        shared_lock lock(mutex_);
+        shared_lock lock{mutex_};
         if (const auto it = weak_queue_.find(tid); it != weak_queue_.end()) {
             it->second->enqueue(std::move(elem));
             return true;
