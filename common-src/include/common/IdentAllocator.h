@@ -77,15 +77,20 @@ namespace uranus {
     template <class Type, bool bConcurrent>
     requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
     void IdentAllocator<Type, bConcurrent>::RecycleID(Type id) {
+        bool result = false;
         if constexpr (bConcurrent) {
             std::unique_lock lock(mtx_);
-            recycled_.emplace(id);
+            const auto [it, ret] = recycled_.emplace(id);
+            result = ret;
         }
         else {
-            recycled_.emplace(id);
+            const auto [it, ret] = recycled_.emplace(id);
+            result = ret;
         }
 
-        --usage_;
+        if (result)
+            --usage_;
+
         if constexpr (bConcurrent) {
             usage_ = usage_.load() > 0 ? usage_.load() : 0;
         }
