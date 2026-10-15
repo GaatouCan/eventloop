@@ -33,7 +33,7 @@ namespace uranus::actor {
                                public DefaultExecutor<Envelope> {
     public:
         using ActorHandle = unique_ptr<ActorType, AnyInvocable<void(ActorType *)>>;
-        using TimerCallback = AnyInvocable<void(ActorType *)>;
+        using TimerCallback = AnyInvocable<void(ActorType *, TimePoint)>;
 
         AbstractActorShell(GameWorld *world, const ExecutorID &id);
         ~AbstractActorShell() override;
@@ -56,7 +56,7 @@ namespace uranus::actor {
         int32_t CreateTimer(TimerCallback &&cb, int64_t tick, int32_t rate = -1);
         void CancelTimer(int32_t id);
 
-        void DispatchTimer(int32_t id);
+        void DispatchTimer(int32_t id, TimePoint tp);
 
     protected:
         void HandleExecutable(Envelope &&evl) override;
@@ -166,7 +166,7 @@ namespace uranus::actor {
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
-    void AbstractActorShell<ActorType, HandlerType>::DispatchTimer(int32_t id) {
+    void AbstractActorShell<ActorType, HandlerType>::DispatchTimer(int32_t id, TimePoint tp) {
         const auto it = timer_map_.find(id);
         if (it == timer_map_.end()) {
             timer_id_alloc_.RecycleID(id);
@@ -174,15 +174,17 @@ namespace uranus::actor {
         }
 
         auto &timer = it->second;
-        std::invoke(timer.cb, this->GetActor());
 
         if (timer.rate > 0) {
             this->Timeout(timer.rate, timer.id);
-            return;
         }
 
-        timer_map_.erase(it);
-        timer_id_alloc_.RecycleID(id);
+        std::invoke(timer.cb, this->GetActor(), tp);
+
+        if (timer.rate <= 0) {
+            timer_map_.erase(it);
+            timer_id_alloc_.RecycleID(id);
+        }
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
