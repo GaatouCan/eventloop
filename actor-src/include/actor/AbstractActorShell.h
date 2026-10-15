@@ -162,9 +162,7 @@ namespace uranus::actor {
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
     void AbstractActorShell<ActorType, HandlerType>::CancelTimer(int32_t id) {
-        if (timer_map_.erase(id)) {
-            timer_id_alloc_.RecycleID(id);
-        }
+        timer_map_.erase(id);
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
