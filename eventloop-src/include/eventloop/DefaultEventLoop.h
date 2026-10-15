@@ -119,8 +119,8 @@ namespace uranus::eventloop {
         void WorkerLooping(const stop_token& token, int weight);
         void TimerLooping(const stop_token &token);
 
-        void PlaceTimer(TimerNode &&timer);
-        void ShiftTimers();
+        // void PlaceTimer(TimerNode &&timer);
+        // void ShiftTimers();
 
     protected:
         vector<jthread> workers_;
@@ -355,11 +355,29 @@ namespace uranus::eventloop {
         // Insertions before Start are anchored when the timer thread begins at cur_time_ == 0.
         // Read cur_time_ under the lock so the expiry and its placement use the same tick.
         unique_lock lock(timer_mtx_);
-        this->PlaceTimer(TimerNode{
+
+        TimerNode timer{
             .executor_id = eid,
             .timer_id = tid,
             .expired = cur_time_ + delta
-        });
+        };
+
+        const uint32_t expire = timer.expired;
+
+        if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+            near_[expire & kTimerNearMask].push_back(std::move(timer));
+            return;
+        }
+
+        uint32_t mask = kTimerNearSize << kTimerLevelShift;
+        int level = 0;
+        for (; level < 3; level++) {
+            if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
+                break;
+            mask <<= kTimerLevelShift;
+        }
+
+        levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
     }
 
     template<class Ex>
@@ -480,7 +498,7 @@ namespace uranus::eventloop {
     template<class Ex>
     void DefaultEventLoop<Ex>::TimerLooping(const stop_token &token) {
         using std::chrono::steady_clock;
-        using detail::kTimerTick;
+        using namespace detail;
 
         SPDLOG_INFO("EventLoop[{}] timer runs in thread[{}]",
             this->GetEventLoopID(),
@@ -509,38 +527,95 @@ namespace uranus::eventloop {
             const auto diff = (steady_clock::now() - base) / kTimerTick;
             last += diff * kTimerTick;
 
-            for (int64_t idx = 0; idx < diff; idx++) {
+            for (int64_t step = 0; step < diff; step++) {
                 {
-                    // Advance and collect atomically; producers always place at cur_time_ + 1 or later.
                     unique_lock lock(timer_mtx_);
-                    this->ShiftTimers();
 
-                    auto &slot = near_[cur_time_ & detail::kTimerNearMask];
+                    if (const uint32_t ct = ++cur_time_; ct == 0) {
+                        vector<TimerNode> list;
+                        list.swap(levels_[3][0]);
+
+                        for (auto &timer : list) {
+                            const uint32_t expire = timer.expired;
+
+                            if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+                                near_[expire & kTimerNearMask].push_back(std::move(timer));
+                                continue;
+                            }
+
+                            uint32_t mask = kTimerNearSize << kTimerLevelShift;
+                            int level = 0;
+                            for (; level < 3; level++) {
+                                if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
+                                    break;
+                                mask <<= kTimerLevelShift;
+                            }
+
+                            levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+                        }
+                    } else {
+                        uint32_t mask = kTimerNearSize;
+                        uint32_t time = ct >> kTimerNearShift;
+                        int level = 0;
+
+                        while ((ct & (mask - 1)) == 0) {
+                            if (const uint32_t idx = time & kTimerLevelMask; idx != 0) {
+                                vector<TimerNode> list;
+                                list.swap(levels_[level][idx]);
+
+                                for (auto &timer : list) {
+                                    const uint32_t expire = timer.expired;
+
+                                    if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+                                        near_[expire & kTimerNearMask].push_back(std::move(timer));
+                                        continue;
+                                    }
+
+                                    uint32_t mk = kTimerNearSize << kTimerLevelShift;
+                                    int lv = 0;
+                                    for (; lv < 3; lv++) {
+                                        if ((expire | (mk - 1)) == (cur_time_ | (mk - 1)))
+                                            break;
+                                        mk <<= kTimerLevelShift;
+                                    }
+
+                                    levels_[lv][(expire >> (kTimerNearShift + lv * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+                                }
+
+                                break;
+                            }
+                            mask <<= kTimerLevelShift;
+                            time >>= kTimerLevelShift;
+                            ++level;
+                        }
+                    }
+
+                    auto &slot = near_[cur_time_ & kTimerNearMask];
                     expired.insert(expired.end(), std::make_move_iterator(slot.begin()), std::make_move_iterator(slot.end()));
                     slot.clear();
                 }
 
                 // Dispatch outside timer_mtx_ so it stays a leaf lock; Execute may acquire mtx_ and exec_mtx_.
                 if (!expired.empty()) {
-                    const auto tick = base + (idx + 1) * kTimerTick;
+                    const auto tick = base + (step + 1) * kTimerTick;
 
                     targets.resize(expired.size());
                     {
                         std::shared_lock lock(this->exec_mtx_);
-                        for (size_t index = 0; index < expired.size(); index++) {
-                            if (const auto it = this->exec_map_.find(expired[index].executor_id); it != this->exec_map_.end()) {
-                                targets[index] = it->second;
+                        for (size_t idx = 0; idx < expired.size(); idx++) {
+                            if (const auto it = this->exec_map_.find(expired[idx].executor_id); it != this->exec_map_.end()) {
+                                targets[idx] = it->second;
                             }
                         }
                     }
 
-                    for (size_t index = 0; index < expired.size(); index++) {
-                        const auto &exec = targets[index];
+                    for (size_t idx = 0; idx < expired.size(); idx++) {
+                        const auto &exec = targets[idx];
 
                         if (exec == nullptr || !exec->IsRunning() || !exec->timeout_cb_)
                             continue;
 
-                        ExecutableType elem = std::invoke(exec->timeout_cb_, expired[index].timer_id, tick);
+                        ExecutableType elem = std::invoke(exec->timeout_cb_, expired[idx].timer_id, tick);
                         exec->Execute(std::move(elem));
                     }
 
@@ -557,62 +632,62 @@ namespace uranus::eventloop {
         SPDLOG_INFO("EventLoop[{}] timer exits", this->GetEventLoopID());
     }
 
-    template<class Ex>
-    void DefaultEventLoop<Ex>::PlaceTimer(TimerNode &&timer) {
-        using namespace detail;
+    // template<class Ex>
+    // void DefaultEventLoop<Ex>::PlaceTimer(TimerNode &&timer) {
+    //     using namespace detail;
+    //
+    //     const uint32_t expire = timer.expired;
+    //
+    //     if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+    //         near_[expire & kTimerNearMask].push_back(std::move(timer));
+    //         return;
+    //     }
+    //
+    //     uint32_t mask = kTimerNearSize << kTimerLevelShift;
+    //     int level = 0;
+    //     for (; level < 3; level++) {
+    //         if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
+    //             break;
+    //         mask <<= kTimerLevelShift;
+    //     }
+    //
+    //     levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+    // }
 
-        const uint32_t expire = timer.expired;
-
-        if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
-            near_[expire & kTimerNearMask].push_back(std::move(timer));
-            return;
-        }
-
-        uint32_t mask = kTimerNearSize << kTimerLevelShift;
-        int level = 0;
-        for (; level < 3; level++) {
-            if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
-                break;
-            mask <<= kTimerLevelShift;
-        }
-
-        levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
-    }
-
-    template<class Ex>
-    void DefaultEventLoop<Ex>::ShiftTimers() {
-        using namespace detail;
-
-        const uint32_t ct = ++cur_time_;
-
-        // The 32-bit tick counter wrapped around.
-        if (ct == 0) {
-            vector<TimerNode> list;
-            list.swap(levels_[3][0]);
-
-            for (auto &timer : list) {
-                this->PlaceTimer(std::move(timer));
-            }
-            return;
-        }
-
-        uint32_t mask = kTimerNearSize;
-        uint32_t time = ct >> kTimerNearShift;
-        int level = 0;
-
-        while ((ct & (mask - 1)) == 0) {
-            if (const uint32_t idx = time & kTimerLevelMask; idx != 0) {
-                vector<TimerNode> list;
-                list.swap(levels_[level][idx]);
-
-                for (auto &timer : list) {
-                    this->PlaceTimer(std::move(timer));
-                }
-                break;
-            }
-            mask <<= kTimerLevelShift;
-            time >>= kTimerLevelShift;
-            ++level;
-        }
-    }
+    // template<class Ex>
+    // void DefaultEventLoop<Ex>::ShiftTimers() {
+    //     using namespace detail;
+    //
+    //     const uint32_t ct = ++cur_time_;
+    //
+    //     // The 32-bit tick counter wrapped around.
+    //     if (ct == 0) {
+    //         vector<TimerNode> list;
+    //         list.swap(levels_[3][0]);
+    //
+    //         for (auto &timer : list) {
+    //             this->PlaceTimer(std::move(timer));
+    //         }
+    //         return;
+    //     }
+    //
+    //     uint32_t mask = kTimerNearSize;
+    //     uint32_t time = ct >> kTimerNearShift;
+    //     int level = 0;
+    //
+    //     while ((ct & (mask - 1)) == 0) {
+    //         if (const uint32_t idx = time & kTimerLevelMask; idx != 0) {
+    //             vector<TimerNode> list;
+    //             list.swap(levels_[level][idx]);
+    //
+    //             for (auto &timer : list) {
+    //                 this->PlaceTimer(std::move(timer));
+    //             }
+    //             break;
+    //         }
+    //         mask <<= kTimerLevelShift;
+    //         time >>= kTimerLevelShift;
+    //         ++level;
+    //     }
+    // }
 }
