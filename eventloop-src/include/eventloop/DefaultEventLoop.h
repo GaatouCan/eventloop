@@ -42,7 +42,7 @@ namespace uranus::eventloop {
             return result;
         }
 
-        /** Skynet-style hierarchical timing wheel: 256 near slots plus 4 levels of 64 slots, 10ms per tick. */
+        /** Timing wheel: 256 near slots plus 4 levels of 64 slots, 10ms per tick. */
         inline constexpr int      kTimerNearShift  = 8;
         inline constexpr uint32_t kTimerNearSize   = 1u << kTimerNearShift;
         inline constexpr uint32_t kTimerNearMask   = kTimerNearSize - 1;
@@ -72,14 +72,6 @@ namespace uranus::eventloop {
     template<class Ex>
     class AbstractExecutor;
 
-    /**
-     * Two-level event-loop scheduler for a concrete executable type.
-     *
-     * Only started executors enter the primary queue, which retains them until
-     * a worker takes ownership. Each executor owns its secondary task queue.
-     * Shutdown coordinates registered executors; objects still awaiting Start
-     * remain under their callers' ownership.
-     */
     template<class Ex>
     class DefaultEventLoop : public AbstractEventLoop<DefaultExecutor<Ex>> {
 
@@ -532,6 +524,7 @@ namespace uranus::eventloop {
                 {
                     unique_lock lock(timer_mtx_);
 
+                    // Shrift timers
                     if (const uint32_t ct = ++cur_time_; ct == 0) {
                         vector<TimerNode> list;
                         list.swap(levels_[3][0]);
@@ -591,6 +584,7 @@ namespace uranus::eventloop {
                         }
                     }
 
+                    // Find all expired timers
                     auto &slot = near_[cur_time_ & kTimerNearMask];
                     expired.insert(expired.end(), std::make_move_iterator(slot.begin()), std::make_move_iterator(slot.end()));
                     slot.clear();
