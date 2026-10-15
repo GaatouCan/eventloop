@@ -100,88 +100,40 @@ namespace uranus::eventloop {
         DefaultEventLoop();
         ~DefaultEventLoop() override;
 
-        /**
-         * Starts num workers once, including the calling thread. Returns when the caller's
-         * worker finishes cleanup; destruction joins the spawned workers. Later calls return immediately.
-         */
         void Run(int num) override;
-
-        /** Starts num owned worker threads once and returns without waiting for their completion. */
         void Start(int num) override;
-
-        /**
-         * Requests shutdown for registered executors and wakes workers, without waiting
-         * for callbacks or disposal to finish. Unstarted executors remain unregistered.
-         */
         void ShutdownGracefully() override;
 
-        /** Returns true after startup and before a stop request; cleanup may continue after this becomes false. */
         [[nodiscard]] bool IsRunning() const override;
 
-        /** Submits through an arbitrary registered executor; does nothing when the registry is empty. */
         void Execute(const ExecutorID &id, ExecutableType &&elem) override;
 
     protected:
-        /**
-         * Registers once and publishes kInitialed unless the executor or loop has shut down.
-         * Schedules buffered work after releasing exec_mtx_.
-         */
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
         void Timeout(const ExecutorID &eid, int64_t tick, TimerID tid) override;
 
     private:
-        /**
-         * Adds a started executor when it is neither queued nor owned by a worker.
-         * Local termination may request a cleanup entry; global shutdown rejects new entries here.
-         * Returns whether an entry was added.
-         */
         bool EnqueueExecutor(const shared_ptr<ExecutorType> &exec);
 
-        /**
-         * Claims executors for batch processing or disposal and requeues unfinished work.
-         * A jthread stop request enters the same global shutdown/cleanup path as Shutdown.
-         * Pass an empty token for the caller's worker. Exits only when shutdown has emptied
-         * the primary queue; other workers may still be active and requeue their own cleanup.
-         */
         void WorkerLooping(const stop_token& token, int weight);
-
-        /**
-         * Advances the timing wheel once per 10ms tick, catching up on missed ticks, and
-         * dispatches expired timers outside timer_mtx_. Exits on its own or the global stop request.
-         */
         void TimerLooping(const stop_token &token);
 
-        /** Places a timer by its absolute expiry tick relative to cur_time_; requires timer_mtx_. */
         void PlaceTimer(TimerNode &&timer);
-
-        /** Advances cur_time_ by one tick and cascades the due level slot; requires timer_mtx_. */
         void ShiftTimers();
 
     protected:
-        /** Owns num workers in async mode, or num - 1 when BlockingRun supplies the caller's worker. */
         vector<jthread> workers_;
-
         jthread timer_th_;
 
     private:
-        /**
-         * Protects pending_, executor queued_ flags and worker claims/releases of kRunning.
-         * When both loop locks are needed, acquire this before exec_mtx_.
-         */
         mutex mtx_;
-        /** Wakes workers for primary-queue work or a loop shutdown request. */
         condition_variable_any cv_;
-        /** Primary FIFO of strong references, with at most one queued entry per executor. */
         deque<shared_ptr<ExecutorType>> pending_;
 
-        /** One-shot startup claim; never cleared, including after shutdown. */
         atomic_flag initialed_;
-
-        /** Global stop state; requested under mtx_ before registered-executor cleanup is published. */
         stop_source stop_source_;
 
-        /** Protects the timing wheel. Leaf lock: never acquire mtx_ or exec_mtx_ while holding it. */
         mutex timer_mtx_;
         condition_variable_any timer_cv_;
 
@@ -206,8 +158,6 @@ namespace uranus::eventloop {
             timer_th_.join();
         }
 
-        // Shutdown is externally driven. Join explicitly before jthread destruction so
-        // automatic stop requests do not replace the event loop's cleanup protocol.
         for (auto &th: workers_) {
             if (th.joinable()) {
                 th.join();
