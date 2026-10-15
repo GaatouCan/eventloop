@@ -75,8 +75,7 @@ namespace uranus::eventloop {
     template<class Ex>
     void DefaultExecutor<Ex>::Timeout(int64_t tick, TimerID id) {
         if (tick <= 0) {
-            // FIXME: Get now timestamp
-            const TimePoint now_tm{};
+            const TimePoint now_tm = std::chrono::steady_clock::now();
             ExecutableType elem = std::invoke(timeout_cb_, id, now_tm);
             this->Execute(std::move(elem));
         } else {

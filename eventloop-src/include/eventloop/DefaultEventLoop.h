@@ -59,6 +59,7 @@ namespace uranus::eventloop {
     using std::array;
     using std::jthread;
     using std::unique_lock;
+    using std::shared_lock;
     using std::unique_ptr;
     using std::shared_ptr;
     using std::atomic_flag;
@@ -596,7 +597,7 @@ namespace uranus::eventloop {
 
                     targets.resize(expired.size());
                     {
-                        std::shared_lock lock(this->exec_mtx_);
+                        shared_lock lock(this->exec_mtx_);
                         for (size_t idx = 0; idx < expired.size(); idx++) {
                             if (const auto it = this->exec_map_.find(expired[idx].executor_id); it != this->exec_map_.end()) {
                                 targets[idx] = it->second;
