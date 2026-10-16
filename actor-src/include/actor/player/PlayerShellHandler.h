@@ -13,6 +13,8 @@ namespace uranus::actor {
         kRebind = 1 << 4,
         kException = 1 << 10,
         kSend = 1 << 11,
+        kCreateTimer = 1 << 12,
+        kCancelTimer = 1 << 13,
     };
 
     class ACTOR_API PlayerShellHandler : public ActorShellHandler {

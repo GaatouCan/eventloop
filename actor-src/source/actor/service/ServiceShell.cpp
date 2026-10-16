@@ -25,4 +25,12 @@ namespace uranus::actor {
     ServiceID ServiceShell::GetServiceID() const {
         return Attribute(kServiceIDKey).value_or(kInvalidServiceID);
     }
+
+    ServiceShell *ServiceShell::GetServiceShell() const {
+        return nullptr;
+    }
+
+    BaseService *ServiceShell::GetService() const {
+        return this->GetActor();
+    }
 }

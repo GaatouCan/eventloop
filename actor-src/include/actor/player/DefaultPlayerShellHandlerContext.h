@@ -25,8 +25,10 @@ namespace uranus::actor {
         DefaultPlayerShellHandlerContext &operator=(DefaultPlayerShellHandlerContext &&rhs) noexcept;
 
         void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch) override;
+
         void FireShellActive() override;
         void FireShellInactive() override;
+
         void FireChannelRebind(const shared_ptr<PlayerChannel> &ch) override;
 
         void FireEnvelope(Envelope &&evl) override;
@@ -37,9 +39,13 @@ namespace uranus::actor {
 
         [[nodiscard]] AbstractActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
+
         [[nodiscard]] BasePlayer *GetPlayer() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
+
+        int32_t CreateTimer(PlayerTimerCallback &&cb, int64_t tick, int64_t rate) override;
+        void CancelTimer(int32_t tid) override;
     };
 }

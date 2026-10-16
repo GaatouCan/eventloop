@@ -7,9 +7,9 @@
 
 namespace uranus::actor {
 
-    using std::shared_ptr;
-
     class PlayerChannel;
+
+    using std::shared_ptr;
 
     class ACTOR_API PlayerShellInboundInvoker : public virtual ActorShellInboundInvoker {
 

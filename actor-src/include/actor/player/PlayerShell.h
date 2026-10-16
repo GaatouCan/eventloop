@@ -3,6 +3,7 @@
 #include "actor/AbstractActorShell.h"
 #include "actor/BasePlayer.h"
 #include "actor/player/PlayerShellHandler.h"
+#include "actor/player/PlayerShellOutboundInboker.h"
 
 
 namespace uranus::actor {
@@ -12,7 +13,7 @@ namespace uranus::actor {
 
     class PlayerChannel;
 
-    class ACTOR_API PlayerShell final : public AbstractActorShell<BasePlayer, PlayerShellHandler> {
+    class ACTOR_API PlayerShell final : public AbstractActorShell<BasePlayer, PlayerShellHandler>, public PlayerShellOutboundInvoker {
 
     public:
         PlayerShell(GameWorld *world, const ExecutorID &id);
@@ -25,6 +26,12 @@ namespace uranus::actor {
 
         void RebindChannel(const shared_ptr<PlayerChannel> &ch);
         [[nodiscard]] shared_ptr<PlayerChannel> GetBoundChannel() const;
+
+        [[nodiscard]] PlayerShell *GetPlayerShell() const override;
+        [[nodiscard]] BasePlayer *GetPlayer() const override;
+
+        int32_t CreateTimer(PlayerTimerCallback &&cb, int64_t tick, int64_t rate) override;
+        void CancelTimer(int32_t tid) override;
 
     private:
         weak_ptr<PlayerChannel> channel_;

@@ -9,7 +9,8 @@ namespace uranus::actor {
 
     PlayerShell::~PlayerShell() = default;
 
-    void PlayerShell::InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, const DataAsset *data) {
+    void PlayerShell::InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor,
+                                    const DataAsset *data) {
         channel_ = ch;
         SetPlayerID(pid);
 
@@ -42,5 +43,26 @@ namespace uranus::actor {
 
     shared_ptr<PlayerChannel> PlayerShell::GetBoundChannel() const {
         return channel_.lock();
+    }
+
+    PlayerShell *PlayerShell::GetPlayerShell() const {
+        return nullptr;
+    }
+
+    BasePlayer *PlayerShell::GetPlayer() const {
+        return this->GetActor();
+    }
+
+    int32_t PlayerShell::CreateTimer(PlayerTimerCallback &&cb, const int64_t tick, const int64_t rate) {
+        if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(GetPipeline())) {
+            return pipeline->CreateTimer(std::move(cb), tick, rate);
+        }
+        return -1;
+    }
+
+    void PlayerShell::CancelTimer(const int32_t tid) {
+        if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(GetPipeline())) {
+            pipeline->CancelTimer(tid);
+        }
     }
 }

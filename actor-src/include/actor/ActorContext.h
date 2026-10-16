@@ -7,7 +7,7 @@
 
 namespace uranus::actor {
 
-    class ACTOR_API ActorContext : public virtual AttributeMap, public ActorShellOutboundInvoker {
+    class ACTOR_API ActorContext : public virtual AttributeMap, public virtual ActorShellOutboundInvoker {
 
     public:
         ActorContext();
