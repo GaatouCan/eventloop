@@ -2,8 +2,8 @@
 
 #include "ChannelHandler.h"
 
-#include <asio/awaitable.hpp>
 #include <exception>
+#include <asio/awaitable.hpp>
 
 namespace uranus::network {
 
