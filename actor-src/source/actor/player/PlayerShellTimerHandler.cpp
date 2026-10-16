@@ -41,6 +41,24 @@ namespace uranus::actor {
         timer_id_alloc_.RecycleID(id);
     }
 
+    void PlayerShellTimerHandler::OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) {
+    }
+
+    void PlayerShellTimerHandler::OnShellActive(PlayerShellHandlerContext *ctx) {
+    }
+
+    void PlayerShellTimerHandler::OnShellInactive(PlayerShellHandlerContext *ctx) {
+    }
+
+    void PlayerShellTimerHandler::OnChannelRebind(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) {
+    }
+
+    void PlayerShellTimerHandler::OnExceptionCaught(PlayerShellHandlerContext *ctx, const exception &e) {
+    }
+
+    void PlayerShellTimerHandler::SendPackage(PlayerShellHandlerContext *ctx, int flag, int64_t target, PackageUnique &&pkg) {
+    }
+
     int32_t PlayerShellTimerHandler::CreateTimer(
         PlayerShellHandlerContext *ctx,
         PlayerTimerCallback &&cb,
