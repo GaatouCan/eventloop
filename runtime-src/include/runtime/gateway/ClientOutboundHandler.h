@@ -17,6 +17,6 @@ namespace uranus::runtime {
 
     public:
         [[nodiscard]] int GetInboundMask() const override;
-        awaitable<void> Write(ChannelHandlerContext<Package> *ctx, PackageUnique &&msg) override;
+        awaitable<void> Write(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
     };
 }
