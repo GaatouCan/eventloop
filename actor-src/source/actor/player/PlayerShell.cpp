@@ -53,7 +53,7 @@ namespace uranus::actor {
         return this->GetActor();
     }
 
-    int32_t PlayerShell::CreateTimer(PlayerTimerCallback &&cb, const int64_t tick, const int64_t rate) {
+    int32_t PlayerShell::CreateTimer(PlayerTimerCallback &&cb, const int64_t tick, const int32_t rate) {
         if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(GetPipeline())) {
             return pipeline->CreateTimer(std::move(cb), tick, rate);
         }

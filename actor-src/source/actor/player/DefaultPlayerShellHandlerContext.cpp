@@ -173,7 +173,7 @@ namespace uranus::actor {
         return nullptr;
     }
 
-    int32_t DefaultPlayerShellHandlerContext::CreateTimer(PlayerTimerCallback &&cb, const int64_t tick, const int64_t rate) {
+    int32_t DefaultPlayerShellHandlerContext::CreateTimer(PlayerTimerCallback &&cb, const int64_t tick, const int32_t rate) {
         auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kCreateTimer));
         if (raw == nullptr)
             return - 1;

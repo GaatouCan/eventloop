@@ -40,7 +40,7 @@ namespace uranus::actor {
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
 
-        int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int64_t rate) override;
+        int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int32_t rate) override;
         void CancelTimer(int32_t tid) override;
     };
 }

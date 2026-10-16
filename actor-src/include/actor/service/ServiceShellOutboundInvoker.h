@@ -24,7 +24,7 @@ namespace uranus::actor {
         [[nodiscard]] virtual ServiceShell *GetServiceShell() const = 0;
         [[nodiscard]] virtual BaseService *GetService() const = 0;
 
-        virtual int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int64_t rate) = 0;
+        virtual int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int32_t rate) = 0;
         virtual void CancelTimer(int32_t tid) = 0;
     };
 }

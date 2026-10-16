@@ -32,7 +32,7 @@ namespace uranus::actor {
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
 
-        int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int64_t rate) override;
+        int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int32_t rate) override;
         void CancelTimer(int32_t tid) override;
 
     private:

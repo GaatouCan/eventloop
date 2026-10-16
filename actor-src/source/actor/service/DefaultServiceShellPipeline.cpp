@@ -126,7 +126,7 @@ namespace uranus::actor {
         return shell_->GetModule(name);
     }
 
-    int32_t DefaultServiceShellPipeline::CreateTimer(ServiceTimerCallback &&cb, const int64_t tick, const int64_t rate) {
+    int32_t DefaultServiceShellPipeline::CreateTimer(ServiceTimerCallback &&cb, const int64_t tick, const int32_t rate) {
         auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kCreateTimer), nullptr);
         if (raw == nullptr)
             return -1;
