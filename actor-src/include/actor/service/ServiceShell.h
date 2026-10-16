@@ -2,8 +2,8 @@
 
 #include "actor/AbstractActorShell.h"
 #include "actor/BaseService.h"
-#include "actor/service/ServiceShellOutboundInvoker.h"
 #include "actor/service/ServiceShellHandler.h"
+#include "actor/service/ServiceShellOutboundInvoker.h"
 
 namespace uranus::actor {
 
@@ -20,6 +20,9 @@ namespace uranus::actor {
 
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
         [[nodiscard]] BaseService *GetService() const override;
+
+        int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int64_t rate) override;
+        void CancelTimer(int32_t tid) override;
     };
 }
 

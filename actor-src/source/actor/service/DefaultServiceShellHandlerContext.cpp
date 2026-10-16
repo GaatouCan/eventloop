@@ -155,4 +155,36 @@ namespace uranus::actor {
 
         handler->SendPackage(ctx, flag, target, std::move(pkg));
     }
+
+    int32_t DefaultServiceShellHandlerContext::CreateTimer(ServiceTimerCallback &&cb, const int64_t tick, const int64_t rate) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kCreateTimer));
+        if (raw == nullptr)
+            return - 1;
+
+        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return -1;
+
+        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return -1;
+
+        return handler->CreateTimer(ctx, std::move(cb), tick, rate);
+    }
+
+    void DefaultServiceShellHandlerContext::CancelTimer(const int32_t tid) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kCancelTimer));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->CancelTimer(ctx, tid);
+    }
 };

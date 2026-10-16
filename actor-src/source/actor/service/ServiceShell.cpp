@@ -1,9 +1,12 @@
 #include "actor/service/ServiceShell.h"
 #include "actor/service/ServiceShellPipeline.h"
+#include "service/DefaultServiceShellPipeline.h"
+
 
 namespace uranus::actor {
     ServiceShell::ServiceShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id) {
+        SetPipeline<DefaultServiceShellPipeline>(this);
     }
 
     ServiceShell::~ServiceShell() = default;
@@ -32,5 +35,18 @@ namespace uranus::actor {
 
     BaseService *ServiceShell::GetService() const {
         return this->GetActor();
+    }
+
+    int32_t ServiceShell::CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int64_t rate) {
+        if (auto *pipeline = dynamic_cast<DefaultServiceShellPipeline *>(GetPipeline())) {
+            return pipeline->CreateTimer(std::move(cb), tick, rate);
+        }
+        return -1;
+    }
+
+    void ServiceShell::CancelTimer(const int32_t tid) {
+        if (auto *pipeline = dynamic_cast<DefaultServiceShellPipeline *>(GetPipeline())) {
+            pipeline->CancelTimer(tid);
+        }
     }
 }

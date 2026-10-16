@@ -11,6 +11,8 @@ namespace uranus::actor {
         kReceived = 1 << 3,
         kException = 1 << 10,
         kSend = 1 << 11,
+        kCreateTimer = 1 << 12,
+        kCancelTimer = 1 << 13,
     };
 
 
