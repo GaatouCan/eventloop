@@ -1,4 +1,7 @@
 #include "runtime/gateway/Gateway.h"
+#include "runtime/gateway/ClientLoginHandler.h"
+#include "runtime/gateway/ClientInboundHandler.h"
+#include "runtime/gateway/ClientOutboundHandler.h"
 
 #include <actor/BasePlayer.h>
 #include <actor/GameWorld.h>
@@ -9,7 +12,6 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::runtime {
-
     using actor::PackageCodec;
     using actor::PlayerChannel;
     using actor::kPlayerIDKey;
@@ -35,7 +37,10 @@ namespace uranus::runtime {
 #endif
 
         bootstrap_.AcceptChannel<PlayerChannel>([](const PlayerChannel &ch) {
-            ch.GetPipeline()->PushBack(new PackageCodec());
+            ch.GetPipeline()->PushBack("codec", new PackageCodec())
+                    .PushBack("login", new ClientLoginHandler())
+                    .PushBack("inbound", new ClientInboundHandler())
+                    .PushBack("outbound", new ClientOutboundHandler());
         }, GetWorld());
 
         bootstrap_.HandleErrorCode([](const std::error_code ec) {
@@ -54,11 +59,11 @@ namespace uranus::runtime {
         bootstrap_.ShutdownGracefully();
     }
 
-    pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel>> Gateway::OnClientLogin(
+    pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel> > Gateway::OnClientLogin(
         const PlayerID pid,
         const shared_ptr<PlayerChannel> &ch
     ) {
-        pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel>> result;
+        pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel> > result;
 
         if (!GetWorld()->IsRunning())
             return result;
@@ -77,7 +82,8 @@ namespace uranus::runtime {
         } while (false);
 
         if (old != nullptr) {
-            SPDLOG_WARN("Player[{}] login repeated, redirect from[{}] to [{}]", pid, old->GetRemoteAddress().to_string(), ch->GetRemoteAddress().to_string());
+            SPDLOG_WARN("Player[{}] login repeated, redirect from[{}] to [{}]", pid,
+                        old->GetRemoteAddress().to_string(), ch->GetRemoteAddress().to_string());
 
             old->SetAttribute(kChannelRepeatedKey, true);
             old->RemoveAttribute(kPlayerIDKey);

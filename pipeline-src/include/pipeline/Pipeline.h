@@ -30,11 +30,11 @@ namespace uranus::pipeline {
         virtual Pipeline &RemoveFirst(T *) = 0;
         virtual Pipeline &RemoveLast(T *) = 0;
 
-        virtual Pipeline &InsertBefore(const string &targetName, T *) = 0;
-        virtual Pipeline &InsertAfter(const string &targetName, T *) = 0;
+        virtual Pipeline &InsertBefore(const string &target, T *) = 0;
+        virtual Pipeline &InsertAfter(const string &target, T *) = 0;
 
-        virtual Pipeline &InsertBefore(const string &targetName, const string &name, T *) = 0;
-        virtual Pipeline &InsertAfter(const string &targetName, const string &name, T *) = 0;
+        virtual Pipeline &InsertBefore(const string &target, const string &name, T *) = 0;
+        virtual Pipeline &InsertAfter(const string &target, const string &name, T *) = 0;
 
         virtual Pipeline &Remove(const string &name) = 0;
     };

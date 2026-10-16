@@ -32,11 +32,11 @@ namespace uranus::pipeline {
         Pipeline<HandlerType> &RemoveFirst(HandlerType *) override;
         Pipeline<HandlerType> &RemoveLast(HandlerType *) override;
 
-        Pipeline<HandlerType> &InsertBefore(const string &targetName, HandlerType *handler) override;
-        Pipeline<HandlerType> &InsertAfter(const string &targetName, HandlerType *handler) override;
+        Pipeline<HandlerType> &InsertBefore(const string &target, HandlerType *handler) override;
+        Pipeline<HandlerType> &InsertAfter(const string &target, HandlerType *handler) override;
 
-        Pipeline<HandlerType> &InsertBefore(const string &targetName, const string &name, HandlerType *handler) override;
-        Pipeline<HandlerType> &InsertAfter(const string &targetName, const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &InsertBefore(const string &target, const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &InsertAfter(const string &target, const string &name, HandlerType *handler) override;
 
         Pipeline<HandlerType> &Remove(const string &name) override;
 
@@ -157,20 +157,20 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::InsertBefore(
-        const string &targetName,
+        const string &target,
         HandlerType *handler
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        if (targetName.empty()) {
+        if (target.empty()) {
             this->PushFront(handler);
             return *this;
         }
 
-        auto it = std::find_if(list_.begin(), list_.end(), [&targetName](const ContextType &ctx) {
-            return ctx.name == targetName;
+        auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
+            return ctx.name == target;
         });
 
         if (it == list_.end()) {
@@ -189,20 +189,20 @@ namespace uranus::pipeline {
 
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::InsertAfter(
-        const string &targetName,
+        const string &target,
         HandlerType *handler
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        if (targetName.empty()) {
+        if (target.empty()) {
             this->PushBack(handler);
             return *this;
         }
 
-        auto it = std::find_if(list_.begin(), list_.end(), [&targetName](const ContextType &ctx) {
-            return ctx.name == targetName;
+        auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
+            return ctx.name == target;
         });
 
         if (it == list_.end()) {
@@ -221,7 +221,7 @@ namespace uranus::pipeline {
 
     template<PipelineContextType T>
     Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::InsertBefore(
-        const string &targetName,
+        const string &target,
         const string &name,
         HandlerType *handler
     ) {
@@ -229,13 +229,13 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        if (targetName.empty()) {
+        if (target.empty()) {
             this->PushFront(name, handler);
             return *this;
         }
 
-        auto it = std::find_if(list_.begin(), list_.end(), [&targetName](const ContextType &ctx) {
-            return ctx.name == targetName;
+        auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
+            return ctx.name == target;
         });
 
         if (it == list_.end()) {
@@ -254,7 +254,7 @@ namespace uranus::pipeline {
 
     template<PipelineContextType T>
     Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::InsertAfter(
-        const string &targetName,
+        const string &target,
         const string &name,
         HandlerType *handler
     ) {
@@ -262,13 +262,13 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        if (targetName.empty()) {
+        if (target.empty()) {
             this->PushBack(name, handler);
             return *this;
         }
 
-        auto it = std::find_if(list_.begin(), list_.end(), [&targetName](const ContextType &ctx) {
-            return ctx.name == targetName;
+        auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
+            return ctx.name == target;
         });
 
         if (it == list_.end()) {
