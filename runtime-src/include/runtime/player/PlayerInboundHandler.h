@@ -2,8 +2,8 @@
 
 #include "runtime/runtime.export.h"
 
-#include <actor/player/PlayerShellInboundHandler.h>
 #include <actor/player/PlayerChannel.h>
+#include <actor/player/PlayerShellInboundHandler.h>
 
 namespace uranus::runtime {
 
@@ -17,6 +17,9 @@ namespace uranus::runtime {
     class RUNTIME_API PlayerInboundHandler final : public PlayerShellInboundHandler {
 
     public:
+        PlayerInboundHandler();
+        ~PlayerInboundHandler() override;
+
         [[nodiscard]] int GetInboundMask() const override;
 
         void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) override;
@@ -29,5 +32,8 @@ namespace uranus::runtime {
         void OnHandleEnvelope(PlayerShellHandlerContext *ctx, Envelope &&evl) override;
 
         void OnExceptionCaught(PlayerShellHandlerContext *ctx, const exception &e) override;
+
+    private:
+        int32_t timer_id_;
     };
 }
