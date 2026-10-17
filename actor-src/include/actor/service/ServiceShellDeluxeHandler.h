@@ -5,7 +5,7 @@
 
 namespace uranus::actor {
 
-    class ACTOR_API ServiceShellDeluxeHandler : public ServiceShellInboundHandler, public ServiceShellOutboundHandler {
+    class ACTOR_API ServiceShellDeluxeHandler : public virtual ServiceShellInboundHandler, public virtual ServiceShellOutboundHandler {
 
     public:
         ServiceShellDeluxeHandler();

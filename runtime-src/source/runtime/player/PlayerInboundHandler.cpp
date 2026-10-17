@@ -5,8 +5,11 @@
 #include <actor/player/PlayerShell.h>
 #include <actor/player/PlayerShellHandlerContext.h>
 
+#include <spdlog/spdlog.h>
+
 
 namespace uranus::runtime {
+
     using actor::PlayerShell;
     using actor::BasePlayer;
     using actor::TimePoint;
@@ -77,9 +80,7 @@ namespace uranus::runtime {
     }
 
     void PlayerInboundHandler::OnHandleEnvelope(PlayerShellHandlerContext *ctx, Envelope &&evl) {
-        auto *shell = ctx->GetPlayerShell();
-
-        auto *plr = shell->GetPlayer();
+        auto *plr = ctx->GetPlayer();
         if (plr == nullptr)
             return;
 
@@ -101,5 +102,12 @@ namespace uranus::runtime {
     }
 
     void PlayerInboundHandler::OnExceptionCaught(PlayerShellHandlerContext *ctx, const exception &e) {
+        const auto *shell = ctx->GetPlayerShell();
+        if (const auto pid = shell->GetPlayerID(); pid != kInvalidPlayerID) {
+            SPDLOG_CRITICAL("PlayerShell[{}] has caught exception: {}", pid, e.what());
+            return;
+        }
+
+        SPDLOG_CRITICAL("PlayerShell[{:p}] has caught exception: {}", static_cast<const void *>(shell), e.what());
     }
 }

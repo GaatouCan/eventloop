@@ -1,0 +1,72 @@
+#include "runtime/service/ServiceOutboundHandler.h"
+#include "runtime/gateway/Gateway.h"
+#include "runtime/player/PlayerManager.h"
+#include "runtime/service/ServiceManager.h"
+
+#include <actor/GameWorld.h>
+#include <actor/service/ServiceShell.h>
+#include <actor/service/ServiceShellHandlerContext.h>
+#include <actor/player/PlayerShell.h>
+#include <actor/player/PlayerChannel.h>
+
+
+namespace uranus::runtime {
+
+    using actor::ServiceShellHandlerMask;
+    using actor::Envelope;
+    using actor::EnvelopeFlag;
+    using actor::kInvalidServiceID;
+
+    int ServiceOutboundHandler::GetOutboundMask() const {
+        return static_cast<int>(ServiceShellHandlerMask::kSend);
+    }
+
+    void ServiceOutboundHandler::SendPackage(
+        ServiceShellHandlerContext *ctx,
+        const int flag,
+        const int64_t target,
+        PackageUnique &&pkg
+    ) {
+        const auto *shell = ctx->GetServiceShell();
+
+        const auto sid = shell->GetServiceID();
+        if (sid == kInvalidServiceID)
+            return;
+
+        if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
+            if (target == static_cast<int64_t>(sid))
+                return;
+
+            const auto *ser_mgr = GET_MODULE(shell, ServiceManager);
+            if (const auto dest = ser_mgr->Find(target)) {
+                auto evl = Envelope::FromPackage((flag | static_cast<int>(EnvelopeFlag::kFromService)), sid, std::move(pkg));
+                dest->PushEnvelope(std::move(evl));
+            }
+        } else if ((flag & static_cast<int>(EnvelopeFlag::kToPlayer)) != 0) {
+            const auto *plr_mgr = GET_MODULE(shell, PlayerManager);
+            if (const auto plr = plr_mgr->Find(target)) {
+                auto evl = Envelope::FromPackage((flag | static_cast<int>(EnvelopeFlag::kFromService)), sid,std::move(pkg));
+                plr->PushEnvelope(std::move(evl));
+            }
+        } else if ((flag & static_cast<int>(EnvelopeFlag::kToClient)) != 0) {
+            const auto *gateway = GET_MODULE(shell, Gateway);
+            if (const auto ch = gateway->FindChannel(target)) {
+                ch->Write(std::move(pkg));
+            }
+        } else {
+            ctx->SendPackage(flag, target, std::move(pkg));
+        }
+    }
+
+    int32_t ServiceOutboundHandler::CreateTimer(
+        ServiceShellHandlerContext *ctx,
+        ServiceTimerCallback &&cb,
+        int64_t tick,
+        int32_t rate
+    ) {
+        return -1;
+    }
+
+    void ServiceOutboundHandler::CancelTimer(ServiceShellHandlerContext *ctx, int32_t tid) {
+    }
+}

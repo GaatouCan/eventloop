@@ -16,7 +16,7 @@ namespace uranus::actor {
     using PackageUnique = Package::PackageUnique;
     using ServiceTimerCallback = AnyInvocable<void(BaseService *, TimePoint)>;
 
-    class ACTOR_API ServiceShellOutboundHandler : public ServiceShellHandler {
+    class ACTOR_API ServiceShellOutboundHandler : public virtual ServiceShellHandler {
 
     public:
         ServiceShellOutboundHandler();

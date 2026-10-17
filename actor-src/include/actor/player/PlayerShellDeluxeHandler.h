@@ -5,7 +5,7 @@
 
 namespace uranus::actor {
 
-    class ACTOR_API PlayerShellDeluxeHandler : public PlayerShellInboundHandler, public PlayerShellOutboundHandler {
+    class ACTOR_API PlayerShellDeluxeHandler : public virtual PlayerShellInboundHandler, public virtual PlayerShellOutboundHandler {
 
     public:
         PlayerShellDeluxeHandler();

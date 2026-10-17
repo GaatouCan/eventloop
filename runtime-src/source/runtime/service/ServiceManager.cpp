@@ -1,7 +1,10 @@
 #include "runtime/service/ServiceManager.h"
 #include "runtime/GameWorldEngine.h"
 #include "runtime/config/ConfigManager.h"
+#include "runtime/service/SerivceInboundHandler.h"
+#include "runtime/service/ServiceOutboundHandler.h"
 
+#include <actor/service/ServiceShellTimerHandler.h>
 #include <common/utils.h>
 
 #include <absl/strings/str_split.h>
@@ -12,6 +15,8 @@ namespace uranus::runtime {
 
     using actor::kInvalidServiceID;
     using actor::kServiceIDKey;
+    using actor::ServiceShellTimerHandler;
+
     namespace fs = std::filesystem;
 
     static constexpr auto kCoreServiceDirectory = "core";
@@ -110,7 +115,9 @@ namespace uranus::runtime {
         const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
         SPDLOG_INFO("Created service cell[{}]", path);
 
-        // TODO: Add handlers
+        shell->GetPipeline()->PushBack("timer", new ServiceShellTimerHandler())
+            .PushBack("inbound", new ServiceInboundHandler())
+            .PushBack("outbound", new ServiceOutboundHandler());
 
         const auto real_name = std::string("extend.") + path;
         auto handle = CreateInstance(real_name, shell.get());
@@ -328,9 +335,11 @@ namespace uranus::runtime {
             const auto real_name = std::string("core.") + filename;
 
             const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
-            // TODO: Add handlers
-
             SPDLOG_INFO("Create service cell[{}]", filename);
+
+            shell->GetPipeline()->PushBack("timer", new ServiceShellTimerHandler())
+                .PushBack("inbound", new ServiceInboundHandler())
+                .PushBack("outbound", new ServiceOutboundHandler());
 
             auto handle = CreateInstance(real_name, shell.get());
 

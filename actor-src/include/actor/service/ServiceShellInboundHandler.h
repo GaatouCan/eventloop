@@ -12,7 +12,7 @@ namespace uranus::actor {
     class ServiceShell;
     class DataAsset;
 
-    class ACTOR_API ServiceShellInboundHandler : public ServiceShellHandler {
+    class ACTOR_API ServiceShellInboundHandler : public virtual ServiceShellHandler {
 
     public:
         ServiceShellInboundHandler();

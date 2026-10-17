@@ -10,13 +10,14 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::runtime {
-    namespace fs = std::filesystem;
-
-    static constexpr auto kPlayerLibraryDirectory = "player";
 
     using actor::kPlayerIDKey;
     using actor::kInvalidPlayerID;
     using actor::PlayerShellTimerHandler;
+
+    namespace fs = std::filesystem;
+
+    static constexpr auto kPlayerLibraryDirectory = "player";
 
     PlayerManager::PlayerManager(GameWorld *world)
         : ServerModule(world) {

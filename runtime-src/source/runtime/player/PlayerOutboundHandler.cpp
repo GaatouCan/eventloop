@@ -40,6 +40,8 @@ namespace uranus::runtime {
             if (const auto ch = shell->GetBoundChannel()) {
                 ch->Write(std::move(pkg));
             }
+        } else {
+            ctx->SendPackage(flag, target, std::move(pkg));
         }
     }
 
