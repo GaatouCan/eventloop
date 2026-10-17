@@ -25,20 +25,7 @@ namespace uranus::actor {
         const auto tp = steady_clock::time_point(steady_clock::duration(evl.extend));
         const auto id = static_cast<int32_t>(evl.source);
 
-        if (const auto it = timer_map_.find(id); it != timer_map_.end()) {
-            auto &timer = it->second;
-            auto *plr = ctx->GetPlayer();
-            std::invoke(timer.cb, plr, tp);
-
-            if (timer.rate >= 0) {
-                shell->Timeout(timer.rate, id);
-                return;
-            }
-
-            timer_map_.erase(it);
-        }
-
-        timer_id_alloc_.RecycleID(id);
+        this->DispatchTimer(shell, shell->GetPlayer(), id, tp);
     }
 
     void PlayerShellTimerHandler::OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch, DataAsset *data) {
@@ -69,20 +56,10 @@ namespace uranus::actor {
         if (shell == nullptr)
             return -1;
 
-        const int32_t id = timer_id_alloc_.AcquireID();
-        RepeatedTimer timer{
-            .id = id,
-            .rate = rate,
-            .cb = std::move(cb)
-        };
-
-        timer_map_.insert_or_assign(id, std::move(timer));
-        shell->Timeout(tick, id);
-
-        return id;
+        return CallbackTimerHandler::CreateTimer(shell, std::move(cb), tick, rate);
     }
 
     void PlayerShellTimerHandler::CancelTimer(PlayerShellHandlerContext *ctx, const int32_t tid) {
-        timer_map_.erase(tid);
+        CallbackTimerHandler::CancelTimer(tid);
     }
 }
