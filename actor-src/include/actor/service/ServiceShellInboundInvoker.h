@@ -4,12 +4,14 @@
 
 namespace uranus::actor {
 
+    class DataAsset;
+
     class ACTOR_API ServiceShellInboundInvoker : public virtual ActorShellInboundInvoker {
 
     public:
         ServiceShellInboundInvoker();
         ~ServiceShellInboundInvoker() override;
 
-        virtual void FireShellInitial() = 0;
+        virtual void FireShellInitial(DataAsset *data) = 0;
     };
 }

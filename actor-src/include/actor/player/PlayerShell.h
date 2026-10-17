@@ -19,7 +19,7 @@ namespace uranus::actor {
         PlayerShell(GameWorld *world, const ExecutorID &id);
         ~PlayerShell() override;
 
-        void InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, const DataAsset *data);
+        void InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, DataAsset *data = nullptr);
 
         void SetPlayerID(const PlayerID &pid);
         [[nodiscard]] PlayerID GetPlayerID() const;

@@ -10,7 +10,7 @@ namespace uranus::actor {
 
     DefaultServiceShellPipeline::~DefaultServiceShellPipeline() = default;
 
-    void DefaultServiceShellPipeline::FireShellInitial() {
+    void DefaultServiceShellPipeline::FireShellInitial(DataAsset *data) {
         auto *raw = this->FindNextInboundContext(static_cast<int>(ServiceShellHandlerMask::kInitial), nullptr);
         if (raw == nullptr)
             return;
@@ -23,7 +23,7 @@ namespace uranus::actor {
         if (handler == nullptr)
             return;
 
-        handler->OnServiceInitial(ctx);
+        handler->OnServiceInitial(ctx, data);
     }
 
     void DefaultServiceShellPipeline::FireShellActive() {

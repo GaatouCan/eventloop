@@ -1,19 +1,22 @@
 #include "runtime/player/PlayerManager.h"
 #include "runtime/GameWorldEngine.h"
+#include "runtime/player/PlayerInboundHandler.h"
+#include "runtime/player/PlayerOutboundHandler.h"
 
 #include <actor/player/PlayerChannel.h>
+#include <actor/player/PlayerShellTimerHandler.h>
 
 #include <common/utils.h>
 #include <spdlog/spdlog.h>
 
 namespace uranus::runtime {
-
     namespace fs = std::filesystem;
 
     static constexpr auto kPlayerLibraryDirectory = "player";
 
     using actor::kPlayerIDKey;
     using actor::kInvalidPlayerID;
+    using actor::PlayerShellTimerHandler;
 
     PlayerManager::PlayerManager(GameWorld *world)
         : ServerModule(world) {
@@ -82,7 +85,7 @@ namespace uranus::runtime {
         return true;
     }
 
-    void PlayerManager::EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data) {
+    void PlayerManager::EmplacePlayer(const shared_ptr<PlayerChannel> &ch, DataAsset *data) {
         if (!GetWorld()->IsRunning())
             return;
 
@@ -109,7 +112,9 @@ namespace uranus::runtime {
         auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
         const auto shell = world->BuildExecutor<GameWorld, PlayerShell>();
 
-        // TODO: Add Handler
+        shell->GetPipeline()->PushBack("timer", new PlayerShellTimerHandler())
+                .PushBack("inbound", new PlayerInboundHandler())
+                .PushBack("outbound", new PlayerOutboundHandler());
 
         SPDLOG_INFO("Player[{}] cell created", pid);
 
@@ -170,14 +175,16 @@ namespace uranus::runtime {
 
     PlayerManager::PlayerHandle PlayerManager::CreatePlayer(ActorContext *ctx) {
         auto *plr = std::invoke(creator_, ctx);
-        return { plr, [this](BasePlayer *ptr) {
-            if (auto *temp = dynamic_cast<BasePlayer *>(ptr)) {
-                if (deleter_ != nullptr) {
-                    std::invoke(deleter_, temp);
-                    return;
+        return {
+            plr, [this](BasePlayer *ptr) {
+                if (auto *temp = dynamic_cast<BasePlayer *>(ptr)) {
+                    if (deleter_ != nullptr) {
+                        std::invoke(deleter_, temp);
+                        return;
+                    }
                 }
+                delete ptr;
             }
-            delete ptr;
-        }};
+        };
     }
 }

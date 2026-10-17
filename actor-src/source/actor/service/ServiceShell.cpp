@@ -11,13 +11,12 @@ namespace uranus::actor {
 
     ServiceShell::~ServiceShell() = default;
 
-    void ServiceShell::InitialService(const ServiceID &sid, ActorHandle &&handle, const DataAsset *data) {
+    void ServiceShell::InitialService(const ServiceID &sid, ActorHandle &&handle, DataAsset *data) {
         SetServiceID(sid);
-
-        InitialActor(std::move(handle), data);
+        InitialActor(std::move(handle));
 
         if (auto *pipeline = dynamic_cast<ServiceShellPipeline *>(GetPipeline())) {
-            pipeline->FireShellInitial();
+            pipeline->FireShellInitial(data);
         }
     }
 

@@ -8,6 +8,7 @@
 namespace uranus::actor {
 
     class PlayerChannel;
+    class DataAsset;
 
     using std::shared_ptr;
 
@@ -17,7 +18,7 @@ namespace uranus::actor {
         PlayerShellInboundInvoker();
         ~PlayerShellInboundInvoker() override;
 
-        virtual void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch) = 0;
+        virtual void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch, DataAsset *data) = 0;
         virtual void FireChannelRebind(const shared_ptr<PlayerChannel> &ch) = 0;
     };
 }

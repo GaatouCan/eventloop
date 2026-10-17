@@ -49,7 +49,7 @@ namespace uranus::actor {
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
 
-        void InitialActor(ActorHandle &&actor, const DataAsset *data);
+        void InitialActor(ActorHandle &&actor);
         void Start() override;
 
     protected:
@@ -110,24 +110,19 @@ namespace uranus::actor {
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
-    void AbstractActorShell<ActorType, HandlerType>::InitialActor(ActorHandle &&actor, const DataAsset *data) {
+    void AbstractActorShell<ActorType, HandlerType>::InitialActor(ActorHandle &&actor) {
         handle_ = std::move(actor);
-        handle_->OnInitial(data);
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
     void AbstractActorShell<ActorType, HandlerType>::Start() {
         DefaultExecutor::Start();
-        handle_->OnStart();
-
         pipeline_->FireShellActive();
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
     void AbstractActorShell<ActorType, HandlerType>::Dispose() {
         DefaultExecutor::Dispose();
-        handle_->OnTerminate();
-
         pipeline_->FireShellInactive();
     }
 

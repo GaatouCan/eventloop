@@ -54,7 +54,7 @@ namespace uranus::runtime {
 
         bool TryRebindChannel(const PlayerID &pid, const shared_ptr<PlayerChannel> &ch) const;
 
-        void EmplacePlayer(const shared_ptr<PlayerChannel> &ch, const DataAsset *data);
+        void EmplacePlayer(const shared_ptr<PlayerChannel> &ch, DataAsset *data);
         void RemovePlayer(const PlayerID &pid);
 
         [[nodiscard]] shared_ptr<PlayerShell> Find(const PlayerID &pid) const;

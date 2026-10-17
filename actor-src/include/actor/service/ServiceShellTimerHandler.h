@@ -22,7 +22,7 @@ namespace uranus::actor {
         [[nodiscard]] int GetInboundMask() const override;
         [[nodiscard]] int GetOutboundMask() const override;
 
-        void OnServiceInitial(ServiceShellHandlerContext *ctx) override;
+        void OnServiceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) override;
 
         void OnShellActive(ServiceShellHandlerContext *ctx) override;
         void OnShellInactive(ServiceShellHandlerContext *ctx) override;

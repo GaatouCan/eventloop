@@ -9,6 +9,7 @@
 namespace uranus::actor {
 
     class ActorContext;
+    class Package;
     class DataAsset;
 
     class ACTOR_API BaseActor {
@@ -26,6 +27,8 @@ namespace uranus::actor {
         virtual void OnInitial(const DataAsset *data);
         virtual void OnStart();
         virtual void OnTerminate();
+
+        virtual void OnPackage(int32_t flag, int64_t src, Package *pkg) = 0;
 
     private:
         ActorContext * const ctx_;

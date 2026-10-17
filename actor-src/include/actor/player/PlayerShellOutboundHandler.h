@@ -17,7 +17,7 @@ namespace uranus::actor {
     using PlayerTimerCallback = AnyInvocable<void(BasePlayer *, TimePoint)>;
 
 
-    class ACTOR_API PlayerShellOutboundHandler : public PlayerShellHandler {
+    class ACTOR_API PlayerShellOutboundHandler : public virtual PlayerShellHandler {
 
     public:
         PlayerShellOutboundHandler();

@@ -9,15 +9,19 @@ namespace uranus::actor {
 
     PlayerShell::~PlayerShell() = default;
 
-    void PlayerShell::InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor,
-                                    const DataAsset *data) {
+    void PlayerShell::InitialPlayer(
+        const shared_ptr<PlayerChannel> &ch,
+        const PlayerID &pid,
+        ActorHandle &&actor,
+        DataAsset *data
+    ) {
         channel_ = ch;
         SetPlayerID(pid);
 
-        InitialActor(std::move(actor), data);
+        InitialActor(std::move(actor));
 
         if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(GetPipeline())) {
-            pipeline->FirePlayerInitial(ch);
+            pipeline->FirePlayerInitial(ch, data);
         }
     }
 

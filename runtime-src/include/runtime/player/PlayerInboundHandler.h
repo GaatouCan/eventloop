@@ -10,6 +10,7 @@ namespace uranus::runtime {
     using std::shared_ptr;
     using std::exception;
     using actor::Envelope;
+    using actor::DataAsset;
     using actor::PlayerChannel;
     using actor::PlayerShellInboundHandler;
     using actor::PlayerShellHandlerContext;
@@ -22,7 +23,7 @@ namespace uranus::runtime {
 
         [[nodiscard]] int GetInboundMask() const override;
 
-        void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) override;
+        void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch, DataAsset *data) override;
 
         void OnShellActive(PlayerShellHandlerContext *ctx) override;
         void OnShellInactive(PlayerShellHandlerContext *ctx) override;

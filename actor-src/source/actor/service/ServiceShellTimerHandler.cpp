@@ -1,4 +1,7 @@
 #include "actor/service/ServiceShellTimerHandler.h"
+
+#include "DataAsset.h"
+
 #include "actor/service/ServiceShellHandlerContext.h"
 #include "actor/service/ServiceShell.h"
 
@@ -12,7 +15,7 @@ namespace uranus::actor {
                static_cast<int>(ServiceShellHandlerMask::kCancelTimer);
     }
 
-    void ServiceShellTimerHandler::OnServiceInitial(ServiceShellHandlerContext *ctx) {
+    void ServiceShellTimerHandler::OnServiceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) {
     }
 
     void ServiceShellTimerHandler::OnShellActive(ServiceShellHandlerContext *ctx) {

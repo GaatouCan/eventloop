@@ -16,7 +16,7 @@ namespace uranus::actor {
         explicit DefaultPlayerShellPipeline(PlayerShell *shell);
         ~DefaultPlayerShellPipeline() override;
 
-        void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch) override;
+        void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch, DataAsset *data) override;
         void FireShellActive() override;
         void FireShellInactive() override;
         void FireChannelRebind(const shared_ptr<PlayerChannel> &ch) override;

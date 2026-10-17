@@ -10,8 +10,9 @@ namespace uranus::actor {
 
     class PlayerShellHandlerContext;
     class PlayerChannel;
+    class DataAsset;
 
-    class ACTOR_API PlayerShellInboundHandler : public PlayerShellHandler {
+    class ACTOR_API PlayerShellInboundHandler : public virtual PlayerShellHandler {
 
     public:
         PlayerShellInboundHandler();
@@ -19,7 +20,7 @@ namespace uranus::actor {
 
         [[nodiscard]] int GetOutboundMask() const override { return 0; }
 
-        virtual void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) = 0;
+        virtual void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch, DataAsset *data) = 0;
         virtual void OnShellActive(PlayerShellHandlerContext *ctx) = 0;
         virtual void OnShellInactive(PlayerShellHandlerContext *ctx) = 0;
 

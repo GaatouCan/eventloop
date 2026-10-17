@@ -23,7 +23,7 @@ namespace uranus::actor {
 
         void OnHandleEnvelope(PlayerShellHandlerContext *ctx, Envelope &&evl) override;
 
-        void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) override;
+        void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch, DataAsset *data) override;
 
         void OnShellActive(PlayerShellHandlerContext *ctx) override;
         void OnShellInactive(PlayerShellHandlerContext *ctx) override;
