@@ -22,6 +22,9 @@ namespace uranus::actor {
     public:
         using Callback = AnyInvocable<void(Type *, TimePoint)>;
 
+        CallbackTimerHandler();
+        virtual ~CallbackTimerHandler();
+
         DISABLE_COPY_MOVE(CallbackTimerHandler)
 
     protected:
@@ -40,6 +43,12 @@ namespace uranus::actor {
         IdentAllocator<int32_t, false> timer_id_alloc_;
         flat_hash_map<int32_t, RepeatedTimer> timer_map_;
     };
+
+    template<ActorType Type>
+    CallbackTimerHandler<Type>::CallbackTimerHandler() = default;
+
+    template<ActorType Type>
+    CallbackTimerHandler<Type>::~CallbackTimerHandler() = default;
 
     template<ActorType Type>
     int32_t CallbackTimerHandler<Type>::CreateTimer(ActorShell *shell, Callback &&cb, const int64_t tick, const int32_t rate) {
