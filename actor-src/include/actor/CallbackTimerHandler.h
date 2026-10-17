@@ -22,6 +22,8 @@ namespace uranus::actor {
     public:
         using Callback = AnyInvocable<void(Type *, TimePoint)>;
 
+        DISABLE_COPY_MOVE(CallbackTimerHandler)
+
     protected:
         int32_t CreateTimer(ActorShell *shell, Callback &&cb, int64_t tick, int32_t rate);
         void CancelTimer(int32_t tid);
@@ -36,11 +38,11 @@ namespace uranus::actor {
         };
 
         IdentAllocator<int32_t, false> timer_id_alloc_;
-        // flat_hash_map<int32_t, RepeatedTimer> timer_map_;
+        flat_hash_map<int32_t, RepeatedTimer> timer_map_;
     };
 
     template<ActorType Type>
-    int32_t CallbackTimerHandler<Type>::CreateTimer(ActorShell *shell, Callback &&cb, int64_t tick, int32_t rate) {
+    int32_t CallbackTimerHandler<Type>::CreateTimer(ActorShell *shell, Callback &&cb, const int64_t tick, const int32_t rate) {
         const int32_t id = timer_id_alloc_.AcquireID();
         RepeatedTimer timer{
             .id = id,
@@ -48,7 +50,7 @@ namespace uranus::actor {
             .cb = std::move(cb)
         };
 
-        // timer_map_.insert_or_assign(id, std::move(timer));
+        timer_map_.insert_or_assign(id, std::move(timer));
         shell->Timeout(tick, id);
 
         return id;
@@ -56,22 +58,22 @@ namespace uranus::actor {
 
     template<ActorType Type>
     void CallbackTimerHandler<Type>::CancelTimer(int32_t tid) {
-        // timer_map_.erase(tid);
+        timer_map_.erase(tid);
     }
 
     template<ActorType Type>
     void CallbackTimerHandler<Type>::DispatchTimer(ActorShell *shell, Type *actor, int32_t tid, TimePoint tp) {
-        // if (const auto it = timer_map_.find(tid); it != timer_map_.end()) {
-        //     auto &timer = it->second;
-        //     std::invoke(timer.cb, actor, tp);
-        //
-        //     if (timer.rate >= 0) {
-        //         shell->Timeout(timer.rate, tid);
-        //         return;
-        //     }
-        //
-        //     timer_map_.erase(it);
-        // }
+        if (const auto it = timer_map_.find(tid); it != timer_map_.end()) {
+            auto &timer = it->second;
+            std::invoke(timer.cb, actor, tp);
+
+            if (timer.rate >= 0) {
+                shell->Timeout(timer.rate, tid);
+                return;
+            }
+
+            timer_map_.erase(it);
+        }
 
         timer_id_alloc_.RecycleID(tid);
     }
