@@ -3,6 +3,7 @@
 #include "actor.export.h"
 
 #include <concepts>
+#include <cstdint>
 #include <common/noncopy.h>
 
 
