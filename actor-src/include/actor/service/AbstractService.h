@@ -21,7 +21,6 @@ namespace uranus::actor {
     protected:
         void SendToClient(PlayerID pid, PackageUnique &&pkg) const;
         void SendToPlayer(PlayerID pid, PackageUnique &&pkg) const;
-
         void SendToService(ServiceID sid, PackageUnique &&pkg) const;
     };
 }
