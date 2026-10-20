@@ -2,6 +2,7 @@
 
 #include "AbstractEventLoop.h"
 #include "DefaultExecutor.h"
+#include "SignalWatcher.h"
 
 #include <algorithm>
 #include <array>
@@ -205,7 +206,6 @@ namespace uranus::eventloop {
 
         if (initialed_.test_and_set(std::memory_order_acq_rel))
             return;
-
 
         unique_lock lock{mtx_};
         timer_th_ = jthread([this](const stop_token &token) {
@@ -516,6 +516,11 @@ namespace uranus::eventloop {
             if (token.stop_requested())
                 break;
 
+            if (SignalWatcher::Instance()->GetCurrentSignal() != PendingSignal::kNone) {
+                this->ShutdownGracefully();
+                break;
+            }
+
             const auto base = last;
             const auto diff = (steady_clock::now() - base) / kTimerTick;
             last += diff * kTimerTick;
@@ -621,10 +626,6 @@ namespace uranus::eventloop {
                     targets.clear();
                 }
             }
-
-            // TODO: Per-wake-up housekeeping belongs here, outside timer_mtx_.
-            //       Check a volatile sig_atomic_t flag set by a signal handler and act on it,
-            //       e.g. reload config on SIGHUP or call ShutdownGracefully() on SIGTERM.
         }
 
         SPDLOG_INFO("EventLoop[{}] timer exits", this->GetEventLoopID());
