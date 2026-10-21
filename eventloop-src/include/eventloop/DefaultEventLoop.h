@@ -106,6 +106,7 @@ namespace uranus::eventloop {
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
         void Timeout(const ExecutorID &eid, int64_t tick, TimerID tid) override;
+        void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
 
     private:
         bool EnqueueExecutor(const shared_ptr<ExecutorType> &exec);
@@ -371,6 +372,11 @@ namespace uranus::eventloop {
         }
 
         levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) {
+        // TODO
     }
 
     template<class Ex>

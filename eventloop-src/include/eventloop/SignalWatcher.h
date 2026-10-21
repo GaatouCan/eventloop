@@ -48,6 +48,9 @@ namespace uranus::eventloop {
 
     class BaseEventLoop;
 
+    using absl::AnyInvocable;
+    using ConsolSignalHandler = AnyInvocable<void(BaseEventLoop *)>;
+
     /**
      * 进程级系统信号观察器（单例）：让 loop 轮询查询最后收到的系统信号。
      *
@@ -71,7 +74,8 @@ namespace uranus::eventloop {
         static SignalWatcher *Instance();
 
         // signals 为平台原生码（Windows CTRL_*_EVENT / POSIX SIG*）；可多次调用，须在 Install 之前完成。
-        void Listen(const std::set<int> &signals, BaseEventLoop *loop, absl::AnyInvocable<void()> &&handler);
+        void Listen(const std::set<int> &signals, BaseEventLoop *loop, AnyInvocable<void()> &&handler);
+        void Listen(const std::set<int> &signals, BaseEventLoop *loop, ConsolSignalHandler &&handler);
 
         // 进程级安装；约定在服务启动（Run/Start）之前最后调用一次，仅首次生效。
         void Install();

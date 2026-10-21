@@ -1,14 +1,15 @@
 #pragma once
 
-#include "eventloop.export.h"
+#include "SignalWatcher.h"
 
-#include <cstdint>
 #include <common/noncopy.h>
 
 
 namespace uranus::eventloop {
 
     class EVENTLOOP_API BaseEventLoop {
+
+        friend class SignalWatcher;
 
     public:
         BaseEventLoop();
@@ -24,5 +25,8 @@ namespace uranus::eventloop {
         virtual void ShutdownGracefully() = 0;
 
         [[nodiscard]] virtual bool IsRunning() const = 0;
+
+    protected:
+        virtual void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) = 0;
     };
 }

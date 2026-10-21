@@ -1,4 +1,5 @@
 #include "eventloop/SignalWatcher.h"
+#include "eventloop/BaseEventLoop.h"
 
 #include <atomic>
 #include <chrono>
@@ -115,9 +116,9 @@ namespace uranus::eventloop {
     void SignalWatcher::Listen(
         const std::set<int> &signals,
         BaseEventLoop *loop,
-        absl::AnyInvocable<void()> &&handler
+        AnyInvocable<void()> &&handler
     ) {
-        // TODO: loop/handler 的回调分发后续实现；签名中的 absl::AnyInvocable 届时改为 && sink 并 std::move 存入成员。
+        std::set<PendingSignal> mapping;
 
         for (const int code: signals) {
             const auto pending = SignalMapping(code);
@@ -127,7 +128,33 @@ namespace uranus::eventloop {
             }
 
             listening_.fetch_or(Mask(pending), std::memory_order_release);
+            mapping.insert(pending);
         }
+
+        loop->OnConsoleSignal(mapping, [handler = std::move(handler)](BaseEventLoop *l) mutable  {
+            std::invoke(handler);
+        });
+    }
+
+    void SignalWatcher::Listen(
+        const std::set<int> &signals,
+        BaseEventLoop *loop,
+        ConsolSignalHandler &&handler
+    ) {
+        std::set<PendingSignal> mapping;
+
+        for (const int code: signals) {
+            const auto pending = SignalMapping(code);
+            if (pending == PendingSignal::kNone) {
+                SPDLOG_WARN("Listen skips unsupported signal code[{}]", code);
+                continue;
+            }
+
+            listening_.fetch_or(Mask(pending), std::memory_order_release);
+            mapping.insert(pending);
+        }
+
+        loop->OnConsoleSignal(mapping, std::move(handler));
     }
 
     void SignalWatcher::Install() {
