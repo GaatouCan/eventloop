@@ -59,7 +59,7 @@ namespace uranus::eventloop {
         static SignalWatcher *Instance();
 
         // signals 为平台原生码（Windows CTRL_*_EVENT / POSIX SIG*）；可多次调用，须在 Install 之前完成。
-        void Listen(const std::set<int> &signals, BaseEventLoop *loop, absl::AnyInvocable<void()> &handler);
+        void Listen(const std::set<int> &signals, BaseEventLoop *loop, absl::AnyInvocable<void()> &&handler);
 
         // 进程级安装；约定在服务启动（Run/Start）之前最后调用一次，仅首次生效。
         void Install();
@@ -70,8 +70,8 @@ namespace uranus::eventloop {
     private:
         std::atomic<PendingSignal> signal_;
 
-        // Listen 填充的已监听信号；Install 后只读（handler 上下文经 set::contains 查询）。
-        std::set<PendingSignal> listening_;
+        // Listen 置位的已监听信号掩码（位偏移为 PendingSignal 序号，kNone 位 0 恒不置位）；Install 后只读，handler 上下文无锁查询。
+        std::atomic<uint32_t> listening_;
         std::once_flag install_once_;
     };
 }

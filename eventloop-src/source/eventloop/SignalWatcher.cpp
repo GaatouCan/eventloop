@@ -2,7 +2,6 @@
 
 #include <atomic>
 #include <spdlog/spdlog.h>
-#include <absl/container/flat_hash_map.h>
 
 #if defined(_WIN32) || defined(_WIN64)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -20,6 +19,13 @@
 namespace uranus::eventloop {
     namespace {
         static_assert(std::atomic<PendingSignal>::is_always_lock_free, "Signal handlers require a lock-free atomic pending signal.");
+        static_assert(std::atomic<uint32_t>::is_always_lock_free, "Signal handlers require a lock-free atomic listening mask.");
+        static_assert(static_cast<uint32_t>(PendingSignal::kNone) == 0, "kNone reserves bit 0 of the listening mask.");
+
+        // 以 PendingSignal 序号为位偏移生成 listening_ 掩码位；kNone 落在保留的位 0，未监听的查询自然落空。
+        constexpr uint32_t ListeningMask(const PendingSignal pending) noexcept {
+            return 1u << static_cast<uint32_t>(pending);
+        }
 
         // 平台原生码 → PendingSignal；无法识别的码返回 kNone。
         constexpr PendingSignal SignalMapping(const int code) noexcept {
@@ -50,23 +56,6 @@ namespace uranus::eventloop {
 #endif
         }
 
-#if defined(__APPLE__) || defined(__linux__)
-        // PendingSignal → 信号编号，供 Install 反查。
-        const absl::flat_hash_map<PendingSignal, int> kSignals = {
-            {PendingSignal::kSigHup, SIGHUP},
-            {PendingSignal::kSigInt, SIGINT},
-            {PendingSignal::kSigQuit, SIGQUIT},
-            {PendingSignal::kSigUsr1, SIGUSR1},
-            {PendingSignal::kSigUsr2, SIGUSR2},
-            {PendingSignal::kSigPipe, SIGPIPE},
-            {PendingSignal::kSigAlrm, SIGALRM},
-            {PendingSignal::kSigTerm, SIGTERM},
-            {PendingSignal::kSigChld, SIGCHLD},
-            {PendingSignal::kSigXcpu, SIGXCPU},
-            {PendingSignal::kSigXfsz, SIGXFSZ},
-        };
-#endif
-
 #if defined(_WIN32) || defined(_WIN64)
         BOOL WINAPI ConsoleCtrlHandler(const DWORD ctrl_type) {
             // 未监听的事件返回 FALSE，交还默认处理链。
@@ -82,7 +71,7 @@ namespace uranus::eventloop {
     namespace detail {
         bool StorePendingSignal(const PendingSignal pending) noexcept {
             auto *watcher = SignalWatcher::Instance();
-            if (!watcher->listening_.contains(pending)) {
+            if ((watcher->listening_.load(std::memory_order_acquire) & ListeningMask(pending)) == 0) {
                 return false;
             }
 
@@ -92,7 +81,7 @@ namespace uranus::eventloop {
     }
 
     SignalWatcher::SignalWatcher()
-        : signal_(PendingSignal::kNone) {
+        : signal_(PendingSignal::kNone), listening_(0u) {
     }
 
     SignalWatcher::~SignalWatcher() = default;
@@ -105,7 +94,7 @@ namespace uranus::eventloop {
     void SignalWatcher::Listen(
         const std::set<int> &signals,
         BaseEventLoop *loop,
-        absl::AnyInvocable<void()> &handler
+        absl::AnyInvocable<void()> &&handler
     ) {
         // TODO: loop/handler 的回调分发后续实现；签名中的 absl::AnyInvocable 届时改为 && sink 并 std::move 存入成员。
 
@@ -116,17 +105,18 @@ namespace uranus::eventloop {
                 continue;
             }
 
-            listening_.insert(pending);
+            listening_.fetch_or(ListeningMask(pending), std::memory_order_release);
         }
     }
 
     void SignalWatcher::Install() {
         std::call_once(install_once_, [this] {
-#if defined(_WIN32) || defined(_WIN64)
-            if (listening_.empty()) {
+            const auto bits = listening_.load(std::memory_order_relaxed);
+            if (bits == 0) {
                 return;
             }
 
+#if defined(_WIN32) || defined(_WIN64)
             if (SetConsoleCtrlHandler(&ConsoleCtrlHandler, TRUE) == FALSE) {
                 SPDLOG_WARN("Install console control handler failed, error[{}]", GetLastError());
                 return;
@@ -138,11 +128,15 @@ namespace uranus::eventloop {
             sigemptyset(&action.sa_mask);
             action.sa_flags = SA_RESTART;
 
-            // 直接遍历监听集合，find 反查原生码后安装；集合外的信号保持系统默认处置。
-            for (const auto pending: listening_) {
-                const auto it = kSignals.find(pending);
-                if (::sigaction(it->second, &action, nullptr) != 0) {
-                    SPDLOG_WARN("Install signal handler for [{}] failed, error[{}]", it->second, errno);
+            // 候选原生码硬编码于此（与 SignalMapping 的分支同增同减），归一化后按 listening_ 位过滤安装；位外信号保持系统默认处置。
+            constexpr int kCodes[] = {SIGHUP, SIGINT, SIGQUIT, SIGUSR1, SIGUSR2, SIGPIPE, SIGALRM, SIGTERM, SIGCHLD, SIGXCPU, SIGXFSZ};
+            for (const int code: kCodes) {
+                if ((bits & ListeningMask(SignalMapping(code))) == 0) {
+                    continue;
+                }
+
+                if (::sigaction(code, &action, nullptr) != 0) {
+                    SPDLOG_WARN("Install signal handler for [{}] failed, error[{}]", code, errno);
                 }
             }
             SPDLOG_INFO("Installed process signal handlers");
