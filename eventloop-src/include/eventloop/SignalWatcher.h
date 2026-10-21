@@ -58,20 +58,20 @@ namespace uranus::eventloop {
 
         static SignalWatcher *Instance();
 
-        // 进程级选择性接管系统信号；入参为平台原生码（Windows CTRL_*_EVENT / POSIX SIG*）。
-        // 仅集合内的信号被接管，集合外保持 OS 默认处置；不支持的码告警并跳过。
-        // 约定启动时调用一次，仅首次生效（再次调用被 call_once 静默忽略）。
-        // 注意：本阶段已监听信号仍会经 timer 轮询触发 ShutdownGracefully，
-        // 勿注册不应导致停机的信号（如仅为屏蔽 SIGPIPE 而注册会让断管直接停服）；回调分发接入后再调整。
-        void ListenSignal(const std::set<int> &signals, BaseEventLoop *loop, absl::AnyInvocable<void()> &handler);
+        // signals 为平台原生码（Windows CTRL_*_EVENT / POSIX SIG*）；可多次调用，须在 Install 之前完成。
+        void Listen(const std::set<int> &signals, BaseEventLoop *loop, absl::AnyInvocable<void()> &handler);
+
+        // 进程级安装；约定在服务启动（Run/Start）之前最后调用一次，仅首次生效。
+        void Install();
 
         // 读取粘滞信号，不清除；timer 线程每 tick 调用。
         [[nodiscard]] PendingSignal GetCurrentSignal() const;
 
     private:
         std::atomic<PendingSignal> signal_;
-        // 已监听信号的枚举位图（bit = 1u << static_cast<int>(PendingSignal)）；安装前写入、handler 上下文只读。
-        std::atomic<uint32_t> listening_;
+
+        // Listen 填充的已监听信号；Install 后只读（handler 上下文经 set::contains 查询）。
+        std::set<PendingSignal> listening_;
         std::once_flag install_once_;
     };
 }

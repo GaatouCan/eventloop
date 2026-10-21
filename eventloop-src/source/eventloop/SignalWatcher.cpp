@@ -1,8 +1,8 @@
 #include "eventloop/SignalWatcher.h"
 
 #include <atomic>
-#include <vector>
 #include <spdlog/spdlog.h>
+#include <absl/container/flat_hash_map.h>
 
 #if defined(_WIN32) || defined(_WIN64)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -20,20 +20,9 @@
 namespace uranus::eventloop {
     namespace {
         static_assert(std::atomic<PendingSignal>::is_always_lock_free, "Signal handlers require a lock-free atomic pending signal.");
-        static_assert(std::atomic<uint32_t>::is_always_lock_free, "Signal handlers require a lock-free listening mask.");
 
-#if defined(_WIN32) || defined(_WIN64)
-        static_assert(static_cast<int>(PendingSignal::kCtrlShutdown) < 32, "Listening mask is a 32-bit bitmap.");
-#else
-        static_assert(static_cast<int>(PendingSignal::kSigXfsz) < 32, "Listening mask is a 32-bit bitmap.");
-#endif
-
-        constexpr uint32_t SignalBit(const PendingSignal pending) noexcept {
-            return 1u << static_cast<int>(pending);
-        }
-
-        // 平台原生码 → PendingSignal 的唯一映射表；无法识别的码返回 kNone。
-        PendingSignal MapSignal(const int code) noexcept {
+        // 平台原生码 → PendingSignal；无法识别的码返回 kNone。
+        constexpr PendingSignal SignalMapping(const int code) noexcept {
 #if defined(_WIN32) || defined(_WIN64)
             switch (code) {
                 case CTRL_C_EVENT: return PendingSignal::kCtrlC;
@@ -61,26 +50,39 @@ namespace uranus::eventloop {
 #endif
         }
 
+#if defined(__APPLE__) || defined(__linux__)
+        // PendingSignal → 信号编号，供 Install 反查。
+        const absl::flat_hash_map<PendingSignal, int> kSignals = {
+            {PendingSignal::kSigHup, SIGHUP},
+            {PendingSignal::kSigInt, SIGINT},
+            {PendingSignal::kSigQuit, SIGQUIT},
+            {PendingSignal::kSigUsr1, SIGUSR1},
+            {PendingSignal::kSigUsr2, SIGUSR2},
+            {PendingSignal::kSigPipe, SIGPIPE},
+            {PendingSignal::kSigAlrm, SIGALRM},
+            {PendingSignal::kSigTerm, SIGTERM},
+            {PendingSignal::kSigChld, SIGCHLD},
+            {PendingSignal::kSigXcpu, SIGXCPU},
+            {PendingSignal::kSigXfsz, SIGXFSZ},
+        };
+#endif
+
 #if defined(_WIN32) || defined(_WIN64)
         BOOL WINAPI ConsoleCtrlHandler(const DWORD ctrl_type) {
             // 未监听的事件返回 FALSE，交还默认处理链。
-            return detail::StorePendingSignal(MapSignal(static_cast<int>(ctrl_type))) ? TRUE : FALSE;
+            return detail::StorePendingSignal(SignalMapping(static_cast<int>(ctrl_type)));
         }
 #else
         extern "C" void PosixSignalHandler(const int signo) {
-            detail::StorePendingSignal(MapSignal(signo));
+            detail::StorePendingSignal(SignalMapping(signo));
         }
 #endif
     }
 
     namespace detail {
         bool StorePendingSignal(const PendingSignal pending) noexcept {
-            if (pending == PendingSignal::kNone) {
-                return false;
-            }
-
             auto *watcher = SignalWatcher::Instance();
-            if ((watcher->listening_.load(std::memory_order_acquire) & SignalBit(pending)) == 0) {
+            if (!watcher->listening_.contains(pending)) {
                 return false;
             }
 
@@ -90,8 +92,7 @@ namespace uranus::eventloop {
     }
 
     SignalWatcher::SignalWatcher()
-        : signal_(PendingSignal::kNone),
-          listening_(0) {
+        : signal_(PendingSignal::kNone) {
     }
 
     SignalWatcher::~SignalWatcher() = default;
@@ -101,59 +102,53 @@ namespace uranus::eventloop {
         return instance;
     }
 
-    void SignalWatcher::ListenSignal(
+    void SignalWatcher::Listen(
         const std::set<int> &signals,
         BaseEventLoop *loop,
         absl::AnyInvocable<void()> &handler
     ) {
         // TODO: loop/handler 的回调分发后续实现；签名中的 absl::AnyInvocable 届时改为 && sink 并 std::move 存入成员。
 
-        std::call_once(install_once_, [&] {
-            // 阶段一：原生码转枚举，单趟收集监听位图与安装清单。
-            uint32_t mask = 0;
-            std::vector<int> accepted;
-            accepted.reserve(signals.size());
-
-            for (const int code: signals) {
-                const auto pending = MapSignal(code);
-                if (pending == PendingSignal::kNone) {
-                    SPDLOG_WARN("ListenSignal skips unsupported signal code[{}]", code);
-                    continue;
-                }
-
-                mask |= SignalBit(pending);
-                accepted.push_back(code);
+        for (const int code: signals) {
+            const auto pending = SignalMapping(code);
+            if (pending == PendingSignal::kNone) {
+                SPDLOG_WARN("Listen skips unsupported signal code[{}]", code);
+                continue;
             }
 
-            // 位图先于任何安装可见，避免安装窗口期到达的信号被误判未监听而丢掉。
-            listening_.store(mask, std::memory_order_release);
+            listening_.insert(pending);
+        }
+    }
 
-            // 阶段二：仅安装集合内的信号，其余保持系统默认处置。
+    void SignalWatcher::Install() {
+        std::call_once(install_once_, [this] {
 #if defined(_WIN32) || defined(_WIN64)
-            if (mask != 0) {
-                if (SetConsoleCtrlHandler(&ConsoleCtrlHandler, TRUE) == FALSE) {
-                    SPDLOG_WARN("Install console control handler failed, error[{}]", GetLastError());
-                } else {
-                    SPDLOG_INFO("Installed process console control handler");
-                }
+            if (listening_.empty()) {
+                return;
             }
+
+            if (SetConsoleCtrlHandler(&ConsoleCtrlHandler, TRUE) == FALSE) {
+                SPDLOG_WARN("Install console control handler failed, error[{}]", GetLastError());
+                return;
+            }
+            SPDLOG_INFO("Installed process console control handler");
 #elif defined(__APPLE__) || defined(__linux__)
             struct sigaction action{};
             action.sa_handler = &PosixSignalHandler;
             sigemptyset(&action.sa_mask);
             action.sa_flags = SA_RESTART;
 
-            for (const int code: accepted) {
-                if (::sigaction(code, &action, nullptr) != 0) {
-                    SPDLOG_WARN("Install signal handler for [{}] failed, error[{}]", code, errno);
+            // 直接遍历监听集合，find 反查原生码后安装；集合外的信号保持系统默认处置。
+            for (const auto pending: listening_) {
+                const auto it = kSignals.find(pending);
+                if (::sigaction(it->second, &action, nullptr) != 0) {
+                    SPDLOG_WARN("Install signal handler for [{}] failed, error[{}]", it->second, errno);
                 }
             }
             SPDLOG_INFO("Installed process signal handlers");
 #else
             SPDLOG_WARN("Signal handling is not supported on this platform");
 #endif
-
-            SPDLOG_INFO("SignalWatcher listening mask[{}] ({} signals)", mask, accepted.size());
         });
     }
 
