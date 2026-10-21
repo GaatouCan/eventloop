@@ -1,6 +1,7 @@
 #include "eventloop/SignalWatcher.h"
 
 #include <atomic>
+#include <chrono>
 #include <spdlog/spdlog.h>
 
 #if defined(_WIN32) || defined(_WIN64)
@@ -26,6 +27,11 @@ namespace uranus::eventloop {
         constexpr uint32_t Mask(const PendingSignal pending) noexcept {
             return 1u << static_cast<uint32_t>(pending);
         }
+
+#if defined(_WIN32) || defined(_WIN64)
+        // close/logoff/shutdown 事件在 handler 返回后系统约 5s（WaitToKillAppTimeout 可调）即强杀进程，留 1s 余量。
+        constexpr auto kCleanWaitTimeout = std::chrono::milliseconds{4000};
+#endif
 
         // 平台原生码 → PendingSignal；无法识别的码返回 kNone。
         constexpr PendingSignal SignalMapping(const int code) noexcept {
@@ -76,6 +82,21 @@ namespace uranus::eventloop {
             }
 
             watcher->signal_.store(pending, std::memory_order_relaxed);
+
+#if defined(_WIN32) || defined(_WIN64)
+            // close/logoff/shutdown 在 handler 返回后系统很快终止进程：
+            // 阻塞到 CleanCurrentSignal 清除信号（即优雅关停完成），给 loop 留出清理时间。
+            if (pending == PendingSignal::kCtrlClose || pending == PendingSignal::kCtrlLogoff
+                || pending == PendingSignal::kCtrlShutdown) {
+                std::unique_lock lock{watcher->clean_mtx_};
+                const bool cleaned = watcher->clean_cv_.wait_for(lock, kCleanWaitTimeout, [watcher] {
+                    return watcher->signal_.load(std::memory_order_relaxed) == PendingSignal::kNone;
+                });
+                if (!cleaned) {
+                    SPDLOG_WARN("Graceful shutdown not finished within [{}]ms", kCleanWaitTimeout.count());
+                }
+            }
+#endif
             return true;
         }
     }
@@ -148,5 +169,14 @@ namespace uranus::eventloop {
 
     PendingSignal SignalWatcher::GetCurrentSignal() const {
         return signal_.load(std::memory_order_acquire);
+    }
+
+    void SignalWatcher::CleanCurrentSignal() {
+        {
+            // 锁内置位，与 handler 侧 wait_for 的谓词检查互斥，避免丢失唤醒。
+            std::lock_guard lock{clean_mtx_};
+            signal_.store(PendingSignal::kNone, std::memory_order_release);
+        }
+        clean_cv_.notify_all();
     }
 }
