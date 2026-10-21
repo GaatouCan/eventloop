@@ -46,6 +46,16 @@ namespace uranus::eventloop {
 
     class BaseEventLoop;
 
+    /**
+     * 进程级系统信号观察器（单例）：让 loop 轮询查询最后收到的系统信号。
+     *
+     * 约定：
+     *  - 服务启动前在同一线程依次调用 Listen（可多次）设定监听信号，再调用 Install，
+     *    之后才 run/start 派生线程；不存在并发创建/注册。
+     *  - GetCurrentSignal 返回粘滞的最后收到的信号，不清除；
+     *    后到的信号覆盖先到的，loop 未及时读取时只见到最后一个。
+     *  - 未 Listen 任何信号时 Install 相当于空跑一次，不安装任何 handler。
+     */
     class EVENTLOOP_API SignalWatcher final {
 
         friend bool detail::StorePendingSignal(PendingSignal pending) noexcept;

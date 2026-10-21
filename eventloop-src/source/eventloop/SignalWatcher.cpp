@@ -23,7 +23,7 @@ namespace uranus::eventloop {
         static_assert(static_cast<uint32_t>(PendingSignal::kNone) == 0, "kNone reserves bit 0 of the listening mask.");
 
         // 以 PendingSignal 序号为位偏移生成 listening_ 掩码位；kNone 落在保留的位 0，未监听的查询自然落空。
-        constexpr uint32_t ListeningMask(const PendingSignal pending) noexcept {
+        constexpr uint32_t Mask(const PendingSignal pending) noexcept {
             return 1u << static_cast<uint32_t>(pending);
         }
 
@@ -71,7 +71,7 @@ namespace uranus::eventloop {
     namespace detail {
         bool StorePendingSignal(const PendingSignal pending) noexcept {
             auto *watcher = SignalWatcher::Instance();
-            if ((watcher->listening_.load(std::memory_order_acquire) & ListeningMask(pending)) == 0) {
+            if ((watcher->listening_.load(std::memory_order_acquire) & Mask(pending)) == 0) {
                 return false;
             }
 
@@ -105,13 +105,13 @@ namespace uranus::eventloop {
                 continue;
             }
 
-            listening_.fetch_or(ListeningMask(pending), std::memory_order_release);
+            listening_.fetch_or(Mask(pending), std::memory_order_release);
         }
     }
 
     void SignalWatcher::Install() {
         std::call_once(install_once_, [this] {
-            const auto bits = listening_.load(std::memory_order_relaxed);
+            const auto bits = listening_.load(std::memory_order_acquire);
             if (bits == 0) {
                 return;
             }
@@ -131,7 +131,7 @@ namespace uranus::eventloop {
             // 候选原生码硬编码于此（与 SignalMapping 的分支同增同减），归一化后按 listening_ 位过滤安装；位外信号保持系统默认处置。
             constexpr int kCodes[] = {SIGHUP, SIGINT, SIGQUIT, SIGUSR1, SIGUSR2, SIGPIPE, SIGALRM, SIGTERM, SIGCHLD, SIGXCPU, SIGXFSZ};
             for (const int code: kCodes) {
-                if ((bits & ListeningMask(SignalMapping(code))) == 0) {
+                if ((bits & Mask(SignalMapping(code))) == 0) {
                     continue;
                 }
 
