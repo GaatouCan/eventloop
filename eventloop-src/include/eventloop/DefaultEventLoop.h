@@ -16,6 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <ranges>
+#include <set>
 #include <stdexcept>
 #include <stop_token>
 #include <thread>
@@ -140,15 +141,18 @@ namespace uranus::eventloop {
 
         flat_hash_map<PendingSignal, size_t> signal_map_;
         vector<ConsolSignalHandler> ctrl_cb_;
+        PendingSignal last_signal_;
     };
 }
 
 #include "eventloop/internal/DefaultExecutor.inl"
 
 namespace uranus::eventloop {
+
     template<class Ex>
     DefaultEventLoop<Ex>::DefaultEventLoop()
-        : cur_time_(0) {
+        : cur_time_(0),
+          last_signal_(PendingSignal::kNone) {
 
     }
 
@@ -166,6 +170,13 @@ namespace uranus::eventloop {
             if (th.joinable()) {
                 th.join();
             }
+        }
+
+        if (signal_map_.contains(PendingSignal::kCtrlClose) ||
+            signal_map_.contains(PendingSignal::kCtrlLogoff) ||
+            signal_map_.contains(PendingSignal::kCtrlShutdown)
+        ) {
+            SignalWatcher::Instance()->CleanCurrentSignal();
         }
     }
 
@@ -386,14 +397,31 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) {
+        // 注册契约：只能在 Run/Start 之前（单线程环境）调用。启动后 signal_map_/ctrl_cb_
+        // 正被 timer 线程无锁读取，写入即数据竞争，这里直接拒绝而不是补锁。
+        if (initialed_.test(std::memory_order_acquire)) {
+            assert(false && "Signal handler must be registered before the event loop starts.");
+            SPDLOG_WARN("EventLoop[{}] ignore signal handler registered after startup", this->GetEventLoopID());
+            return;
+        }
+
+        if (!handler) {
+            SPDLOG_WARN("EventLoop[{}] ignore empty signal handler", this->GetEventLoopID());
+            return;
+        }
+
         const auto idx = ctrl_cb_.size();
         ctrl_cb_.emplace_back(std::move(handler));
 
         for (const auto &sig : signals) {
-            if (signal_map_.contains(sig)) {
-                SPDLOG_WARN("Listen signal[{}] repeated", static_cast<int>(sig));
+            if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {
+                // 重复注册：路由到最新 handler，旧的保留在 ctrl_cb_ 中不回收。
+                SPDLOG_WARN("EventLoop[{}] listen signal[{}] repeated, handler[{}] replaces handler[{}]",
+                    this->GetEventLoopID(), static_cast<int>(sig), idx, it->second);
+                it->second = idx;
+                continue;
             }
-            signal_map_.insert_or_assign(sig, idx);
+            signal_map_.emplace(sig, idx);
         }
     }
 
@@ -538,14 +566,19 @@ namespace uranus::eventloop {
                 timer_cv_.wait_until(lock, token, last + kTimerTick, []{ return false; });
             }
 
-            if (const auto sig = SignalWatcher::Instance()->GetCurrentSignal(); sig != PendingSignal::kNone) {
+            if (token.stop_requested())
+                break;
+
+            const auto sig = SignalWatcher::Instance()->GetCurrentSignal();
+            if (sig == PendingSignal::kNone) {
+                // 粘滞信号已被 CleanCurrentSignal 清除，重新武装，允许同一信号再次触发。
+                last_signal_ = PendingSignal::kNone;
+            } else if (sig != last_signal_) {
+                last_signal_ = sig;
                 if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {
                     std::invoke(ctrl_cb_[it->second], this);
                 }
             }
-
-            if (token.stop_requested())
-                break;
 
             const auto base = last;
             const auto diff = (steady_clock::now() - base) / kTimerTick;

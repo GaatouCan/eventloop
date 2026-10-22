@@ -87,8 +87,10 @@ namespace uranus::eventloop {
 #if defined(_WIN32) || defined(_WIN64)
             // close/logoff/shutdown 在 handler 返回后系统很快终止进程：
             // 阻塞到 CleanCurrentSignal 清除信号（即优雅关停完成），给 loop 留出清理时间。
-            if (pending == PendingSignal::kCtrlClose || pending == PendingSignal::kCtrlLogoff
-                || pending == PendingSignal::kCtrlShutdown) {
+            if (pending == PendingSignal::kCtrlClose ||
+                pending == PendingSignal::kCtrlLogoff ||
+                pending == PendingSignal::kCtrlShutdown
+            ) {
                 std::unique_lock lock{watcher->clean_mtx_};
                 const bool cleaned = watcher->clean_cv_.wait_for(lock, kCleanWaitTimeout, [watcher] {
                     return watcher->signal_.load(std::memory_order_relaxed) == PendingSignal::kNone;
