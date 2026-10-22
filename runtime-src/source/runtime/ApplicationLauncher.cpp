@@ -21,11 +21,11 @@ namespace uranus::runtime {
         return inst;
     }
 
-    void ApplicationLauncher::Run(AnyInvocable<void(GameWorld *)> &&cb) {
-        Instance()->_Run(std::move(cb));
+    void ApplicationLauncher::Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) {
+        Instance()->_Run(argc, argv, std::move(cb));
     }
 
-    void ApplicationLauncher::_Run(AnyInvocable<void(GameWorld *)> &&cb) const {
+    void ApplicationLauncher::_Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) const {
         world_->RegisterModuleT<ConfigManager>();
         std::invoke(cb, world_.get());
 

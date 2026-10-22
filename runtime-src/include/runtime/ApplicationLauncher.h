@@ -28,10 +28,10 @@ namespace uranus::runtime {
 
         static ApplicationLauncher *Instance();
 
-        static void Run(AnyInvocable<void(GameWorld *)> &&cb);
+        static void Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb);
 
     private:
-        void _Run(AnyInvocable<void(GameWorld *)> &&cb) const;
+        void _Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) const;
 
     private:
         unique_ptr<GameWorld> world_;
