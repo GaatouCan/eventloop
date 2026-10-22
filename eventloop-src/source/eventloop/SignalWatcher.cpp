@@ -15,7 +15,7 @@
 #include <windows.h>
 #else
 #include <cerrno>
-#include <signal.h>
+#include <csignal>
 #endif
 
 namespace uranus::eventloop {

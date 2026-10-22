@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "AbstractEventLoop.h"
 #include "DefaultExecutor.h"
@@ -11,9 +11,11 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <ranges>
 #include <stdexcept>
 #include <stop_token>
 #include <thread>
@@ -60,6 +62,7 @@ namespace uranus::eventloop {
     using std::array;
     using std::jthread;
     using std::unique_lock;
+    using std::lock_guard;
     using std::shared_lock;
     using std::unique_ptr;
     using std::shared_ptr;
@@ -148,6 +151,9 @@ namespace uranus::eventloop {
 
     template<class Ex>
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
+        // 停机契约：服务只能由外部显式调用 ShutdownGracefully 关停，析构假定已经停机。
+        // join 阻塞是刻意的生命周期保证：忘调 Shutdown 就一直等在这里，而不是悄悄关停。
+        // 因此析构必须发生在外部线程，禁止在 worker 回调里销毁事件循环（会自 join）。
         timer_th_.request_stop();
         if (timer_th_.joinable()) {
             timer_th_.join();
@@ -175,7 +181,7 @@ namespace uranus::eventloop {
             return;
 
         {
-            unique_lock lock{mtx_};
+            lock_guard lock{mtx_};
             timer_th_ = jthread([this](const stop_token &token) {
                 this->TimerLooping(token);
             });
@@ -191,7 +197,7 @@ namespace uranus::eventloop {
             }
         }
 
-        // The caller has no jthread-local stop source; it observes the global source in WorkerLoop.
+        // The caller has no jthread-local stop source; it observes the global source in WorkerLooping.
         this->WorkerLooping(stop_source_.get_token(), weight[num - 1]);
     }
 
@@ -208,7 +214,7 @@ namespace uranus::eventloop {
         if (initialed_.test_and_set(std::memory_order_acq_rel))
             return;
 
-        unique_lock lock{mtx_};
+        lock_guard lock{mtx_};
         timer_th_ = jthread([this](const stop_token &token) {
             this->TimerLooping(token);
         });
@@ -228,7 +234,7 @@ namespace uranus::eventloop {
 
         {
             // Serialize shutdown with primary-queue updates.
-            unique_lock lifecycle_lock(mtx_);
+            lock_guard lock{mtx_};
 
             if (!initialed_.test(std::memory_order_acquire)) {
                 assert(false && "Shutdown requires a started event loop.");
@@ -251,9 +257,9 @@ namespace uranus::eventloop {
 
             {
                 // Registration checks loop shutdown under this lock, so every committed Start is covered.
-                unique_lock executor_lock(this->exec_mtx_);
+                lock_guard exec_lock{this->exec_mtx_};
                 for (const auto &val: this->exec_map_ | std::views::values) {
-                    const auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
+                    auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
                     if (exec == nullptr)
                         continue;
 
@@ -268,8 +274,9 @@ namespace uranus::eventloop {
             }
         }
 
-        // The global token wakes every interruptible wait, including workers created
-        // after the request. Shutdown never touches the concurrently growing workers_.
+        // workers_ 只在 mtx_ 内增长，本函数也在 mtx_ 内逐个 request_stop，二者天然串行，
+        // 上面的遍历因此覆盖所有已创建的 worker；全局 token 额外唤醒 Run 的调用者 worker。
+        // 被唤醒的 worker 会排空 pending_ 里的清理节点后自行退出。
     }
 
     template<class Ex>
@@ -292,7 +299,7 @@ namespace uranus::eventloop {
 
         unsigned previous;
         {
-            unique_lock lock(this->exec_mtx_);
+            lock_guard lock{this->exec_mtx_};
 
             // A shutdown that has scanned the registry must reject later registrations.
             // If shutdown starts after this check, its scan waits for this registration.
@@ -348,7 +355,7 @@ namespace uranus::eventloop {
 
         // Insertions before Start are anchored when the timer thread begins at cur_time_ == 0.
         // Read cur_time_ under the lock so the expiry and its placement use the same tick.
-        unique_lock lock{timer_mtx_};
+        lock_guard lock{timer_mtx_};
 
         TimerNode timer{
             .executor_id = eid,
@@ -389,7 +396,7 @@ namespace uranus::eventloop {
 
         {
             // Protect the primary queue and close the gap after the initial state check.
-            unique_lock lock(mtx_);
+            lock_guard lock{mtx_};
 
             if (stop_source_.stop_requested()) {
                 return false;
@@ -407,7 +414,6 @@ namespace uranus::eventloop {
 
             pending_.push_back(exec);
             exec->queued_ = true;
-
 
             SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}]",
                 this->GetEventLoopID(),
@@ -432,7 +438,7 @@ namespace uranus::eventloop {
             shared_ptr<ExecutorType> exec;
 
             {
-                unique_lock lock(mtx_);
+                unique_lock lock{mtx_};
                 // Stop wakes the worker but does not bypass pending executor cleanup.
                 cv_.wait(lock, token, [this] {
                     return !pending_.empty();
@@ -474,23 +480,25 @@ namespace uranus::eventloop {
 
             // Preserve Initialed/Terminated while releasing Running and capturing Dirty/Terminated together.
             // Earlier submissions/shutdowns are handled here; later callers observe no Running owner.
-            unique_lock lock(mtx_);
+            {
+                lock_guard lock(mtx_);
 
-            const auto previous = exec->state_.fetch_and(~(static_cast<unsigned>(DefaultExecutorFlag::kRunning) | static_cast<unsigned>(DefaultExecutorFlag::kDirty)), std::memory_order_acq_rel);
-            if (!drained || (previous & (static_cast<unsigned>(DefaultExecutorFlag::kDirty) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) || !IsRunning()) {
-                // Give terminated executors one final queue turn before disposal.
-                // Publish directly under the lock so global shutdown cannot reject this cleanup node.
-                pending_.push_back(std::move(exec));
-                pending_.back()->queued_ = true;
-                lock.unlock();
+                const auto previous = exec->state_.fetch_and(~(static_cast<unsigned>(DefaultExecutorFlag::kRunning) | static_cast<unsigned>(DefaultExecutorFlag::kDirty)), std::memory_order_acq_rel);
+                if (!drained || (previous & (static_cast<unsigned>(DefaultExecutorFlag::kDirty) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) || !IsRunning()) {
+                    // Give terminated executors one final queue turn before disposal.
+                    // Publish directly under the lock so global shutdown cannot reject this cleanup node.
+                    SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}] in loop",
+                        this->GetEventLoopID(),
+                        exec->GetExecutorID().index
+                    );
 
-                SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}] in loop",
-                    this->GetEventLoopID(),
-                    exec->GetExecutorID().index
-                );
-
-                cv_.notify_one();
+                    pending_.push_back(std::move(exec));
+                    pending_.back()->queued_ = true;
+                }
             }
+
+            // 通知都放在锁外，避免被唤醒的 worker 立刻阻塞在 mtx_ 上。
+            cv_.notify_one();
         }
     }
 
@@ -516,7 +524,7 @@ namespace uranus::eventloop {
 
                 // Sleep to the next tick boundary; only a stop request wakes it early.
                 // The wait releases timer_mtx_ so producers can insert meanwhile.
-                timer_cv_.wait_until(lock, token, last + kTimerTick, [] { return false; });
+                timer_cv_.wait_until(lock, token, last + kTimerTick, []{ return false; });
             }
 
             if (token.stop_requested())
@@ -536,7 +544,7 @@ namespace uranus::eventloop {
                     break;
 
                 {
-                    unique_lock lock{timer_mtx_};
+                    lock_guard lock{timer_mtx_};
 
                     // Shrift timers
                     if (const uint32_t ct = ++cur_time_; ct == 0) {
@@ -566,6 +574,9 @@ namespace uranus::eventloop {
                         uint32_t time = ct >> kTimerNearShift;
                         int level = 0;
 
+                        // ct 的低位清零时向更高层级逐层下沉（对齐 skynet 时间轮的级联）。
+                        // level3 的 idx = (ct >> 26) & 63 在 ct != 0 时恒不为 0，走不到 level 4；
+                        // 即便走到，mask 左移溢出为 0 后 (mask - 1) 变全 1 也会终止循环，levels_[4] 越界不可达。
                         while ((ct & (mask - 1)) == 0) {
                             if (const uint32_t idx = time & kTimerLevelMask; idx != 0) {
                                 vector<TimerNode> list;

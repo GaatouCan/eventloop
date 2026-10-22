@@ -16,6 +16,7 @@ namespace uranus::eventloop {
 
     using std::shared_mutex;
     using std::unique_lock;
+    using std::lock_guard;
     using std::shared_lock;
     using std::vector;
     using absl::flat_hash_map;
@@ -150,7 +151,7 @@ namespace uranus::eventloop {
         if (exec == nullptr)
             return;
 
-        unique_lock lock{exec_mtx_};
+        lock_guard lock{exec_mtx_};
         exec_map_[exec->GetExecutorID()] = exec;
     }
 
@@ -160,7 +161,7 @@ namespace uranus::eventloop {
         shared_ptr<Ex> exec;
 
         {
-            unique_lock lock{exec_mtx_};
+            lock_guard lock{exec_mtx_};
             if (const auto it = exec_map_.find(id); it != exec_map_.end()) {
                 exec = it->second;
                 exec_map_.erase(it);
@@ -184,7 +185,7 @@ namespace uranus::eventloop {
 
         size_t count = 0;
         {
-            unique_lock lock{exec_mtx_};
+            lock_guard lock{exec_mtx_};
             count = exec_map_.erase(id);
         }
 
