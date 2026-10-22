@@ -1,9 +1,13 @@
 #include "runtime/ApplicationLauncher.h"
+#include "eventloop/SignalWatcher.h"
 #include "runtime/GameWorldEngine.h"
 #include "runtime/config/ConfigManager.h"
-#include "eventloop/SignalWatcher.h"
 
-#include <signal.h>
+#include <csignal>
+#include <absl/flags/flag.h>
+#include <absl/flags/parse.h>
+
+ABSL_FLAG(std::string, config, uranus::runtime::kServerConfigFile, "服务器配置文件路径");
 
 namespace uranus::runtime {
 
@@ -26,7 +30,10 @@ namespace uranus::runtime {
     }
 
     void ApplicationLauncher::_Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) const {
-        world_->RegisterModuleT<ConfigManager>();
+        // 解析命令行参数,必须在回调之前,保证业务代码读取 flag 时已生效
+        absl::ParseCommandLine(argc, argv);
+
+        world_->RegisterModuleT<ConfigManager>(absl::GetFlag(FLAGS_config));
         std::invoke(cb, world_.get());
 
         int num = 4;
