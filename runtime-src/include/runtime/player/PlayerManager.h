@@ -14,6 +14,7 @@ namespace uranus::runtime {
 
     using std::shared_mutex;
     using std::unique_lock;
+    using std::lock_guard;
     using std::shared_lock;
     using std::shared_ptr;
     using std::make_shared;

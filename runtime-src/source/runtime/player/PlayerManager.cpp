@@ -106,7 +106,7 @@ namespace uranus::runtime {
         }
 
         {
-            unique_lock lock{mtx_};
+            lock_guard lock{mtx_};
             if (const auto it = plrs_.find(pid); it != plrs_.end()) {
                 if (const auto shell = it->second; shell != nullptr && shell->IsRunning()) {
                     shell->RebindChannel(ch);
