@@ -172,12 +172,14 @@ namespace uranus::eventloop {
             }
         }
 
+#if defined(_WIN32) || defined(_WIN64)
         if (signal_map_.contains(PendingSignal::kCtrlClose) ||
             signal_map_.contains(PendingSignal::kCtrlLogoff) ||
             signal_map_.contains(PendingSignal::kCtrlShutdown)
         ) {
             SignalWatcher::Instance()->CleanCurrentSignal();
         }
+#endif
     }
 
     template<class Ex>
