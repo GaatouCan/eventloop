@@ -2,6 +2,7 @@
 #include "runtime/GameWorldEngine.h"
 #include "runtime/player/PlayerInboundHandler.h"
 #include "runtime/player/PlayerOutboundHandler.h"
+#include "runtime/config/ConfigManager.h"
 
 #include <actor/player/PlayerChannel.h>
 #include <actor/player/PlayerShellTimerHandler.h>
@@ -97,7 +98,12 @@ namespace uranus::runtime {
         if (pid == kInvalidPlayerID)
             return;
 
-        // TODO: Check player id
+        // Check player id
+        if (const auto *cfg = GET_MODULE(ch, ConfigManager)) {
+            if (cfg->GetServerID() != pid.server_id) {
+                return;
+            }
+        }
 
         {
             unique_lock lock{mtx_};

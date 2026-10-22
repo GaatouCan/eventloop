@@ -4,10 +4,11 @@
 #include "ChannelPipeline.h"
 #include "common.h"
 
-#include <common/DefaultAttributeMap.h>
 #include <asio/co_spawn.hpp>
 #include <asio/detached.hpp>
 #include <asio/experimental/awaitable_operators.hpp>
+#include <common/DefaultAttributeMap.h>
+#include <spdlog/spdlog.h>
 
 namespace uranus::network {
 
@@ -208,7 +209,10 @@ namespace uranus::network {
             try {
                 pipeline_->FireExceptionCaught(e);
             } catch (...) {
-                // TODO
+                SPDLOG_ERROR(
+                    "Channel[{}-{}] pipeline can not handle exception",
+                    this->GetRemoteAddress().to_string(), this->GetRemotePort()
+                );
             }
         }
     }
@@ -223,7 +227,10 @@ namespace uranus::network {
             try {
                 pipeline_->FireExceptionCaught(e);
             } catch (...) {
-                // TODO
+                SPDLOG_ERROR(
+                    "Channel[{}-{}] pipeline can not handle exception",
+                    this->GetRemoteAddress().to_string(), this->GetRemotePort()
+                );
             }
             this->Disconnect();
         }
@@ -255,7 +262,10 @@ namespace uranus::network {
             try {
                 pipeline_->FireExceptionCaught(e);
             } catch (...) {
-                // TODO
+                SPDLOG_ERROR(
+                    "Channel[{}-{}] pipeline can not handle exception",
+                    this->GetRemoteAddress().to_string(), this->GetRemotePort()
+                );
             }
             this->Disconnect();
         }

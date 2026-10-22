@@ -21,7 +21,6 @@ namespace uranus::runtime {
     }
 
     void ClientLoginHandler::ChannelActive(ChannelHandlerContext<Package> *ctx) {
-        // TODO
         ctx->FireChannelActive();
     }
 

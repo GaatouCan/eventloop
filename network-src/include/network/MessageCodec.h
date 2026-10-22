@@ -1,9 +1,12 @@
 #pragma once
 
+#include "AbstractChannel.h"
 #include "ChannelDeluxeHandler.h"
+#include "ChannelHandlerContext.h"
 
-#include <tuple>
 #include <system_error>
+#include <tuple>
+#include <spdlog/spdlog.h>
 
 namespace uranus::network {
 
@@ -68,7 +71,13 @@ namespace uranus::network {
     awaitable<void> MessageCodec<T>::ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&) {
         auto [ec, msg] = co_await this->Decode(ctx);
         if (ec) {
-            // TODO
+            auto *ch = ctx->GetChannel();
+            SPDLOG_ERROR(
+                "Channel[{}-{}] decode message with error code: {}",
+                ch->GetRemoteAddress().to_string(),
+                ch->GetRemotePort(),
+                ec.message().c_str()
+            );
             co_return;
         }
 
@@ -79,7 +88,13 @@ namespace uranus::network {
     awaitable<void> MessageCodec<T>::Write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) {
         const auto [ec] = co_await this->Encode(ctx, std::move(msg));
         if (ec) {
-            // TODO
+            auto *ch = ctx->GetChannel();
+            SPDLOG_ERROR(
+                "Channel[{}-{}] decode message with error code: {}",
+                ch->GetRemoteAddress().to_string(),
+                ch->GetRemotePort(),
+                ec.message().c_str()
+            );
             co_return;
         }
     }
