@@ -1,7 +1,8 @@
 #include "runtime/gateway/Gateway.h"
-#include "runtime/gateway/ClientLoginHandler.h"
 #include "runtime/gateway/ClientInboundHandler.h"
+#include "runtime/gateway/ClientLoginHandler.h"
 #include "runtime/gateway/ClientOutboundHandler.h"
+#include "runtime/config/ConfigManager.h"
 
 #include <actor/BasePlayer.h>
 #include <actor/GameWorld.h>
@@ -12,6 +13,7 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::runtime {
+
     using actor::PackageCodec;
     using actor::PlayerChannel;
     using actor::kPlayerIDKey;
@@ -24,9 +26,11 @@ namespace uranus::runtime {
     }
 
     void Gateway::OnStart() {
-        // FIXME: Read from config
-        const int port = 8080;
-        const int threads = 4;
+        const auto *config = GET_MODULE(GetWorld(), ConfigManager);
+        const auto &cfg = config->GetServerConfig();
+
+        const int port = cfg["server"]["network"]["port"].as<int>();
+        const int threads = cfg["server"]["network"]["threads"].as<int>();
 
 #ifdef URANUS_SSL
         SPDLOG_INFO("Using certificate chain file: {}", "config/server.crt");
