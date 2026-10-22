@@ -137,6 +137,9 @@ namespace uranus::eventloop {
         array<vector<TimerNode>, detail::kTimerNearSize> near_;
         array<array<vector<TimerNode>, detail::kTimerLevelSize>, 4> levels_;
 #pragma endregion
+
+        flat_hash_map<PendingSignal, size_t> signal_map_;
+        vector<ConsolSignalHandler> ctrl_cb_;
     };
 }
 
@@ -383,7 +386,15 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) {
-        // TODO
+        const auto idx = ctrl_cb_.size();
+        ctrl_cb_.emplace_back(std::move(handler));
+
+        for (const auto &sig : signals) {
+            if (signal_map_.contains(sig)) {
+                SPDLOG_WARN("Listen signal[{}] repeated", static_cast<int>(sig));
+            }
+            signal_map_.insert_or_assign(sig, idx);
+        }
     }
 
     template<class Ex>
@@ -527,13 +538,14 @@ namespace uranus::eventloop {
                 timer_cv_.wait_until(lock, token, last + kTimerTick, []{ return false; });
             }
 
+            if (const auto sig = SignalWatcher::Instance()->GetCurrentSignal(); sig != PendingSignal::kNone) {
+                if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {
+                    std::invoke(ctrl_cb_[it->second], this);
+                }
+            }
+
             if (token.stop_requested())
                 break;
-
-            if (SignalWatcher::Instance()->GetCurrentSignal() != PendingSignal::kNone) {
-                this->ShutdownGracefully();
-                break;
-            }
 
             const auto base = last;
             const auto diff = (steady_clock::now() - base) / kTimerTick;
@@ -621,7 +633,7 @@ namespace uranus::eventloop {
 
                     targets.resize(expired.size());
                     {
-                        shared_lock lock(this->exec_mtx_);
+                        shared_lock lock{this->exec_mtx_};
                         for (size_t idx = 0; idx < expired.size(); idx++) {
                             if (const auto it = this->exec_map_.find(expired[idx].executor_id); it != this->exec_map_.end()) {
                                 targets[idx] = it->second;
