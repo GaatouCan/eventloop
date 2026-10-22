@@ -29,12 +29,18 @@ namespace uranus::runtime {
         world_->RegisterModuleT<ConfigManager>();
         std::invoke(cb, world_.get());
 
+        int num = 4;
+        if (const auto *config = GET_MODULE(world_, ConfigManager)) {
+            const auto &cfg = config->GetServerConfig();
+            num = cfg["server"]["worker"]["threads"].as<int>();
+        }
+
         SignalWatcher::Instance()->Listen({SIGINT, SIGTERM}, world_.get(), [](eventloop::BaseEventLoop *loop) {
             loop->ShutdownGracefully();
         });
 
         SignalWatcher::Instance()->Install();
-        world_->Run(4);
+        world_->Run(num);
     }
 
 }

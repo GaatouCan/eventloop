@@ -16,14 +16,14 @@ namespace uranus::runtime {
     using std::string;
     using absl::flat_hash_map;
 
+    inline constexpr auto kServerConfigFile = "config/server.yaml";
+
     class RUNTIME_API ConfigManager final : public ServerModule {
     public:
-        explicit ConfigManager(GameWorld *world);
+        explicit ConfigManager(GameWorld *world, string path = kServerConfigFile);
         ~ConfigManager() override;
 
         GAMEWORLD_MODULE(ConfigManager)
-
-        void SetConfigPath(const string &path);
 
         [[nodiscard]] const YAML::Node &GetServerConfig() const;
         [[nodiscard]] int32_t GetServerID() const { return server_id_; }
