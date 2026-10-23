@@ -125,36 +125,4 @@ namespace uranus::actor {
     ServerModule *DefaultServiceShellPipeline::GetModule(const string &name) const {
         return shell_->GetModule(name);
     }
-
-    int32_t DefaultServiceShellPipeline::CreateTimer(ServiceTimerCallback &&cb, const int64_t tick, const int32_t rate) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kCreateTimer), nullptr);
-        if (raw == nullptr)
-            return -1;
-
-        auto *ctx = dynamic_cast<ServiceShellHandlerContext *>(raw);
-        if (ctx == nullptr)
-            return -1;
-
-        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
-            return -1;
-
-        return handler->CreateTimer(ctx, std::move(cb), tick, rate);
-    }
-
-    void DefaultServiceShellPipeline::CancelTimer(const int32_t tid) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kCancelTimer), nullptr);
-        if (raw == nullptr)
-            return;
-
-        auto *ctx = dynamic_cast<ServiceShellHandlerContext *>(raw);
-        if (ctx == nullptr)
-            return;
-
-        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
-            return;
-
-        handler->CancelTimer(ctx, tid);
-    }
 };

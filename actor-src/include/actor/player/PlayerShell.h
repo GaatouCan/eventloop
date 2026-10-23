@@ -30,9 +30,6 @@ namespace uranus::actor {
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
         [[nodiscard]] BasePlayer *GetPlayer() const override;
 
-        int32_t CreateTimer(PlayerTimerCallback &&cb, int64_t tick, int32_t rate) override;
-        void CancelTimer(int32_t tid) override;
-
     private:
         weak_ptr<PlayerChannel> channel_;
     };

@@ -56,17 +56,4 @@ namespace uranus::actor {
     BasePlayer *PlayerShell::GetPlayer() const {
         return this->GetActor();
     }
-
-    int32_t PlayerShell::CreateTimer(PlayerTimerCallback &&cb, const int64_t tick, const int32_t rate) {
-        if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(GetPipeline())) {
-            return pipeline->CreateTimer(std::move(cb), tick, rate);
-        }
-        return -1;
-    }
-
-    void PlayerShell::CancelTimer(const int32_t tid) {
-        if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(GetPipeline())) {
-            pipeline->CancelTimer(tid);
-        }
-    }
 }

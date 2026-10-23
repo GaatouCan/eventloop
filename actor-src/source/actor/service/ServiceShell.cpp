@@ -35,17 +35,4 @@ namespace uranus::actor {
     BaseService *ServiceShell::GetService() const {
         return this->GetActor();
     }
-
-    int32_t ServiceShell::CreateTimer(ServiceTimerCallback &&cb, const int64_t tick, const int32_t rate) {
-        if (auto *pipeline = dynamic_cast<DefaultServiceShellPipeline *>(GetPipeline())) {
-            return pipeline->CreateTimer(std::move(cb), tick, rate);
-        }
-        return -1;
-    }
-
-    void ServiceShell::CancelTimer(const int32_t tid) {
-        if (auto *pipeline = dynamic_cast<DefaultServiceShellPipeline *>(GetPipeline())) {
-            pipeline->CancelTimer(tid);
-        }
-    }
 }

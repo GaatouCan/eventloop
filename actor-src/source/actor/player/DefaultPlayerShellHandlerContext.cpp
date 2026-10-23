@@ -172,36 +172,4 @@ namespace uranus::actor {
         }
         return nullptr;
     }
-
-    int32_t DefaultPlayerShellHandlerContext::CreateTimer(PlayerTimerCallback &&cb, const int64_t tick, const int32_t rate) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kCreateTimer));
-        if (raw == nullptr)
-            return - 1;
-
-        auto *ctx = dynamic_cast<DefaultPlayerShellHandlerContext *>(raw);
-        if (ctx == nullptr)
-            return -1;
-
-        auto *handler = dynamic_cast<PlayerShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
-            return -1;
-
-        return handler->CreateTimer(ctx, std::move(cb), tick, rate);
-    }
-
-    void DefaultPlayerShellHandlerContext::CancelTimer(const int32_t tid) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kCancelTimer));
-        if (raw == nullptr)
-            return;
-
-        auto *ctx = dynamic_cast<DefaultPlayerShellHandlerContext *>(raw);
-        if (ctx == nullptr)
-            return;
-
-        auto *handler = dynamic_cast<PlayerShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
-            return;
-
-        handler->CancelTimer(ctx, tid);
-    }
 }

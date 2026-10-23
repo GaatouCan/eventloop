@@ -5,7 +5,6 @@
 
 #include <pipeline/DefaultFixedHandlerContext.h>
 
-
 namespace uranus::actor {
 
     using std::exception;
@@ -14,9 +13,9 @@ namespace uranus::actor {
     using pipeline::DefaultFixedHandlerContext;
     using pipeline::AbstractPipeline;
 
-
     class ACTOR_API DefaultPlayerShellHandlerContext final : public PlayerShellHandlerContext,
                                                              public DefaultFixedHandlerContext<PlayerShellHandler> {
+
     public:
         DefaultPlayerShellHandlerContext(AbstractPipeline<PlayerShellHandler> *pipeline, size_t index, string name, PlayerShellHandler *handle);
         ~DefaultPlayerShellHandlerContext() override;
@@ -44,8 +43,5 @@ namespace uranus::actor {
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
-
-        int32_t CreateTimer(PlayerTimerCallback &&cb, int64_t tick, int32_t rate) override;
-        void CancelTimer(int32_t tid) override;
     };
 }

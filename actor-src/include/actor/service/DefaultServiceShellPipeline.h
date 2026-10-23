@@ -11,6 +11,7 @@ namespace uranus::actor {
 
     class ACTOR_API DefaultServiceShellPipeline final : public ServiceShellPipeline,
                                                         public DefaultFixedPipeline<DefaultServiceShellHandlerContext> {
+
     public:
         explicit DefaultServiceShellPipeline(ServiceShell *shell);
         ~DefaultServiceShellPipeline() override;
@@ -31,9 +32,6 @@ namespace uranus::actor {
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
-
-        int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int32_t rate) override;
-        void CancelTimer(int32_t tid) override;
 
     private:
         ServiceShell * const shell_;

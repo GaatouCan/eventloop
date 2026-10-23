@@ -20,9 +20,6 @@ namespace uranus::actor {
 
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
         [[nodiscard]] BaseService *GetService() const override;
-
-        int32_t CreateTimer(ServiceTimerCallback &&cb, int64_t tick, int32_t rate) override;
-        void CancelTimer(int32_t tid) override;
     };
 }
 
