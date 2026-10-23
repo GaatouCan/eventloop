@@ -74,12 +74,6 @@ namespace uranus::eventloop {
     using std::atomic_uint32_t;
     using std::make_shared;
     
-    template<class E>
-    class DefaultExecutor;
-
-    template<class Ex>
-    class AbstractExecutor;
-
     template<class Ex>
     class DefaultEventLoop : public AbstractEventLoop<DefaultExecutor<Ex>> {
 

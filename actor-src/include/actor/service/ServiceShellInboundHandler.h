@@ -6,10 +6,8 @@
 namespace uranus::actor {
 
     using std::exception;
-    using std::shared_ptr;
 
     class ServiceShellHandlerContext;
-    class ServiceShell;
     class DataAsset;
 
     class ACTOR_API ServiceShellInboundHandler : public virtual ServiceShellHandler {

@@ -9,7 +9,6 @@ namespace uranus::actor {
 
     class GameWorld;
     class ServerModule;
-    class BaseActor;
 
     class ACTOR_API ActorShellOutboundInvoker {
 

@@ -8,8 +8,6 @@
 
 namespace uranus::actor {
 
-    class ServiceShell;
-
     class ACTOR_API ServiceShellPipeline : public ActorShellPipeline<BaseService, ServiceShellHandler>,
                                            public virtual ServiceShellInboundInvoker,
                                            public virtual ServiceShellOutboundInvoker {

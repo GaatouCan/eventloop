@@ -3,6 +3,7 @@
 #include "eventloop/DefaultExecutor.h"
 
 #include <cassert>
+#include <spdlog/spdlog.h>
 
 namespace uranus::eventloop {
     template<class Ex>

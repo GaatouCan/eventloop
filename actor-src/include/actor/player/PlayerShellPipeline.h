@@ -9,8 +9,6 @@
 
 namespace uranus::actor {
 
-    class PlayerShell;
-
     class ACTOR_API PlayerShellPipeline : public ActorShellPipeline<BasePlayer, PlayerShellHandler>,
                                           public virtual PlayerShellInboundInvoker,
                                           public virtual PlayerShellOutboundInvoker {

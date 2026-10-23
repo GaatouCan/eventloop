@@ -1,8 +1,6 @@
 #include "actor/Envelope.h"
 
 namespace uranus::actor {
-    using std::chrono::milliseconds;
-
     Envelope Envelope::FromPackage(const int32_t flag, const int64_t src, PackageUnique &&pkg) {
         Envelope evl;
 

@@ -1,5 +1,6 @@
 #include "actor/player/AbstractPlayer.h"
 #include "actor/player/PlayerShell.h"
+#include "actor/service/ServiceID.h"
 
 namespace uranus::actor {
     AbstractPlayer::AbstractPlayer(PlayerShell *shell)

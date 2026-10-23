@@ -3,7 +3,6 @@
 #include "AbstractExecutor.h"
 
 #include <common/ConcurrentQueue.h>
-#include <spdlog/spdlog.h>
 
 namespace uranus::eventloop {
 

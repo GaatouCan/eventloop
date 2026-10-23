@@ -25,8 +25,6 @@ namespace uranus::actor {
     using absl::AnyInvocable;
     using absl::flat_hash_map;
 
-    class DataAsset;
-
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
     class AbstractActorShell : public ActorShell,
                                public DefaultAttributeMap,

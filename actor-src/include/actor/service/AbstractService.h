@@ -2,13 +2,13 @@
 
 #include "actor/BaseService.h"
 #include "actor/Package.h"
-#include "actor/player/PlayerID.h"
 
 namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
 
     class ServiceShell;
+    struct PlayerID;
 
     class ACTOR_API AbstractService : public BaseService {
 
