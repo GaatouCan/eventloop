@@ -22,7 +22,7 @@ namespace uranus::actor {
         if (shell == nullptr)
             return;
 
-        const auto tp = steady_clock::time_point(steady_clock::duration(evl.extend));
+        const auto tp = steady_clock::time_point(std::chrono::milliseconds(evl.extend));
         const auto id = static_cast<int32_t>(evl.source);
 
         this->DispatchTimer(shell, shell->GetPlayer(), id, tp);
