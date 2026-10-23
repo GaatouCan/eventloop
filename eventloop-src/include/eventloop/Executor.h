@@ -39,8 +39,8 @@ namespace uranus::eventloop {
 
         virtual void Execute(ExecutableType &&) = 0;
 
-        virtual void Timeout(int64_t tick, int32_t id) = 0;
-        virtual void TimeoutAt(int64_t at, int32_t id) = 0;
+        virtual void ExpireAfter(int64_t tick, int32_t id) = 0;
+        virtual void ExpireAt(int64_t tick, int32_t id) = 0;
 
     protected:
         virtual void OnTimeout(TimeoutCallback &&func) = 0;

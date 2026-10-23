@@ -112,8 +112,8 @@ namespace uranus::eventloop {
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
         uint32_t GetCurrentTick() const override;
-        void Timeout(const ExecutorID &eid, int64_t tick, int32_t tid) override;
-        void TimeoutAt(const ExecutorID &eid, int64_t at, int32_t tid) override;
+        void ExpireAfter(const ExecutorID &eid, int64_t tick, int32_t tid) override;
+        void ExpiredAt(const ExecutorID &eid, int64_t tick, int32_t tid) override;
 
         void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
 
@@ -371,7 +371,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::Timeout(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
+    void DefaultEventLoop<Ex>::ExpireAfter(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
         using namespace detail;
 
         // Non-positive ticks are dispatched directly by DefaultExecutor::Timeout.
@@ -409,15 +409,15 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::TimeoutAt(const ExecutorID &eid, const int64_t at, const int32_t tid) {
+    void DefaultEventLoop<Ex>::ExpiredAt(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
         using namespace detail;
 
-        if (at <= 0 || stop_source_.stop_requested())
+        if (tick <= 0 || stop_source_.stop_requested())
             return;
 
         lock_guard lock{timer_mtx_};
 
-        const auto delta = static_cast<uint32_t>(std::min<int64_t>(at - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
+        const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
 
         TimerNode timer{
             .executor_id = eid,
@@ -445,8 +445,6 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) {
-        // 注册契约：只能在 Run/Start 之前（单线程环境）调用。启动后 signal_map_/ctrl_cb_
-        // 正被 timer 线程无锁读取，写入即数据竞争，这里直接拒绝而不是补锁。
         if (initialed_.test(std::memory_order_acquire)) {
             assert(false && "Signal handler must be registered before the event loop starts.");
             SPDLOG_WARN("EventLoop[{}] ignore signal handler registered after startup", this->GetEventLoopID());

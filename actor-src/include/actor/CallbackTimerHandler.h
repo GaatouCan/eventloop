@@ -60,7 +60,7 @@ namespace uranus::actor {
         };
 
         timer_map_.insert_or_assign(id, std::move(timer));
-        shell->Timeout(tick, id);
+        shell->ExpireAfter(tick, id);
 
         return id;
     }
@@ -77,7 +77,7 @@ namespace uranus::actor {
             std::invoke(timer.cb, actor, tp);
 
             if (timer.rate >= 0) {
-                shell->Timeout(timer.rate, tid);
+                shell->ExpireAfter(timer.rate, tid);
                 return;
             }
 
