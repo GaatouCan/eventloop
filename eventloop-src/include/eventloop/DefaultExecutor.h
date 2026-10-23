@@ -77,7 +77,7 @@ namespace uranus::eventloop {
         void Execute(ExecutableType &&elem) override;
 
         void Timeout(int64_t tick, int32_t id) override;
-        void TimeoutAt(int64_t tick, int32_t id) override;
+        void TimeoutAt(int64_t at, int32_t id) override;
 
     protected:
         [[nodiscard]] DefaultEventLoop<Ex> *GetDefaultEventLoop() const;

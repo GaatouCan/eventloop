@@ -45,6 +45,7 @@ namespace uranus::eventloop {
     protected:
         [[nodiscard]] virtual uint32_t GetCurrentTick() const = 0;
         virtual void Timeout(const ExecutorID &eid, int64_t tick, int32_t tid) = 0;
-        virtual void TimeoutAt(const ExecutorID &eid, int64_t tick, int32_t tid) = 0;
+        /** 在绝对 tick at 触发一次定时；at 约定为未回绕的绝对 tick（入轮按 mod 2^32 折算），合法性由 Executor 判定。 */
+        virtual void TimeoutAt(const ExecutorID &eid, int64_t at, int32_t tid) = 0;
     };
 }

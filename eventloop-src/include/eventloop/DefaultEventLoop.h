@@ -113,7 +113,7 @@ namespace uranus::eventloop {
 
         uint32_t GetCurrentTick() const override;
         void Timeout(const ExecutorID &eid, int64_t tick, int32_t tid) override;
-        void TimeoutAt(const ExecutorID &eid, int64_t tick, int32_t tid) override;
+        void TimeoutAt(const ExecutorID &eid, int64_t at, int32_t tid) override;
 
         void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
 
@@ -409,20 +409,20 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::TimeoutAt(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
+    void DefaultEventLoop<Ex>::TimeoutAt(const ExecutorID &eid, const int64_t at, const int32_t tid) {
         using namespace detail;
-        
-        if (stop_source_.stop_requested())
+
+        if (at <= 0 || stop_source_.stop_requested())
             return;
 
-        const uint32_t real_tick = tick > UINT32_MAX ? static_cast<uint32_t>(tick - UINT32_MAX) : static_cast<uint32_t>(tick);
-
         lock_guard lock{timer_mtx_};
+
+        const auto delta = static_cast<uint32_t>(std::min<int64_t>(at - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
 
         TimerNode timer{
             .executor_id = eid,
             .timer_id = tid,
-            .expired = real_tick
+            .expired = cur_time_ + delta
         };
 
         const uint32_t expire = timer.expired;
@@ -710,8 +710,6 @@ namespace uranus::eventloop {
 
                 // Dispatch outside timer_mtx_ so it stays a leaf lock; Execute may acquire mtx_ and exec_mtx_.
                 if (!expired.empty()) {
-                    const auto tick = base + (step + 1) * kTimerTick;
-
                     targets.resize(expired.size());
                     {
                         shared_lock lock{this->exec_mtx_};
@@ -728,7 +726,7 @@ namespace uranus::eventloop {
                         if (exec == nullptr || !exec->IsRunning() || !exec->timeout_cb_)
                             continue;
 
-                        ExecutableType elem = std::invoke(exec->timeout_cb_, expired[idx].timer_id, tick);
+                        ExecutableType elem = std::invoke(exec->timeout_cb_, expired[idx].timer_id, expired[idx].expired);
                         exec->Execute(std::move(elem));
                     }
 

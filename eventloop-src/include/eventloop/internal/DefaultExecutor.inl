@@ -84,17 +84,16 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::TimeoutAt(int64_t tick, int32_t id) {
+    void DefaultExecutor<Ex>::TimeoutAt(const int64_t at, const int32_t id) {
         auto *loop = this->GetDefaultEventLoop();
-        const uint32_t cur = loop->GetCurrentTick();
 
-        // TODO
-        if (tick ) {
+        if (const uint32_t cur = loop->GetCurrentTick(); at <= static_cast<int64_t>(cur)) {
             ExecutableType elem = std::invoke(timeout_cb_, id, cur);
             this->Execute(std::move(elem));
-        } else {
-            loop->TimeoutAt(this->GetExecutorID(), tick, id);
+            return;
         }
+
+        loop->TimeoutAt(this->GetExecutorID(), at, id);
     }
 
     template<class Ex>
