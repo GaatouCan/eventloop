@@ -44,8 +44,6 @@ namespace uranus::eventloop {
     static_assert(sizeof(ExecutorID) == sizeof(int64_t));
 
     static constexpr auto kInvalidExecutorID = ExecutorID{ -1, -1 };
-
-    using TimerID = int32_t;
 }
 
 template <>

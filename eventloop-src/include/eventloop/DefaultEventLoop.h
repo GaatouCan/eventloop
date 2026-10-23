@@ -57,6 +57,7 @@ namespace uranus::eventloop {
     }
 
     using std::mutex;
+    using std::shared_mutex;
     using std::condition_variable_any;
     using std::deque;
     using std::vector;
@@ -70,6 +71,7 @@ namespace uranus::eventloop {
     using std::atomic_flag;
     using std::stop_source;
     using std::stop_token;
+    using std::atomic_uint32_t;
     using std::make_shared;
     
     template<class E>
@@ -86,7 +88,7 @@ namespace uranus::eventloop {
 
         struct TimerNode final {
             ExecutorID executor_id;
-            TimerID timer_id = -1;
+            int32_t timer_id = -1;
             uint32_t expired = 0;
         };
 
@@ -109,7 +111,10 @@ namespace uranus::eventloop {
     protected:
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
-        void Timeout(const ExecutorID &eid, int64_t tick, TimerID tid) override;
+        uint32_t GetCurrentTick() const override;
+        void Timeout(const ExecutorID &eid, int64_t tick, int32_t tid) override;
+        void TimeoutAt(const ExecutorID &eid, int64_t tick, int32_t tid) override;
+
         void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
 
     private:
@@ -131,7 +136,7 @@ namespace uranus::eventloop {
         stop_source stop_source_;
 
 #pragma region Timer definations
-        mutex timer_mtx_;
+        mutable shared_mutex timer_mtx_;
         condition_variable_any timer_cv_;
 
         uint32_t cur_time_;
@@ -360,7 +365,13 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::Timeout(const ExecutorID &eid, const int64_t tick, const TimerID tid) {
+    uint32_t DefaultEventLoop<Ex>::GetCurrentTick() const {
+        shared_lock lock{timer_mtx_};
+        return cur_time_;
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::Timeout(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
         using namespace detail;
 
         // Non-positive ticks are dispatched directly by DefaultExecutor::Timeout.
@@ -377,6 +388,41 @@ namespace uranus::eventloop {
             .executor_id = eid,
             .timer_id = tid,
             .expired = cur_time_ + delta
+        };
+
+        const uint32_t expire = timer.expired;
+
+        if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+            near_[expire & kTimerNearMask].push_back(std::move(timer));
+            return;
+        }
+
+        uint32_t mask = kTimerNearSize << kTimerLevelShift;
+        int level = 0;
+        for (; level < 3; level++) {
+            if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
+                break;
+            mask <<= kTimerLevelShift;
+        }
+
+        levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::TimeoutAt(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
+        using namespace detail;
+        
+        if (stop_source_.stop_requested())
+            return;
+
+        const uint32_t real_tick = tick > UINT32_MAX ? static_cast<uint32_t>(tick - UINT32_MAX) : static_cast<uint32_t>(tick);
+
+        lock_guard lock{timer_mtx_};
+
+        TimerNode timer{
+            .executor_id = eid,
+            .timer_id = tid,
+            .expired = real_tick
         };
 
         const uint32_t expire = timer.expired;

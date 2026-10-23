@@ -22,8 +22,7 @@ namespace uranus::eventloop {
     public:
         using ExecutableType = kClearType<Ex>;
         using EventLoopType = EventLoop<ExecutableType>;
-        using TimePoint = std::chrono::steady_clock::time_point;
-        using TimeoutCallback = absl::AnyInvocable<ExecutableType(TimerID, TimePoint)>;
+        using TimeoutCallback = absl::AnyInvocable<ExecutableType(int32_t, uint32_t)>;
 
         Executor() = default;
         virtual ~Executor() = default;
@@ -40,7 +39,8 @@ namespace uranus::eventloop {
 
         virtual void Execute(ExecutableType &&) = 0;
 
-        virtual void Timeout(int64_t tick, TimerID id) = 0;
+        virtual void Timeout(int64_t tick, int32_t id) = 0;
+        virtual void TimeoutAt(int64_t tick, int32_t id) = 0;
 
     protected:
         virtual void OnTimeout(TimeoutCallback &&func) = 0;

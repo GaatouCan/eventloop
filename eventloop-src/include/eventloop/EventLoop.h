@@ -43,6 +43,8 @@ namespace uranus::eventloop {
         [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> GetAllExecutors() const = 0;
 
     protected:
-        virtual void Timeout(const ExecutorID &eid, int64_t tick, TimerID tid) = 0;
+        [[nodiscard]] virtual uint32_t GetCurrentTick() const = 0;
+        virtual void Timeout(const ExecutorID &eid, int64_t tick, int32_t tid) = 0;
+        virtual void TimeoutAt(const ExecutorID &eid, int64_t tick, int32_t tid) = 0;
     };
 }

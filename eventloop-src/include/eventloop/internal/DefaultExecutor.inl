@@ -73,14 +73,27 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::Timeout(int64_t tick, TimerID id) {
+    void DefaultExecutor<Ex>::Timeout(int64_t tick, int32_t id) {
+        auto *loop = this->GetDefaultEventLoop();
         if (tick <= 0) {
-            const TimePoint now_tm = std::chrono::steady_clock::now();
-            ExecutableType elem = std::invoke(timeout_cb_, id, now_tm);
+            ExecutableType elem = std::invoke(timeout_cb_, id, loop->GetCurrentTick());
             this->Execute(std::move(elem));
         } else {
-            auto *loop = this->GetDefaultEventLoop();
             loop->Timeout(this->GetExecutorID(), tick, id);
+        }
+    }
+
+    template<class Ex>
+    void DefaultExecutor<Ex>::TimeoutAt(int64_t tick, int32_t id) {
+        auto *loop = this->GetDefaultEventLoop();
+        const uint32_t cur = loop->GetCurrentTick();
+
+        // TODO
+        if (tick ) {
+            ExecutableType elem = std::invoke(timeout_cb_, id, cur);
+            this->Execute(std::move(elem));
+        } else {
+            loop->TimeoutAt(this->GetExecutorID(), tick, id);
         }
     }
 
