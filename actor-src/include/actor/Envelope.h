@@ -58,6 +58,6 @@ namespace uranus::actor {
             PackageUnique &&pkg
         );
 
-        static Envelope FromTimer(int32_t timer_id, steady_clock::time_point tp);
+        static Envelope FromTimer(int32_t timer_id, uint32_t tick);
     };
 }

@@ -46,7 +46,6 @@ namespace uranus::eventloop {
     public:
         using ExecutableType = kClearType<Ex>;
         using EventLoopType = EventLoop<ExecutableType>;
-        using TimePoint = Executor<Ex>::TimePoint;
         using TimeoutCallback = Executor<Ex>::TimeoutCallback;
 
         DefaultExecutor() = delete;

@@ -15,12 +15,12 @@ namespace uranus::actor {
         return evl;
     }
 
-    Envelope Envelope::FromTimer(const int32_t timer_id, const steady_clock::time_point tp) {
+    Envelope Envelope::FromTimer(const int32_t timer_id, const uint32_t tick) {
         Envelope evl;
 
         evl.type = EnvelopeType::kTimer;
         evl.source = timer_id;
-        evl.extend = duration_cast<milliseconds>(tp.time_since_epoch()).count();
+        evl.extend = tick;
 
         return evl;
     }
