@@ -5,9 +5,8 @@
 
 #include <algorithm>
 #include <iterator>
-#include <vector>
-#include <exception>
 #include <stdexcept>
+#include <vector>
 
 namespace uranus::pipeline {
 

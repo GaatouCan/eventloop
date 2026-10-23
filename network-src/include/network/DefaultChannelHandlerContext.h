@@ -14,9 +14,6 @@ namespace uranus::network {
     using std::string;
 
     template<MessageType T>
-    class DefaultChannelPipeline;
-
-    template<MessageType T>
     class DefaultChannelHandlerContext : public ChannelHandlerContext<T>, public DefaultFixedHandlerContext<ChannelHandler<T>> {
 
     public:
