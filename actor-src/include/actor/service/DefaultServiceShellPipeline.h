@@ -29,7 +29,7 @@ namespace uranus::actor {
         void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
-        [[nodiscard]] AbstractActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
+        [[nodiscard]] ActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
         [[nodiscard]] BaseService *GetService() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;

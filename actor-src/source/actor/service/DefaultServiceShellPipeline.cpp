@@ -152,7 +152,7 @@ namespace uranus::actor {
         return shell_;
     }
 
-    AbstractActorShell<BaseService, ServiceShellHandler> *DefaultServiceShellPipeline::GetActorShell() const {
+    ActorShell<BaseService, ServiceShellHandler> *DefaultServiceShellPipeline::GetActorShell() const {
         return shell_;
     }
 

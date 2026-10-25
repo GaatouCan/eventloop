@@ -180,7 +180,7 @@ namespace uranus::actor {
         handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 
-    AbstractActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellHandlerContext::GetActorShell() const {
+    ActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellHandlerContext::GetActorShell() const {
         if (const auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(this->GetPipeline())) {
             return pipeline->GetActorShell();
         }

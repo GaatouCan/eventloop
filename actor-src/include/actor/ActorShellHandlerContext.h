@@ -13,13 +13,13 @@ namespace uranus::actor {
     using pipeline::PipelineHandlerContext;
 
     template<ActorType T, ActorShellHandlerType H>
-    class AbstractActorShell;
+    class ActorShell;
 
     template<ActorType T, ActorShellHandlerType H>
     class ActorShellHandlerContext : public virtual PipelineHandlerContext<H>,
                                      public virtual ActorShellInboundInvoker,
                                      public virtual ActorShellOutboundInvoker {
     public:
-        [[nodiscard]] virtual AbstractActorShell<T, H> *GetActorShell() const = 0;
+        [[nodiscard]] virtual ActorShell<T, H> *GetActorShell() const = 0;
     };
 }

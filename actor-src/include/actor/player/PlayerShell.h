@@ -1,6 +1,6 @@
 #pragma once
 
-#include "actor/AbstractActorShell.h"
+#include "actor/ActorShell.h"
 #include "actor/BasePlayer.h"
 #include "actor/player/PlayerShellHandler.h"
 #include "actor/player/PlayerShellOutboundInboker.h"
@@ -13,7 +13,7 @@ namespace uranus::actor {
 
     class PlayerChannel;
 
-    class ACTOR_API PlayerShell final : public AbstractActorShell<BasePlayer, PlayerShellHandler>, public PlayerShellOutboundInvoker {
+    class ACTOR_API PlayerShell final : public ActorShell<BasePlayer, PlayerShellHandler>, public PlayerShellOutboundInvoker {
 
     public:
         PlayerShell(GameWorld *world, const ExecutorID &id);

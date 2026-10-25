@@ -107,7 +107,7 @@ namespace uranus::actor {
         handler->OnExceptionCaught(ctx, e);
     }
 
-    AbstractActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellPipeline::GetActorShell() const {
+    ActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellPipeline::GetActorShell() const {
         return shell_;
     }
 
