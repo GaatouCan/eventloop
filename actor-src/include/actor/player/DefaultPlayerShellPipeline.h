@@ -25,7 +25,7 @@ namespace uranus::actor {
 
         void FireExceptionCaught(const exception &e) override;
 
-        [[nodiscard]] ActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
         [[nodiscard]] BasePlayer *GetPlayer() const override;
 

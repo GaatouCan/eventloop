@@ -3,7 +3,7 @@
 
 namespace uranus::actor {
     PlayerShell::PlayerShell(GameWorld *world, const ExecutorID &id)
-        : ActorShell(world, id) {
+        : AbstractActorShell(world, id) {
         SetPipeline<DefaultPlayerShellPipeline>(this);
     }
 

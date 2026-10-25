@@ -31,7 +31,7 @@ namespace uranus::actor {
 
         void FireExceptionCaught(const exception &e) override;
 
-        [[nodiscard]] ActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
         [[nodiscard]] BaseService *GetService() const override;
 

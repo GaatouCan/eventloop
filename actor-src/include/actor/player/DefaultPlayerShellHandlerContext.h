@@ -38,7 +38,7 @@ namespace uranus::actor {
         void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
         void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
-        [[nodiscard]] ActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
 
         [[nodiscard]] BasePlayer *GetPlayer() const override;

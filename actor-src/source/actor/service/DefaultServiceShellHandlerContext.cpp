@@ -105,7 +105,7 @@ namespace uranus::actor {
         handler->OnExceptionCaught(ctx, e);
     }
 
-    ActorShell<BaseService, ServiceShellHandler> *DefaultServiceShellHandlerContext::GetActorShell() const {
+    AbstractActorShell<BaseService, ServiceShellHandler> *DefaultServiceShellHandlerContext::GetActorShell() const {
         if (const auto *pipeline = dynamic_cast<DefaultServiceShellPipeline *>(this->GetPipeline())) {
             return pipeline->GetActorShell();
         }
