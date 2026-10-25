@@ -6,11 +6,11 @@ namespace uranus::actor {
 
     class ActorShell;
 
-    class ACTOR_API Timer final {
+    class ACTOR_API ActorTimer final {
 
     public:
-        explicit Timer(ActorShell *shell);
-        ~Timer();
+        explicit ActorTimer(ActorShell *shell);
+        ~ActorTimer();
 
     private:
         ActorShell * const shell_;

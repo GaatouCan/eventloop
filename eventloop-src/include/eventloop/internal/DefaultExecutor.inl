@@ -74,7 +74,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::ExpireAfter(int64_t tick, int32_t id) {
+    void DefaultExecutor<Ex>::ExpireAfter(int64_t tick, int64_t id) {
         auto *loop = this->GetDefaultEventLoop();
         if (tick <= 0) {
             ExecutableType elem = std::invoke(timeout_cb_, id, loop->GetCurrentTick());
@@ -85,7 +85,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::ExpireAt(const int64_t tick, const int32_t id) {
+    void DefaultExecutor<Ex>::ExpireAt(const int64_t tick, const int64_t id) {
         auto *loop = this->GetDefaultEventLoop();
 
         if (const uint32_t cur = loop->GetCurrentTick(); tick <= static_cast<int64_t>(cur)) {

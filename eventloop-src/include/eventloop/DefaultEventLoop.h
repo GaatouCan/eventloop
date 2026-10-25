@@ -82,7 +82,7 @@ namespace uranus::eventloop {
 
         struct TimerNode final {
             ExecutorID executor_id;
-            int32_t timer_id = -1;
+            int64_t timer_id = -1;
             uint32_t expired = 0;
         };
 
@@ -106,8 +106,8 @@ namespace uranus::eventloop {
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
         uint32_t GetCurrentTick() const override;
-        void ExpireAfter(const ExecutorID &eid, int64_t tick, int32_t tid) override;
-        void ExpiredAt(const ExecutorID &eid, int64_t tick, int32_t tid) override;
+        void ExpireAfter(const ExecutorID &eid, int64_t tick, int64_t tid) override;
+        void ExpiredAt(const ExecutorID &eid, int64_t tick, int64_t tid) override;
 
         void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
 
@@ -365,7 +365,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpireAfter(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
+    void DefaultEventLoop<Ex>::ExpireAfter(const ExecutorID &eid, const int64_t tick, const int64_t tid) {
         using namespace detail;
 
         // Non-positive ticks are dispatched directly by DefaultExecutor::Timeout.
@@ -403,7 +403,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpiredAt(const ExecutorID &eid, const int64_t tick, const int32_t tid) {
+    void DefaultEventLoop<Ex>::ExpiredAt(const ExecutorID &eid, const int64_t tick, const int64_t tid) {
         using namespace detail;
 
         if (tick <= 0 || stop_source_.stop_requested())
