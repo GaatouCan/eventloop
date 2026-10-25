@@ -91,7 +91,7 @@ namespace uranus::actor {
     }
 
     void DefaultServiceShellPipeline::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSend), nullptr);
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendPackage), nullptr);
         if (raw == nullptr)
             return;
 
@@ -104,6 +104,48 @@ namespace uranus::actor {
             return;
 
         handler->SendPackage(ctx, flag, target, std::move(pkg));
+    }
+
+    void DefaultServiceShellPipeline::SendRequest(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendRequest), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ServiceShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendRequest(ctx, flag, target, sess, std::move(pkg));
+    }
+
+    void DefaultServiceShellPipeline::SendResponse(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendResponse), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ServiceShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 
     ServiceShell *DefaultServiceShellPipeline::GetServiceShell() const {

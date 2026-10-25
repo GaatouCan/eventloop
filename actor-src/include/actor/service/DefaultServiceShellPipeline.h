@@ -25,6 +25,8 @@ namespace uranus::actor {
         void FireExceptionCaught(const exception &e) override;
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
+        void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
         [[nodiscard]] AbstractActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;

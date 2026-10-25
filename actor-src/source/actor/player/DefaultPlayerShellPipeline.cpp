@@ -144,20 +144,44 @@ namespace uranus::actor {
     }
 
     void DefaultPlayerShellPipeline::SendRequest(
-        int flag,
-        int64_t target,
-        int64_t sess,
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
         PackageUnique &&pkg
     ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kSendRequest), nullptr);
+        if (raw == nullptr)
+            return;
 
+        auto *ctx = dynamic_cast<PlayerShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<PlayerShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendRequest(ctx, flag, target, sess, std::move(pkg));
     }
 
     void DefaultPlayerShellPipeline::SendResponse(
-        int flag,
-        int64_t target,
-        int64_t sess,
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
         PackageUnique &&pkg
     ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kSendResponse), nullptr);
+        if (raw == nullptr)
+            return;
 
+        auto *ctx = dynamic_cast<PlayerShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<PlayerShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 }

@@ -39,5 +39,7 @@ namespace uranus::actor {
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
+        void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
     };
 }

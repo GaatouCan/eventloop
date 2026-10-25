@@ -141,7 +141,7 @@ namespace uranus::actor {
     }
 
     void DefaultServiceShellHandlerContext::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ServiceShellHandlerMask::kException));
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendPackage));
         if (raw == nullptr)
             return;
 
@@ -154,5 +154,47 @@ namespace uranus::actor {
             return;
 
         handler->SendPackage(ctx, flag, target, std::move(pkg));
+    }
+
+    void DefaultServiceShellHandlerContext::SendRequest(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendRequest));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendRequest(ctx, flag, target, sess, std::move(pkg));
+    }
+
+    void DefaultServiceShellHandlerContext::SendResponse(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendResponse));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 };

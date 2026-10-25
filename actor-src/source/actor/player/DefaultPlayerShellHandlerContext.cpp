@@ -138,10 +138,46 @@ namespace uranus::actor {
         handler->SendPackage(ctx, flag, target, std::move(pkg));
     }
 
-    void DefaultPlayerShellHandlerContext::SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
+    void DefaultPlayerShellHandlerContext::SendRequest(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kSendRequest));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultPlayerShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<PlayerShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendRequest(ctx, flag, target, sess, std::move(pkg));
     }
 
-    void DefaultPlayerShellHandlerContext::SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
+    void DefaultPlayerShellHandlerContext::SendResponse(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kSendResponse));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultPlayerShellHandlerContext *>(raw);
+        if (ctx == nullptr)
+            return;
+
+        auto *handler = dynamic_cast<PlayerShellOutboundHandler *>(ctx->GetHandler());
+        if (handler == nullptr)
+            return;
+
+        handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 
     AbstractActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellHandlerContext::GetActorShell() const {

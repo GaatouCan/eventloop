@@ -18,7 +18,7 @@ namespace uranus::runtime {
     using actor::kInvalidServiceID;
 
     int ServiceOutboundHandler::GetOutboundMask() const {
-        return static_cast<int>(ServiceShellHandlerMask::kSend);
+        return static_cast<int>(ServiceShellHandlerMask::kSendPackage);
     }
 
     void ServiceOutboundHandler::SendPackage(
