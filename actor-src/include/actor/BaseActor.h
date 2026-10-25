@@ -31,6 +31,9 @@ namespace uranus::actor {
 
         virtual void OnPackage(int32_t flag, int64_t src, Package *pkg) = 0;
 
+        /** 收到 rpc 请求；处理完成后以同一 sess 调用 SendResponse 回包，默认不处理 */
+        virtual void OnRequest(int32_t flag, int64_t src, int64_t sess, Package *pkg);
+
     private:
         ActorContext * const ctx_;
     };

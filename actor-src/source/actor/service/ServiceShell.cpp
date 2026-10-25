@@ -5,7 +5,7 @@
 
 namespace uranus::actor {
     ServiceShell::ServiceShell(GameWorld *world, const ExecutorID &id)
-        : AbstractActorShell(world, id) {
+        : CoroutineActorShell(world, id) {
         SetPipeline<DefaultServiceShellPipeline>(this);
     }
 
