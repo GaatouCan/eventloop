@@ -25,24 +25,24 @@ namespace uranus::actor {
     using absl::AnyInvocable;
     using absl::flat_hash_map;
 
-    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    template<ActorType Type, ActorShellHandlerType Handler>
     class AbstractActorShell : public ActorShell,
                                public DefaultAttributeMap,
                                public DefaultExecutor<Envelope> {
     public:
-        using ActorHandle = unique_ptr<ActorType, AnyInvocable<void(ActorType *)>>;
+        using ActorHandle = unique_ptr<Type, AnyInvocable<void(Type *)>>;
 
         AbstractActorShell(GameWorld *world, const ExecutorID &id);
         ~AbstractActorShell() override;
 
-        [[nodiscard]] ActorType *GetActor() const;
-        [[nodiscard]] ActorShellPipeline<ActorType, HandlerType> *GetPipeline() const;
+        [[nodiscard]] Type *GetActor() const;
+        [[nodiscard]] ActorShellPipeline<Type, Handler> *GetPipeline() const;
 
         [[nodiscard]] GameWorld *GetWorld() const override;
         [[nodiscard]] ServerModule *GetModule(const string &name) const override;
 
         template<class Derived, class... Args>
-        requires std::derived_from<Derived, ActorShellPipeline<ActorType, HandlerType> >
+        requires std::derived_from<Derived, ActorShellPipeline<Type, Handler> >
         void SetPipeline(Args &&... args);
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
@@ -59,7 +59,7 @@ namespace uranus::actor {
 
     private:
         ActorHandle handle_;
-        unique_ptr<ActorShellPipeline<ActorType, HandlerType>> pipeline_;
+        unique_ptr<ActorShellPipeline<Type, Handler>> pipeline_;
     };
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
