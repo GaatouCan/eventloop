@@ -46,6 +46,8 @@ namespace uranus::actor {
         void SetPipeline(Args &&... args);
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
+        void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
         void InitialActor(ActorHandle &&actor);
         void Start() override;
@@ -105,6 +107,26 @@ namespace uranus::actor {
     template<ActorType ActorType, ActorShellHandlerType HandlerType>
     void AbstractActorShell<ActorType, HandlerType>::SendPackage(int flag, int64_t target, PackageUnique &&pkg) {
         pipeline_->SendPackage(flag, target, std::move(pkg));
+    }
+
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    void AbstractActorShell<ActorType, HandlerType>::SendRequest(
+        int flag,
+        int64_t target,
+        int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        pipeline_->SendRequest(flag, target, sess, std::move(pkg));
+    }
+
+    template<ActorType ActorType, ActorShellHandlerType HandlerType>
+    void AbstractActorShell<ActorType, HandlerType>::SendResponse(
+        int flag,
+        int64_t target,
+        int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        pipeline_->SendResponse(flag, target, sess, std::move(pkg));
     }
 
     template<ActorType ActorType, ActorShellHandlerType HandlerType>

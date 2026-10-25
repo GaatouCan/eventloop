@@ -127,8 +127,8 @@ namespace uranus::actor {
         return shell_->GetModule(name);
     }
 
-    void DefaultPlayerShellPipeline::SendPackage(const int flag, const int64_t target, actor::PackageUnique &&pkg) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kSend), nullptr);
+    void DefaultPlayerShellPipeline::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(PlayerShellHandlerMask::kSendPackage), nullptr);
         if (raw == nullptr)
             return;
 
@@ -141,5 +141,23 @@ namespace uranus::actor {
             return;
 
         handler->SendPackage(ctx, flag, target, std::move(pkg));
+    }
+
+    void DefaultPlayerShellPipeline::SendRequest(
+        int flag,
+        int64_t target,
+        int64_t sess,
+        PackageUnique &&pkg
+    ) {
+
+    }
+
+    void DefaultPlayerShellPipeline::SendResponse(
+        int flag,
+        int64_t target,
+        int64_t sess,
+        PackageUnique &&pkg
+    ) {
+
     }
 }
