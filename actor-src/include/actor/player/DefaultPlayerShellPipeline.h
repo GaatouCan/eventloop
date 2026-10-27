@@ -16,17 +16,17 @@ namespace uranus::actor {
         explicit DefaultPlayerShellPipeline(PlayerShell *shell);
         ~DefaultPlayerShellPipeline() override;
 
-        Pipeline<ActorShellHandler> &PushFront(ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &PushBack(ActorShellHandler *handler) override;
+        Pipeline &PushFront(ActorShellHandler *handler) override;
+        Pipeline &PushBack(ActorShellHandler *handler) override;
 
-        Pipeline<ActorShellHandler> &PushFront(const string &name, ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &PushBack(const string &name, ActorShellHandler *handler) override;
+        Pipeline &PushFront(const string &name, ActorShellHandler *handler) override;
+        Pipeline &PushBack(const string &name, ActorShellHandler *handler) override;
 
-        Pipeline<ActorShellHandler> &InsertBefore(const string &target, ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &InsertAfter(const string &target, ActorShellHandler *handler) override;
+        Pipeline &InsertBefore(const string &target, ActorShellHandler *handler) override;
+        Pipeline &InsertAfter(const string &target, ActorShellHandler *handler) override;
 
-        Pipeline<ActorShellHandler> &InsertBefore(const string &target, const string &name, ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &InsertAfter(const string &target, const string &name, ActorShellHandler *handler) override;
+        Pipeline &InsertBefore(const string &target, const string &name, ActorShellHandler *handler) override;
+        Pipeline &InsertAfter(const string &target, const string &name, ActorShellHandler *handler) override;
 
         void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch, DataAsset *data) override;
         void FireShellActive() override;
