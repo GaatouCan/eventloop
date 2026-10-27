@@ -1,15 +1,13 @@
 #pragma once
 
 #include "actor/ActorShellPipeline.h"
-#include "actor/BasePlayer.h"
-#include "actor/player/PlayerShellHandler.h"
 #include "actor/player/PlayerShellInboundInvoker.h"
 #include "actor/player/PlayerShellOutboundInboker.h"
 
 
 namespace uranus::actor {
 
-    class ACTOR_API PlayerShellPipeline : public ActorShellPipeline<BasePlayer, PlayerShellHandler>,
+    class ACTOR_API PlayerShellPipeline : public ActorShellPipeline,
                                           public virtual PlayerShellInboundInvoker,
                                           public virtual PlayerShellOutboundInvoker {
     public:

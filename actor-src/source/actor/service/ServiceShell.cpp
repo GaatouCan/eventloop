@@ -1,11 +1,11 @@
 #include "actor/service/ServiceShell.h"
 #include "actor/service/ServiceShellPipeline.h"
-#include "service/DefaultServiceShellPipeline.h"
+#include "actor/service/DefaultServiceShellPipeline.h"
 
 
 namespace uranus::actor {
     ServiceShell::ServiceShell(GameWorld *world, const ExecutorID &id)
-        : CoroutineActorShell(world, id) {
+        : AbstractActorShell(world, id) {
         SetPipeline<DefaultServiceShellPipeline>(this);
     }
 
@@ -33,6 +33,6 @@ namespace uranus::actor {
     }
 
     BaseService *ServiceShell::GetService() const {
-        return this->GetActor();
+        return static_cast<BaseService *>(this->GetActor());
     }
 }

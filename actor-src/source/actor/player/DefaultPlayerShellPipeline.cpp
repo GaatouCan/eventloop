@@ -11,6 +11,88 @@ namespace uranus::actor {
 
     DefaultPlayerShellPipeline::~DefaultPlayerShellPipeline() = default;
 
+    // 插入接口统一在入口校验 handler 类型：Pipeline 按 ActorShellHandler 存储，错类型的 handler 会被 mask 命中后 cast 失败，静默中断事件链
+    // handler 的所有权已转交给 pipeline，校验失败时由 pipeline 负责释放
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::PushFront(ActorShellHandler *handler) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::PushFront(handler);
+    }
+
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::PushBack(ActorShellHandler *handler) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::PushBack(handler);
+    }
+
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::PushFront(const string &name, ActorShellHandler *handler) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::PushFront(name, handler);
+    }
+
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::PushBack(const string &name, ActorShellHandler *handler) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::PushBack(name, handler);
+    }
+
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::InsertBefore(const string &target, ActorShellHandler *handler) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::InsertBefore(target, handler);
+    }
+
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::InsertAfter(const string &target, ActorShellHandler *handler) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::InsertAfter(target, handler);
+    }
+
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::InsertBefore(
+        const string &target,
+        const string &name,
+        ActorShellHandler *handler
+    ) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::InsertBefore(target, name, handler);
+    }
+
+    Pipeline<ActorShellHandler> &DefaultPlayerShellPipeline::InsertAfter(
+        const string &target,
+        const string &name,
+        ActorShellHandler *handler
+    ) {
+        if (dynamic_cast<PlayerShellHandler *>(handler) == nullptr) {
+            delete handler;
+            throw std::invalid_argument("Player shell pipeline handler is not PlayerShellHandler");
+        }
+
+        return DefaultFixedPipeline::InsertAfter(target, name, handler);
+    }
+
     void DefaultPlayerShellPipeline::FirePlayerInitial(const shared_ptr<PlayerChannel> &ch, DataAsset *data) {
         auto *raw = this->FindNextInboundContext(static_cast<int>(PlayerShellHandlerMask::kInitial), nullptr);
         if (raw == nullptr)
@@ -107,7 +189,7 @@ namespace uranus::actor {
         handler->OnExceptionCaught(ctx, e);
     }
 
-    AbstractActorShell<BasePlayer, PlayerShellHandler> *DefaultPlayerShellPipeline::GetActorShell() const {
+    AbstractActorShell *DefaultPlayerShellPipeline::GetActorShell() const {
         return shell_;
     }
 
@@ -116,7 +198,7 @@ namespace uranus::actor {
     }
 
     BasePlayer *DefaultPlayerShellPipeline::GetPlayer() const {
-        return shell_->GetActor();
+        return shell_->GetPlayer();
     }
 
     GameWorld *DefaultPlayerShellPipeline::GetWorld() const {

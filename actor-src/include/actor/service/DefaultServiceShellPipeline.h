@@ -16,6 +16,18 @@ namespace uranus::actor {
         explicit DefaultServiceShellPipeline(ServiceShell *shell);
         ~DefaultServiceShellPipeline() override;
 
+        Pipeline<ActorShellHandler> &PushFront(ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &PushBack(ActorShellHandler *handler) override;
+
+        Pipeline<ActorShellHandler> &PushFront(const string &name, ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &PushBack(const string &name, ActorShellHandler *handler) override;
+
+        Pipeline<ActorShellHandler> &InsertBefore(const string &target, ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &InsertAfter(const string &target, ActorShellHandler *handler) override;
+
+        Pipeline<ActorShellHandler> &InsertBefore(const string &target, const string &name, ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &InsertAfter(const string &target, const string &name, ActorShellHandler *handler) override;
+
         void FireShellInitial(DataAsset *data) override;
         void FireShellActive() override;
         void FireShellInactive() override;
@@ -29,7 +41,7 @@ namespace uranus::actor {
         void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
-        [[nodiscard]] AbstractActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] BaseService *GetService() const override;
 
         [[nodiscard]] GameWorld *GetWorld() const override;

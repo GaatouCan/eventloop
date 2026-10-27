@@ -3,7 +3,7 @@
 
 namespace uranus::actor {
     PlayerShell::PlayerShell(GameWorld *world, const ExecutorID &id)
-        : CoroutineActorShell(world, id) {
+        : AbstractActorShell(world, id) {
         SetPipeline<DefaultPlayerShellPipeline>(this);
     }
 
@@ -40,7 +40,7 @@ namespace uranus::actor {
             pipeline->FireChannelRebind(ch);
         }
 
-        if (auto *plr = this->GetActor()) {
+        if (auto *plr = GetPlayer()) {
             plr->OnReconnect();
         }
     }
@@ -54,6 +54,6 @@ namespace uranus::actor {
     }
 
     BasePlayer *PlayerShell::GetPlayer() const {
-        return this->GetActor();
+        return static_cast<BasePlayer *>(this->GetActor());
     }
 }

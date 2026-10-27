@@ -14,9 +14,9 @@ namespace uranus::actor {
     using pipeline::AbstractPipeline;
 
     class ACTOR_API DefaultServiceShellHandlerContext final : public ServiceShellHandlerContext,
-                                                              public DefaultFixedHandlerContext<ServiceShellHandler> {
+                                                              public DefaultFixedHandlerContext<ActorShellHandler> {
     public:
-        DefaultServiceShellHandlerContext(AbstractPipeline<ServiceShellHandler> *pipeline, size_t index, string name, ServiceShellHandler *handle);
+        DefaultServiceShellHandlerContext(AbstractPipeline<ActorShellHandler> *pipeline, size_t index, string name, ActorShellHandler *handle);
         ~DefaultServiceShellHandlerContext() override;
 
         DefaultServiceShellHandlerContext(DefaultServiceShellHandlerContext &&rhs) noexcept;
@@ -31,7 +31,7 @@ namespace uranus::actor {
 
         void FireExceptionCaught(const exception &e) override;
 
-        [[nodiscard]] AbstractActorShell<BaseService, ServiceShellHandler> *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
         [[nodiscard]] BaseService *GetService() const override;
 

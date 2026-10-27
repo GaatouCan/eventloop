@@ -5,10 +5,10 @@
 
 namespace uranus::actor {
     DefaultServiceShellHandlerContext::DefaultServiceShellHandlerContext(
-        AbstractPipeline<ServiceShellHandler> *pipeline,
+        AbstractPipeline<ActorShellHandler> *pipeline,
         const size_t index,
         string name,
-        ServiceShellHandler *handle
+        ActorShellHandler *handle
     ) : DefaultFixedHandlerContext(pipeline, index, std::move(name), handle) {
     }
 
@@ -105,7 +105,7 @@ namespace uranus::actor {
         handler->OnExceptionCaught(ctx, e);
     }
 
-    AbstractActorShell<BaseService, ServiceShellHandler> *DefaultServiceShellHandlerContext::GetActorShell() const {
+    AbstractActorShell *DefaultServiceShellHandlerContext::GetActorShell() const {
         if (const auto *pipeline = dynamic_cast<DefaultServiceShellPipeline *>(this->GetPipeline())) {
             return pipeline->GetActorShell();
         }

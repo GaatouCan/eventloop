@@ -1,9 +1,10 @@
 #pragma once
 
+#include "actor.export.h"
+
 #include "ActorShellHandler.h"
 #include "ActorShellInboundInvoker.h"
 #include "ActorShellOutboundInvoker.h"
-#include "BaseActor.h"
 
 #include <pipeline/PipelineHandlerContext.h>
 
@@ -12,14 +13,15 @@ namespace uranus::actor {
 
     using pipeline::PipelineHandlerContext;
 
-    template<ActorType T, ActorShellHandlerType H>
     class AbstractActorShell;
 
-    template<ActorType T, ActorShellHandlerType H>
-    class ActorShellHandlerContext : public virtual PipelineHandlerContext<H>,
-                                     public virtual ActorShellInboundInvoker,
-                                     public virtual ActorShellOutboundInvoker {
+    class ACTOR_API ActorShellHandlerContext : public virtual PipelineHandlerContext<ActorShellHandler>,
+                                               public virtual ActorShellInboundInvoker,
+                                               public virtual ActorShellOutboundInvoker {
     public:
-        [[nodiscard]] virtual AbstractActorShell<T, H> *GetActorShell() const = 0;
+        ActorShellHandlerContext();
+        ~ActorShellHandlerContext() override;
+
+        [[nodiscard]] virtual AbstractActorShell *GetActorShell() const = 0;
     };
 }

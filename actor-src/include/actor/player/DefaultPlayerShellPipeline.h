@@ -16,6 +16,18 @@ namespace uranus::actor {
         explicit DefaultPlayerShellPipeline(PlayerShell *shell);
         ~DefaultPlayerShellPipeline() override;
 
+        Pipeline<ActorShellHandler> &PushFront(ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &PushBack(ActorShellHandler *handler) override;
+
+        Pipeline<ActorShellHandler> &PushFront(const string &name, ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &PushBack(const string &name, ActorShellHandler *handler) override;
+
+        Pipeline<ActorShellHandler> &InsertBefore(const string &target, ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &InsertAfter(const string &target, ActorShellHandler *handler) override;
+
+        Pipeline<ActorShellHandler> &InsertBefore(const string &target, const string &name, ActorShellHandler *handler) override;
+        Pipeline<ActorShellHandler> &InsertAfter(const string &target, const string &name, ActorShellHandler *handler) override;
+
         void FirePlayerInitial(const shared_ptr<PlayerChannel> &ch, DataAsset *data) override;
         void FireShellActive() override;
         void FireShellInactive() override;
@@ -25,7 +37,7 @@ namespace uranus::actor {
 
         void FireExceptionCaught(const exception &e) override;
 
-        [[nodiscard]] AbstractActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
         [[nodiscard]] BasePlayer *GetPlayer() const override;
 

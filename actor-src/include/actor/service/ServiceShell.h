@@ -1,13 +1,12 @@
 #pragma once
 
-#include "actor/CoroutineActorShell.h"
+#include "actor/AbstractActorShell.h"
 #include "actor/BaseService.h"
-#include "actor/service/ServiceShellHandler.h"
 #include "actor/service/ServiceShellOutboundInvoker.h"
 
 namespace uranus::actor {
 
-    class ACTOR_API ServiceShell final : public CoroutineActorShell<BaseService, ServiceShellHandler>, public ServiceShellOutboundInvoker {
+    class ACTOR_API ServiceShell final : public AbstractActorShell, public ServiceShellOutboundInvoker {
 
     public:
         ServiceShell(GameWorld *world, const ExecutorID &id);

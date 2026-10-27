@@ -14,10 +14,10 @@ namespace uranus::actor {
     using pipeline::AbstractPipeline;
 
     class ACTOR_API DefaultPlayerShellHandlerContext final : public PlayerShellHandlerContext,
-                                                             public DefaultFixedHandlerContext<PlayerShellHandler> {
+                                                             public DefaultFixedHandlerContext<ActorShellHandler> {
 
     public:
-        DefaultPlayerShellHandlerContext(AbstractPipeline<PlayerShellHandler> *pipeline, size_t index, string name, PlayerShellHandler *handle);
+        DefaultPlayerShellHandlerContext(AbstractPipeline<ActorShellHandler> *pipeline, size_t index, string name, ActorShellHandler *handle);
         ~DefaultPlayerShellHandlerContext() override;
 
         DefaultPlayerShellHandlerContext(DefaultPlayerShellHandlerContext &&rhs) noexcept;
@@ -38,7 +38,7 @@ namespace uranus::actor {
         void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
         void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
-        [[nodiscard]] AbstractActorShell<BasePlayer, PlayerShellHandler> *GetActorShell() const override;
+        [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] PlayerShell *GetPlayerShell() const override;
 
         [[nodiscard]] BasePlayer *GetPlayer() const override;
