@@ -54,6 +54,6 @@ namespace uranus::actor {
     }
 
     BasePlayer *PlayerShell::GetPlayer() const {
-        return static_cast<BasePlayer *>(this->GetActor());
+        return dynamic_cast<BasePlayer *>(this->GetActor());
     }
 }

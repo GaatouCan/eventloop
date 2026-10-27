@@ -33,6 +33,6 @@ namespace uranus::actor {
     }
 
     BaseService *ServiceShell::GetService() const {
-        return static_cast<BaseService *>(this->GetActor());
+        return dynamic_cast<BaseService *>(this->GetActor());
     }
 }

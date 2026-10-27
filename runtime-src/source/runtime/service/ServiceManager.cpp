@@ -137,7 +137,7 @@ namespace uranus::runtime {
         }
 
         shell->Start();
-        const auto name = shell->GetActor()->GetServiceName();
+        const auto name = shell->GetService()->GetServiceName();
 
         {
             unique_lock lock{cache_mtx_};
