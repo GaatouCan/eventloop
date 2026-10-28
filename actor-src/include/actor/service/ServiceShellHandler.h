@@ -5,18 +5,18 @@
 namespace uranus::actor {
 
     enum class ServiceShellHandlerMask {
-        kInitial = 1,
-        kActive = 1 << 1,
-        kInactive = 1 << 2,
-        kReceived = 1 << 3,
-        kException = 1 << 10,
-        kSendPackage = 1 << 11,
-        kSendRequest = 1 << 12,
-        kSendResponse = 1 << 13,
+        kActive         = static_cast<int>(ActorShellHandlerMask::kActive),
+        kInactive       = static_cast<int>(ActorShellHandlerMask::kInactive),
+        kReceived       = static_cast<int>(ActorShellHandlerMask::kReceived),
+        kInitial        = 1 << 3,
+        kException      = static_cast<int>(ActorShellHandlerMask::kException),
+        kSendPackage    = static_cast<int>(ActorShellHandlerMask::kSendPackage),
+        kSendRequest    = static_cast<int>(ActorShellHandlerMask::kSendRequest),
+        kSendResponse   = static_cast<int>(ActorShellHandlerMask::kSendResponse),
     };
 
 
-    class ACTOR_API ServiceShellHandler : public ActorShellHandler {
+    class ACTOR_API ServiceShellHandler : public virtual ActorShellHandler {
 
     public:
         ServiceShellHandler();

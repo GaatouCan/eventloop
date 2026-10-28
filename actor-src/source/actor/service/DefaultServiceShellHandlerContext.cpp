@@ -42,15 +42,15 @@ namespace uranus::actor {
     }
 
     void DefaultServiceShellHandlerContext::FireShellActive() {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ServiceShellHandlerMask::kActive));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kActive));
         if (raw == nullptr)
             return;
 
-        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr)
             return;
 
-        auto *handler = dynamic_cast<ServiceShellInboundHandler *>(ctx->GetHandler());
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
         if (handler == nullptr)
             return;
 
@@ -58,15 +58,15 @@ namespace uranus::actor {
     }
 
     void DefaultServiceShellHandlerContext::FireShellInactive() {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ServiceShellHandlerMask::kInactive));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kInactive));
         if (raw == nullptr)
             return;
 
-        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr)
             return;
 
-        auto *handler = dynamic_cast<ServiceShellInboundHandler *>(ctx->GetHandler());
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
         if (handler == nullptr)
             return;
 
@@ -74,15 +74,15 @@ namespace uranus::actor {
     }
 
     void DefaultServiceShellHandlerContext::FireEnvelope(Envelope &&evl) {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ServiceShellHandlerMask::kReceived));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kReceived));
         if (raw == nullptr)
             return;
 
-        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr)
             return;
 
-        auto *handler = dynamic_cast<ServiceShellInboundHandler *>(ctx->GetHandler());
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
         if (handler == nullptr)
             return;
 
@@ -90,15 +90,15 @@ namespace uranus::actor {
     }
 
     void DefaultServiceShellHandlerContext::FireExceptionCaught(const exception &e) {
-        auto *raw = this->FindNextPipelineContext(static_cast<int>(ServiceShellHandlerMask::kException));
+        auto *raw = this->FindNextPipelineContext(static_cast<int>(ActorShellHandlerMask::kException));
         if (raw == nullptr)
             return;
 
-        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr)
             return;
 
-        auto *handler = dynamic_cast<ServiceShellInboundHandler *>(ctx->GetHandler());
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
         if (handler == nullptr)
             return;
 
@@ -140,16 +140,20 @@ namespace uranus::actor {
         return nullptr;
     }
 
-    void DefaultServiceShellHandlerContext::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendPackage));
+    void DefaultServiceShellHandlerContext::SendPackage(
+        const int flag,
+        const int64_t target,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendPackage));
         if (raw == nullptr)
             return;
 
-        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr)
             return;
 
-        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
         if (handler == nullptr)
             return;
 
@@ -162,15 +166,15 @@ namespace uranus::actor {
         const int64_t sess,
         PackageUnique &&pkg
     ) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendRequest));
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendRequest));
         if (raw == nullptr)
             return;
 
-        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr)
             return;
 
-        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
         if (handler == nullptr)
             return;
 
@@ -183,15 +187,15 @@ namespace uranus::actor {
         const int64_t sess,
         PackageUnique &&pkg
     ) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ServiceShellHandlerMask::kSendResponse));
+        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendResponse));
         if (raw == nullptr)
             return;
 
-        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr)
             return;
 
-        auto *handler = dynamic_cast<ServiceShellOutboundHandler *>(ctx->GetHandler());
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
         if (handler == nullptr)
             return;
 

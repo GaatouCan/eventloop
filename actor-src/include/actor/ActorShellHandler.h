@@ -9,6 +9,16 @@ namespace uranus::actor {
 
     using pipeline::PipelineHandler;
 
+    enum class ActorShellHandlerMask {
+        kActive         = 1,
+        kInactive       = 1 << 1,
+        kReceived       = 1 << 2,
+        kException      = 1 << 15,
+        kSendPackage    = 1 << 16,
+        kSendRequest    = 1 << 17,
+        kSendResponse   = 1 << 18,
+    };
+
     class ACTOR_API ActorShellHandler : public PipelineHandler {
 
     public:
