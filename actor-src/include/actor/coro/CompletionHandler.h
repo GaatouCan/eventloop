@@ -21,6 +21,7 @@ namespace uranus::actor {
 
     protected:
         CoroutineActorShell *const shell_;
+        int64_t id_;
     };
 
     template<class... Signature>
