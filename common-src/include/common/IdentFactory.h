@@ -12,7 +12,7 @@ namespace uranus {
     class IdentFactory {
 
     public:
-        IdentFactory() = default;
+        IdentFactory();
         virtual ~IdentFactory() = default;
 
         IdentFactory(IdentFactory const &) = delete;
@@ -27,6 +27,7 @@ namespace uranus {
         void RecycleID(T id);
 
     protected:
+        const T start_;
         std::atomic<T> next_id_;
         std::mutex mtx_;
         std::set<T> recycled_;
@@ -34,36 +35,47 @@ namespace uranus {
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
+    IdentFactory<T>::IdentFactory()
+        : start_(0),
+          next_id_(0) {
+    }
+
+    template<class T>
+    requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
     IdentFactory<T>::IdentFactory(T start)
-        : next_id_(start) {
+        : start_(start),
+          next_id_(start) {
     }
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
     T IdentFactory<T>::AcquireID() {
-        {
-            std::unique_lock lock{mtx_};
-            if (!recycled_.empty()) {
-                auto it = recycled_.begin();
-                auto result = *it;
-                recycled_.erase(it);
+        std::unique_lock lock{mtx_};
+        if (!recycled_.empty()) {
+            auto it = recycled_.begin();
+            auto result = *it;
+            recycled_.erase(it);
 
-                return result;
-            }
+            return result;
         }
 
-        auto id = next_id_.fetch_add(1);
-        return id;
+        return next_id_.fetch_add(1);
     }
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
     void IdentFactory<T>::RecycleID(T id) {
-        if (id >= next_id_.load(std::memory_order_relaxed)) {
-            return;
-        }
-
         std::unique_lock lock{mtx_};
-        recycled_.insert(id);
+
+        if (id < start_ || id >= next_id_.load())
+            return;
+
+        if (!recycled_.insert(id).second)
+            return;
+
+        if (recycled_.size() == static_cast<std::size_t>(next_id_.load() - start_)) {
+            recycled_.clear();
+            next_id_ = start_;
+        }
     }
 }
