@@ -87,7 +87,8 @@ namespace uranus::actor {
         flat_hash_set<int64_t> cancelled_;
     };
 
-    template<class Signature>
+    template<class... Args>
+    requires ((std::same_as<Args, std::error_code> + ...) == 1 && (std::default_initializable<Args> && ...))
     class ActorAwaitable;
 
     /**
