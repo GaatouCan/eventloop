@@ -16,18 +16,6 @@ namespace uranus::actor {
         explicit DefaultServiceShellPipeline(ServiceShell *shell);
         ~DefaultServiceShellPipeline() override;
 
-        Pipeline<ActorShellHandler> &PushFront(ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &PushBack(ActorShellHandler *handler) override;
-
-        Pipeline<ActorShellHandler> &PushFront(const string &name, ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &PushBack(const string &name, ActorShellHandler *handler) override;
-
-        Pipeline<ActorShellHandler> &InsertBefore(const string &target, ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &InsertAfter(const string &target, ActorShellHandler *handler) override;
-
-        Pipeline<ActorShellHandler> &InsertBefore(const string &target, const string &name, ActorShellHandler *handler) override;
-        Pipeline<ActorShellHandler> &InsertAfter(const string &target, const string &name, ActorShellHandler *handler) override;
-
         void FireShellInitial(DataAsset *data) override;
         void FireShellActive() override;
         void FireShellInactive() override;

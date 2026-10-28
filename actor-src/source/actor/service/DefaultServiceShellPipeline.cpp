@@ -10,88 +10,6 @@ namespace uranus::actor {
 
     DefaultServiceShellPipeline::~DefaultServiceShellPipeline() = default;
 
-    // 插入接口统一在入口校验 handler 类型：Pipeline 按 ActorShellHandler 存储，错类型的 handler 会被 mask 命中后 cast 失败，静默中断事件链
-    // handler 的所有权已转交给 pipeline，校验失败时由 pipeline 负责释放
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::PushFront(ActorShellHandler *handler) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::PushFront(handler);
-    }
-
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::PushBack(ActorShellHandler *handler) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::PushBack(handler);
-    }
-
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::PushFront(const string &name, ActorShellHandler *handler) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::PushFront(name, handler);
-    }
-
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::PushBack(const string &name, ActorShellHandler *handler) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::PushBack(name, handler);
-    }
-
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::InsertBefore(const string &target, ActorShellHandler *handler) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::InsertBefore(target, handler);
-    }
-
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::InsertAfter(const string &target, ActorShellHandler *handler) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::InsertAfter(target, handler);
-    }
-
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::InsertBefore(
-        const string &target,
-        const string &name,
-        ActorShellHandler *handler
-    ) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::InsertBefore(target, name, handler);
-    }
-
-    Pipeline<ActorShellHandler> &DefaultServiceShellPipeline::InsertAfter(
-        const string &target,
-        const string &name,
-        ActorShellHandler *handler
-    ) {
-        if (dynamic_cast<ServiceShellHandler *>(handler) == nullptr) {
-            delete handler;
-            throw std::invalid_argument("Service shell pipeline handler is not ServiceShellHandler");
-        }
-
-        return DefaultFixedPipeline::InsertAfter(target, name, handler);
-    }
-
     void DefaultServiceShellPipeline::FireShellInitial(DataAsset *data) {
         auto *raw = this->FindNextInboundContext(static_cast<int>(ServiceShellHandlerMask::kInitial), nullptr);
         if (raw == nullptr)
@@ -102,8 +20,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ServiceShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireShellInitial(data);
             return;
+        }
 
         handler->OnServiceInitial(ctx, data);
     }
@@ -118,8 +38,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireShellActive();
             return;
+        }
 
         handler->OnShellActive(ctx);
     }
@@ -134,8 +56,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireShellInactive();
             return;
+        }
 
         handler->OnShellInactive(ctx);
     }
@@ -150,8 +74,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireEnvelope(std::move(evl));
             return;
+        }
 
         handler->OnHandleEnvelope(ctx, std::move(evl));
     }
@@ -166,8 +92,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireExceptionCaught(e);
             return;
+        }
 
         handler->OnExceptionCaught(ctx, e);
     }
@@ -186,8 +114,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->SendPackage(flag, target, std::move(pkg));
             return;
+        }
 
         handler->SendPackage(ctx, flag, target, std::move(pkg));
     }
@@ -207,8 +137,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->SendRequest(flag, target, sess, std::move(pkg));
             return;
+        }
 
         handler->SendRequest(ctx, flag, target, sess, std::move(pkg));
     }
@@ -228,8 +160,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->SendResponse(flag, target, sess, std::move(pkg));
             return;
+        }
 
         handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }

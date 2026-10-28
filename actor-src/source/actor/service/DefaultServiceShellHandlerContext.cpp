@@ -35,8 +35,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ServiceShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireShellInitial(data);
             return;
+        }
 
         handler->OnServiceInitial(ctx, data);
     }
@@ -51,8 +53,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireShellActive();
             return;
+        }
 
         handler->OnShellActive(ctx);
     }
@@ -67,8 +71,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireShellInactive();
             return;
+        }
 
         handler->OnShellInactive(ctx);
     }
@@ -83,8 +89,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireEnvelope(std::move(evl));
             return;
+        }
 
         handler->OnHandleEnvelope(ctx, std::move(evl));
     }
@@ -99,8 +107,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->FireExceptionCaught(e);
             return;
+        }
 
         handler->OnExceptionCaught(ctx, e);
     }
@@ -154,8 +164,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->SendPackage(flag, target, std::move(pkg));
             return;
+        }
 
         handler->SendPackage(ctx, flag, target, std::move(pkg));
     }
@@ -175,8 +187,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->SendRequest(flag, target, sess, std::move(pkg));
             return;
+        }
 
         handler->SendRequest(ctx, flag, target, sess, std::move(pkg));
     }
@@ -196,8 +210,10 @@ namespace uranus::actor {
             return;
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
-        if (handler == nullptr)
+        if (handler == nullptr) {
+            ctx->SendResponse(flag, target, sess, std::move(pkg));
             return;
+        }
 
         handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
