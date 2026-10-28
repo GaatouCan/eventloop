@@ -9,18 +9,20 @@
 namespace uranus::actor {
 
     class CoroutineActorShell;
+    class AsyncObject;
 
     class ACTOR_API BaseCompletionHandler {
     public:
         BaseCompletionHandler() = delete;
 
-        explicit BaseCompletionHandler(CoroutineActorShell *shell);
+        BaseCompletionHandler(CoroutineActorShell *shell, AsyncObject *obj);
         virtual ~BaseCompletionHandler();
 
         DISABLE_COPY_MOVE(BaseCompletionHandler)
 
     protected:
         CoroutineActorShell *const shell_;
+        AsyncObject * const owner_;
         int64_t id_;
     };
 
@@ -29,7 +31,7 @@ namespace uranus::actor {
     public:
         using ResultType = std::tuple<Signature...>;
 
-        explicit CompletionHandler(CoroutineActorShell *shell);
+        CompletionHandler(CoroutineActorShell *shell, AsyncObject *obj);
         ~CompletionHandler() override;
 
         [[nodiscard]] bool await_ready() const noexcept;
@@ -43,8 +45,8 @@ namespace uranus::actor {
     };
 
     template<class... Signature>
-    CompletionHandler<Signature...>::CompletionHandler(CoroutineActorShell *shell)
-        : BaseCompletionHandler(shell) {
+    CompletionHandler<Signature...>::CompletionHandler(CoroutineActorShell *shell, AsyncObject *obj)
+        : BaseCompletionHandler(shell, obj) {
     }
 
     template<class... Signature>
