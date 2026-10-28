@@ -4,15 +4,15 @@
 
 namespace uranus::actor {
 
-    class ActorShell;
+    class CoroutineActorShell;
 
     class ACTOR_API ActorTimer final {
 
     public:
-        explicit ActorTimer(ActorShell *shell);
+        explicit ActorTimer(CoroutineActorShell *shell);
         ~ActorTimer();
 
     private:
-        ActorShell * const shell_;
+        CoroutineActorShell * const shell_;
     };
 }

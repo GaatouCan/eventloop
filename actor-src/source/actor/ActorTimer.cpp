@@ -1,7 +1,7 @@
 #include "actor/ActorTimer.h"
 
 namespace uranus::actor {
-    ActorTimer::ActorTimer(ActorShell *shell)
+    ActorTimer::ActorTimer(CoroutineActorShell *shell)
         : shell_(shell) {
     }
 
