@@ -6,18 +6,38 @@ namespace uranus::actor {
 
     CoroutineActorShell::CoroutineActorShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id),
-          id_alloc_(1) {
+          id_alloc_(1),
+          threads_(),
+          frames_() {
     }
 
     CoroutineActorShell::~CoroutineActorShell() {
     }
 
+    void CoroutineActorShell::Spawn(Awaitable<void> &&entry) {
+        const int64_t id = id_alloc_.AcquireID();
+
+        // 先注册再执行：协程运行期间可能再次 Spawn，unique_ptr 保证线程地址不随扩容变化
+        auto *thread = threads_.try_emplace(id, make_unique<AwaitableThread>(this, id, std::move(entry))).first->second.get();
+        thread->Pump();
+
+        if (thread->IsFinished()) {
+            threads_.erase(id);
+            id_alloc_.RecycleID(id);
+        }
+    }
+
     void CoroutineActorShell::HandleExecutable(Envelope &&evl) {
+        // TODO: 何时以何种参数调用 Dispatch 由上层决定
 
         AbstractActorShell::HandleExecutable(std::move(evl));
     }
 
     void CoroutineActorShell::Dispose() {
+        // 先清空登记再销毁全部协程帧，挂起中的协程不会再被唤醒
+        frames_.clear();
+        threads_.clear();
 
+        AbstractActorShell::Dispose();
     }
 }
