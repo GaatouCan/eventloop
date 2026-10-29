@@ -38,11 +38,13 @@ namespace uranus::actor {
         void Spawn(Awaitable<void> &&entry);
 
         /**
-         * 唤醒以 key 挂起在 SuspendKey 上的帧：写入结果并将其弹出，由调用方帧在 await_resume 中取出 value。
-         * 帧类型必须与 value 类型完全一致（AwaitableFrame<std::remove_cvref_t<T>>），不一致时保留登记，只记录日志。
+         * 唤醒以 key 挂起在 SuspendKey 上的帧：写入结果并将其弹出，由调用方帧在 await_resume 中取出。
+         * 不带参数时唤醒 AwaitableFrame<void>；带一个参数时帧类型必须为 AwaitableFrame<std::remove_cvref_t<T>>。
+         * 类型不一致时保留登记，只记录日志。
          */
-        template<class T>
-        void Dispatch(int64_t key, T &&value);
+        template<class... Args>
+        requires (sizeof...(Args) <= 1)
+        void Dispatch(int64_t key, Args &&... args);
 
     protected:
         void HandleExecutable(Envelope &&evl) override;
@@ -57,10 +59,9 @@ namespace uranus::actor {
         flat_hash_map<int64_t, detail::AwaitableFrameBase *> frames_;
     };
 
-    template<class T>
-    void CoroutineActorShell::Dispatch(const int64_t key, T &&value) {
-        using FrameType = detail::AwaitableFrame<std::remove_cvref_t<T>>;
-
+    template<class... Args>
+    requires (sizeof...(Args) <= 1)
+    void CoroutineActorShell::Dispatch(const int64_t key, Args &&... args) {
         const auto iter = frames_.find(key);
         if (iter == frames_.end()) {
             SPDLOG_WARN("CoroutineActorShell[{}-{}] dispatch to non-suspended key[{}]",
@@ -71,24 +72,40 @@ namespace uranus::actor {
             return;
         }
 
-        auto *frame = dynamic_cast<FrameType *>(iter->second);
-        if (frame == nullptr) {
-            SPDLOG_ERROR("CoroutineActorShell[{}-{}] dispatch to key[{}] with mismatched type[{}]",
-                this->GetExecutorID().loop,
-                this->GetExecutorID().index,
-                key,
-                typeid(T).name()
-            );
-            return;
+        detail::AwaitableFrameBase *base = iter->second;
+
+        // 先注销再写入结果，重复或迟到的 Dispatch 将查不到该帧
+        if constexpr (sizeof...(Args) == 0) {
+            if (dynamic_cast<detail::AwaitableFrame<void> *>(base) == nullptr) {
+                SPDLOG_ERROR("CoroutineActorShell[{}-{}] dispatch to key[{}] with mismatched type[void]",
+                    this->GetExecutorID().loop,
+                    this->GetExecutorID().index,
+                    key
+                );
+                return;
+            }
+
+            frames_.erase(iter);
+        } else {
+            // 参数个数为 1 时才会展开，不会出现 AwaitableFrame<>
+            auto *frame = dynamic_cast<detail::AwaitableFrame<std::remove_cvref_t<Args>...> *>(base);
+            if (frame == nullptr) {
+                SPDLOG_ERROR("CoroutineActorShell[{}-{}] dispatch to key[{}] with mismatched type[{}]",
+                    this->GetExecutorID().loop,
+                    this->GetExecutorID().index,
+                    key,
+                    typeid(Args).name()...
+                );
+                return;
+            }
+
+            frames_.erase(iter);
+            frame->return_value(std::forward<Args>(args)...);
         }
 
-        // 先注销再唤醒，重复或迟到的 Dispatch 将查不到该帧
-        frames_.erase(iter);
-        frame->return_value(std::forward<T>(value));
-
         // 叶子帧出栈，等价于 final_suspend；叶子帧本身由调用方帧中的临时 Awaitable 销毁
-        auto *thread = frame->thread_;
-        thread->top_ = frame->caller_;
+        auto *thread = base->thread_;
+        thread->top_ = base->caller_;
         thread->Pump();
 
         if (thread->IsFinished()) {
