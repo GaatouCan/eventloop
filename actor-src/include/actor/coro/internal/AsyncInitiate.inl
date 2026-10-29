@@ -36,22 +36,9 @@ namespace uranus::actor {
     }
 
     template<class R, class F>
-    detail::InitiateOperation<R, F>::InitiateOperation(F &&init)
-        : init_(std::move(init)) {
-    }
-
-    template<class R, class F>
-    bool detail::InitiateOperation<R, F>::await_ready() const noexcept {
-        return false;
-    }
-
-    template<class R, class F>
-    template<class U>
-    void detail::InitiateOperation<R, F>::await_suspend(coroutine_handle<AwaitableFrame<U> > caller) {
-        static_assert(std::same_as<U, R>, "InitiateOperation must be awaited inside AsyncInitiate");
-
-        AwaitableFrameBase *frame = &caller.promise();
-        CoroutineActorShell *shell = frame->thread_->shell_;
+    void detail::AwaitableFrameBase::Initiate(F &init) {
+        AwaitableFrameBase *frame = this;
+        CoroutineActorShell *shell = thread_->shell_;
 
         // 先登记再发起：发起函数内同步完成时 Dispatch 能找到该帧
         const int64_t key = shell->key_alloc_.AcquireID();
@@ -59,7 +46,7 @@ namespace uranus::actor {
         assert(inserted);
 
         try {
-            std::invoke(init_, CompletionHandle<R>{shell, key});
+            std::invoke(init, CompletionHandle<R>{shell, key});
         } catch (...) {
             // 发起失败：撤销登记后异常交给协程的 unhandled_exception，经 final_suspend 回到调用方重新抛出。
             // 若发起函数已同步完成，登记已由 Dispatch 移除并回收，这里不能重复回收
@@ -72,13 +59,11 @@ namespace uranus::actor {
     }
 
     template<class R, class F>
-    void detail::InitiateOperation<R, F>::await_resume() const noexcept {
-    }
-
-    template<class R, class F>
     requires std::invocable<F &, CompletionHandle<R> >
     Awaitable<R> AsyncInitiate(F init) {
-        co_await detail::InitiateOperation<R, F>{std::move(init)};
+        co_await [&init](detail::AwaitableFrameBase *frame) {
+            frame->Initiate<R>(init);
+        };
 
         // 帧总是被 Dispatch 弹出后由调用方销毁，不会执行到这里
         std::unreachable();

@@ -2,6 +2,8 @@
 
 #include "actor/actor.export.h"
 
+#include <concepts>
+#include <functional>
 #include <coroutine>
 #include <cstdint>
 #include <exception>
@@ -19,10 +21,6 @@ namespace uranus::actor {
     class Awaitable;
 
     namespace detail {
-        // 定义在 actor/coro/AsyncInitiate.h，需要完整的 CoroutineActorShell 类型
-        template<class R, class F>
-        class InitiateOperation;
-
         /**
          * 协程帧的非模板部分：记录所属的协程线程、调用方帧以及未处理的异常。
          * 帧之间以 caller_ 串成调用栈，栈顶由 AwaitableThread 持有并负责恢复。
@@ -34,9 +32,6 @@ namespace uranus::actor {
 
             template<class>
             friend class uranus::actor::Awaitable;
-
-            template<class, class>
-            friend class InitiateOperation;
 
         public:
             DISABLE_COPY_MOVE(AwaitableFrameBase)
@@ -62,10 +57,29 @@ namespace uranus::actor {
                 return std::move(awaitable);
             }
 
-            template<class R, class F>
-            InitiateOperation<R, F> &&await_transform(InitiateOperation<R, F> &&operation) noexcept {
-                return std::move(operation);
+            // 将约定签名的发起函数适配为内部等待器。
+            template<class F>
+            requires std::invocable<F &, AwaitableFrameBase *> &&
+                     std::same_as<std::invoke_result_t<F &, AwaitableFrameBase *>, void>
+            auto await_transform(F function) {
+                struct Operation {
+                    F function_;
+                    AwaitableFrameBase *frame_;
+
+                    bool await_ready() const noexcept { return false; }
+
+                    void await_suspend(coroutine_handle<>) {
+                        std::invoke(function_, frame_);
+                    }
+
+                    void await_resume() const noexcept {}
+                };
+                return Operation{std::move(function), this};
             }
+
+            // 定义在 AsyncInitiate.inl，需要完整的 shell 与完成句柄类型。
+            template<class R, class F>
+            void Initiate(F &init);
 
         protected:
             AwaitableFrameBase();

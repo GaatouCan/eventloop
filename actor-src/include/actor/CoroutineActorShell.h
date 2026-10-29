@@ -25,8 +25,7 @@ namespace uranus::actor {
 
     class ACTOR_API CoroutineActorShell : public AbstractActorShell {
 
-        template<class, class>
-        friend class detail::InitiateOperation;
+        friend class detail::AwaitableFrameBase;
 
     public:
         CoroutineActorShell(GameWorld *world, const ExecutorID &id);

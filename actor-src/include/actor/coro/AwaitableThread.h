@@ -12,8 +12,6 @@ namespace uranus::actor {
     namespace detail {
         class AwaitableFrameBase;
 
-        template<class R, class F>
-        class InitiateOperation;
     }
 
     template<class T>
@@ -33,9 +31,6 @@ namespace uranus::actor {
 
         template<class>
         friend class Awaitable;
-
-        template<class, class>
-        friend class detail::InitiateOperation;
 
     public:
         AwaitableThread(CoroutineActorShell *shell, int64_t id, Awaitable<void> &&entry);

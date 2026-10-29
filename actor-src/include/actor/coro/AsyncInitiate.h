@@ -15,8 +15,7 @@ namespace uranus::actor {
     template<class R>
     class CompletionHandle final {
 
-        template<class, class>
-        friend class detail::InitiateOperation;
+        friend class detail::AwaitableFrameBase;
 
     public:
         [[nodiscard]] CoroutineActorShell *GetShell() const noexcept;
@@ -35,31 +34,6 @@ namespace uranus::actor {
         CoroutineActorShell *shell_;
         int64_t key_;
     };
-
-    namespace detail {
-        /**
-         * AsyncInitiate 叶子协程内部 co_await 的挂起操作（对应 asio 的 async_initiate 发起阶段）。
-         * await_suspend 中先分配 key 并登记当前帧，再调用发起函数，因此发起函数内同步完成也是安全的。
-         */
-        template<class R, class F>
-        class InitiateOperation final {
-        public:
-            explicit InitiateOperation(F &&init);
-
-            DISABLE_COPY_MOVE(InitiateOperation)
-
-            [[nodiscard]] bool await_ready() const noexcept;
-
-            template<class U>
-            void await_suspend(coroutine_handle<AwaitableFrame<U> > caller);
-
-            // 帧被 Dispatch 直接弹出，不会再恢复，因此永远不会被调用
-            void await_resume() const noexcept;
-
-        private:
-            F init_;
-        };
-    }
 
     /**
      * 发起一次异步操作并挂起当前协程，直到对应的 CompletionHandle 被完成。
