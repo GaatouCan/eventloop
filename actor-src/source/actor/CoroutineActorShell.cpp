@@ -8,6 +8,7 @@ namespace uranus::actor {
         : AbstractActorShell(world, id),
           id_alloc_(1),
           threads_(),
+          key_alloc_(1),
           frames_() {
     }
 

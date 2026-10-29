@@ -1,18 +1,6 @@
 #include "actor/coro/Awaitbale.h"
-#include "actor/CoroutineActorShell.h"
-
-#include <spdlog/spdlog.h>
 
 namespace uranus::actor::detail {
-    void SuspendAwaiter::await_suspend(coroutine_handle<>) const noexcept {
-        auto *thread = frame->thread_;
-
-        // key 重复时该帧不会被登记，也就不会被唤醒，只能随 Dispose 销毁
-        if (const auto [iter, inserted] = thread->shell_->frames_.try_emplace(key, frame); !inserted) {
-            SPDLOG_ERROR("AwaitableThread[{}] suspend with duplicated key[{}]", thread->GetThreadID(), key);
-        }
-    }
-
     AwaitableFrameBase::AwaitableFrameBase()
         : thread_(nullptr),
           caller_(nullptr),

@@ -10,7 +10,8 @@ namespace uranus::actor {
         : shell_(shell),
           id_(id),
           bottom_(nullptr),
-          top_(nullptr) {
+          top_(nullptr),
+          pumping_(false) {
         assert(entry.frame_ && !entry.frame_.done());
 
         // 接管入口帧的所有权，此后由本线程负责销毁
@@ -32,14 +33,21 @@ namespace uranus::actor {
     }
 
     void AwaitableThread::Pump() {
+        assert(!pumping_);
+        pumping_ = true;
+
         while (top_ != nullptr) {
             auto *current = top_;
             current->coro_.resume();
 
-            // 栈顶未变化：既没有压入子帧也没有 co_return，说明停在 SuspendKey 上
-            if (top_ == current)
+            // 栈顶未变化：既没有压入子帧、没有 co_return，也没有在发起函数内同步完成，说明停在 AsyncInitiate 上
+            if (top_ == current) {
+                pumping_ = false;
                 return;
+            }
         }
+
+        pumping_ = false;
 
         // 入口帧没有调用方接收异常，只能记录日志
         if (bottom_->exception_) {

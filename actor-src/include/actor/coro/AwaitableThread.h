@@ -11,7 +11,9 @@ namespace uranus::actor {
 
     namespace detail {
         class AwaitableFrameBase;
-        struct SuspendAwaiter;
+
+        template<class R, class F>
+        class InitiateOperation;
     }
 
     template<class T>
@@ -27,11 +29,13 @@ namespace uranus::actor {
     class ACTOR_API AwaitableThread final {
 
         friend class detail::AwaitableFrameBase;
-        friend struct detail::SuspendAwaiter;
         friend class CoroutineActorShell;
 
         template<class>
         friend class Awaitable;
+
+        template<class, class>
+        friend class detail::InitiateOperation;
 
     public:
         AwaitableThread(CoroutineActorShell *shell, int64_t id, Awaitable<void> &&entry);
@@ -41,7 +45,7 @@ namespace uranus::actor {
 
         [[nodiscard]] int64_t GetThreadID() const;
 
-        /** 持续恢复栈顶帧，直到整条调用链执行完毕，或栈顶停在 SuspendKey 上等待 Dispatch 唤醒 */
+        /** 持续恢复栈顶帧，直到整条调用链执行完毕，或栈顶停在 AsyncInitiate 上等待 Dispatch 唤醒 */
         void Pump();
 
         [[nodiscard]] bool IsFinished() const;
@@ -54,5 +58,8 @@ namespace uranus::actor {
         detail::AwaitableFrameBase *bottom_;
         /** 当前应被恢复的帧，为空表示入口帧已执行完毕 */
         detail::AwaitableFrameBase *top_;
+
+        /** Pump 执行期间为真；此时 Dispatch 只弹出帧，由外层 Pump 继续推进，避免嵌套 Pump 与提前注销 */
+        bool pumping_;
     };
 }

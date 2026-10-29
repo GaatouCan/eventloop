@@ -18,32 +18,10 @@ namespace uranus::actor {
     template<class T>
     class Awaitable;
 
-    /**
-     * 挂起标记：co_await SuspendKey{key} 使当前帧以 key 登记到所属 shell 并挂起，
-     * 直到 CoroutineActorShell::Dispatch 写入结果并将其弹出。
-     * 被唤醒的帧不会再恢复执行，挂起点之后的代码永远不会运行，因此只应出现在专用的叶子协程中。
-     */
-    struct SuspendKey {
-        int64_t key;
-    };
-
     namespace detail {
-        class AwaitableFrameBase;
-
-        /** SuspendKey 经 await_transform 转换后的等待器 */
-        struct ACTOR_API SuspendAwaiter {
-            AwaitableFrameBase *frame;
-            int64_t key;
-
-            [[nodiscard]] bool await_ready() const noexcept {
-                return false;
-            }
-
-            void await_suspend(coroutine_handle<>) const noexcept;
-
-            void await_resume() const noexcept {
-            }
-        };
+        // 定义在 actor/coro/AsyncInitiate.h，需要完整的 CoroutineActorShell 类型
+        template<class R, class F>
+        class InitiateOperation;
 
         /**
          * 协程帧的非模板部分：记录所属的协程线程、调用方帧以及未处理的异常。
@@ -53,10 +31,12 @@ namespace uranus::actor {
 
             friend class uranus::actor::AwaitableThread;
             friend class uranus::actor::CoroutineActorShell;
-            friend struct SuspendAwaiter;
 
             template<class>
             friend class uranus::actor::Awaitable;
+
+            template<class, class>
+            friend class InitiateOperation;
 
         public:
             DISABLE_COPY_MOVE(AwaitableFrameBase)
@@ -71,7 +51,7 @@ namespace uranus::actor {
 
             void unhandled_exception() noexcept;
 
-            // 只放行 Awaitable 与 SuspendKey，其他等待器会绕开 Pump 的栈管理，直接编译失败
+            // 只放行 Awaitable 与 AsyncInitiate 的挂起操作，其他等待器会绕开 Pump 的栈管理，直接编译失败
             template<class U>
             Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
                 return awaitable;
@@ -82,8 +62,9 @@ namespace uranus::actor {
                 return std::move(awaitable);
             }
 
-            SuspendAwaiter await_transform(const SuspendKey &suspend) noexcept {
-                return SuspendAwaiter{this, suspend.key};
+            template<class R, class F>
+            InitiateOperation<R, F> &&await_transform(InitiateOperation<R, F> &&operation) noexcept {
+                return std::move(operation);
             }
 
         protected:
