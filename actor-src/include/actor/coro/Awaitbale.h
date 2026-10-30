@@ -91,8 +91,8 @@ namespace uranus::actor {
             }
 
             // 定义在 AsyncInitiate.inl，需要完整的 shell 与完成句柄类型。
-            template<class R, class F>
-            void Initiate(F &init);
+            template<class R, class F, class... Args>
+            void Initiate(F &init, Args &... args);
 
         protected:
             AwaitableFrameBase();

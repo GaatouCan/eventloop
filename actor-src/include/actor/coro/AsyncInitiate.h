@@ -37,12 +37,13 @@ namespace uranus::actor {
 
     /**
      * 发起一次异步操作并挂起当前协程，直到对应的 CompletionHandle 被完成。
-     * init 以 CompletionHandle<R> 为参数，只应执行立即返回的非协程操作（如 ExpireAfter、发送请求），
-     * 按值保存在协程帧中，可安全地从普通函数 return AsyncInitiate<R>(lambda)。
+     * init 以 (CompletionHandle<R>, args...) 为参数，只应执行立即返回的非协程操作。
+     * init 和 args 按值保存在协程帧中，发起时移动给 init，不需要传入 token。
+     * 左值参数会被复制，只能移动的参数需显式 std::move；需要引用语义时使用 std::ref。
      */
-    template<class R, class F>
-    requires std::invocable<F &, CompletionHandle<R> >
-    Awaitable<R> AsyncInitiate(F init);
+    template<class R, class F, class... Args>
+    requires std::invocable<F, CompletionHandle<R>, Args...>
+    Awaitable<R> AsyncInitiate(F init, Args... args);
 }
 
 #include "actor/coro/internal/AsyncInitiate.inl"

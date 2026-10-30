@@ -35,8 +35,8 @@ namespace uranus::actor {
         shell_->Dispatch(key_, R(std::forward<U>(value)));
     }
 
-    template<class R, class F>
-    void detail::AwaitableFrameBase::Initiate(F &init) {
+    template<class R, class F, class... Args>
+    void detail::AwaitableFrameBase::Initiate(F &init, Args &... args) {
         AwaitableFrameBase *frame = this;
         CoroutineActorShell *shell = thread_->shell_;
 
@@ -46,7 +46,7 @@ namespace uranus::actor {
         assert(inserted);
 
         try {
-            std::invoke(init, CompletionHandle<R>{shell, key});
+            std::invoke(std::move(init), CompletionHandle<R>{shell, key}, std::move(args)...);
         } catch (...) {
             // 发起失败：撤销登记后异常交给协程的 unhandled_exception，经 final_suspend 回到调用方重新抛出。
             // 若发起函数已同步完成，登记已由 Dispatch 移除并回收，这里不能重复回收
@@ -58,11 +58,12 @@ namespace uranus::actor {
         }
     }
 
-    template<class R, class F>
-    requires std::invocable<F &, CompletionHandle<R> >
-    Awaitable<R> AsyncInitiate(F init) {
-        co_await [&init](detail::AwaitableFrameBase *frame) {
-            frame->Initiate<R>(init);
+    template<class R, class F, class... Args>
+    requires std::invocable<F, CompletionHandle<R>, Args...>
+    Awaitable<R> AsyncInitiate(F init, Args... args) {
+        // 引用的是本协程帧中的按值参数，业务参数无需放进发起函数的捕获列表。
+        co_await [&](detail::AwaitableFrameBase *frame) {
+            frame->Initiate<R>(init, args...);
         };
 
         // 帧总是被 Dispatch 弹出后由调用方销毁，不会执行到这里
