@@ -4,7 +4,6 @@
 
 #include <concepts>
 #include <coroutine>
-#include <cstdint>
 #include <exception>
 #include <functional>
 #include <optional>
@@ -177,11 +176,6 @@ namespace uranus::actor {
         };
     }
 
-    /**
-     * 协程函数的返回类型，同时作为等待器。
-     * 持有子协程帧的所有权，只能在 Awaitable 协程内被 co_await，
-     * 或交给 CoroutineActorShell::Spawn 作为一条协程线程的入口。
-     */
     template<class T>
     class Awaitable final {
 
@@ -210,14 +204,37 @@ namespace uranus::actor {
 
         detail::AwaitableFrame<T> *frame_;
     };
-}
 
-#include "actor/coro/internal/Awaitable.inl"
+    template<class R>
+    class CompletionHandle final {
 
-namespace uranus::actor {
-    template<class T = CoroutineActorShell>
-    requires std::derived_from<T, CoroutineActorShell>
-    [[nodiscard]] constexpr detail::CurrentCoroutineActorShell<T> GetCurrentShell() noexcept {
-        return {};
+        friend class detail::AwaitableFrameBase;
+
+    public:
+        [[nodiscard]] CoroutineActorShell *GetActorShell() const noexcept;
+        [[nodiscard]] int64_t GetFrameKey() const noexcept;
+
+        void Complete() const requires std::is_void_v<R>;
+
+        template<class U>
+        requires (!std::is_void_v<R> && std::constructible_from<R, U>)
+        void Complete(U &&value) const;
+
+    private:
+        CompletionHandle(CoroutineActorShell *shell, int64_t key) noexcept;
+
+        CoroutineActorShell *shell_;
+        int64_t key_;
+    };
+
+    template<class RetType, class Func, class... Args>
+    requires std::invocable<Func, CompletionHandle<RetType>, Args...>
+    Awaitable<RetType> AsyncInitiate(Func init, Args... args) {
+        // 参数由当前协程帧按值持有，内部仅引用，实际发起时再移动。
+        co_await [&](detail::AwaitableFrameBase *frame) {
+            frame->Initiate<RetType>(init, args...);
+        };
+
+        std::unreachable();
     }
 }

@@ -1,8 +1,5 @@
 #pragma once
 
-#include <cassert>
-#include <utility>
-
 namespace uranus::actor {
 
     template<class T>
@@ -86,5 +83,51 @@ namespace uranus::actor {
     template<class T>
     T Awaitable<T>::await_resume() {
         return frame_->Get();
+    }
+
+    template<class R>
+    CompletionHandle<R>::CompletionHandle(CoroutineActorShell *shell, const int64_t key) noexcept
+        : shell_(shell),
+          key_(key) {
+    }
+
+    template<class R>
+    CoroutineActorShell *CompletionHandle<R>::GetActorShell() const noexcept {
+        return shell_;
+    }
+
+    template<class R>
+    int64_t CompletionHandle<R>::GetFrameKey() const noexcept {
+        return key_;
+    }
+
+    template<class R>
+    void CompletionHandle<R>::Complete() const requires std::is_void_v<R> {
+        shell_->Dispatch(key_);
+    }
+
+    template<class R>
+    template<class U>
+    requires (!std::is_void_v<R> && std::constructible_from<R, U>)
+    void CompletionHandle<R>::Complete(U &&value) const {
+        shell_->Dispatch(key_, R(std::forward<U>(value)));
+    }
+
+    namespace detail {
+        template<class R, class F, class... Args>
+        void AwaitableFrameBase::Initiate(F &init, Args &... args) {
+            auto *shell = thread_->shell_;
+
+            // 先登记再发起：发起函数内同步完成时 Dispatch 能找到该帧
+            const int64_t key = shell->EmplaceFrame(this);
+            assert(key >= 1);
+
+            try {
+                std::invoke(std::move(init), CompletionHandle<R>{shell, key}, std::move(args)...);
+            } catch (...) {
+                shell->RemoveFrame(key, this);
+                throw;
+            }
+        }
     }
 }

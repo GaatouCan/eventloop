@@ -128,3 +128,13 @@ namespace uranus::actor {
         }
     }
 }
+
+#include "actor/coro/internal/Awaitable.inl"
+
+namespace uranus::actor {
+    template<class T = CoroutineActorShell>
+    requires std::derived_from<T, CoroutineActorShell>
+    [[nodiscard]] constexpr detail::CurrentCoroutineActorShell<T> GetCurrentShell() noexcept {
+        return {};
+    }
+}
