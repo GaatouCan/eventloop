@@ -80,15 +80,16 @@ namespace uranus::actor {
     void Awaitable<T>::await_suspend(coroutine_handle<detail::AwaitableFrame<U>> caller) noexcept {
         assert(frame_ && !frame_->coro_.done());
 
-        detail::AwaitableFrameBase &parent = caller.promise();
-        detail::AwaitableFrameBase &callee = *frame_;
-
-        assert(parent.thread_ != nullptr);
-
-        // 压入子帧，返回后由 Pump 恢复新的栈顶
-        callee.thread_ = parent.thread_;
-        callee.caller_ = &parent;
-        parent.thread_->top_ = &callee;
+        // detail::AwaitableFrameBase &parent = caller.promise();
+        // detail::AwaitableFrameBase &callee = *frame_;
+        //
+        // assert(parent.thread_ != nullptr);
+        //
+        // // 压入子帧，返回后由 Pump 恢复新的栈顶
+        // callee.thread_ = parent.thread_;
+        // callee.caller_ = &parent;
+        // parent.thread_->top_ = &callee;
+        frame_->PushFrame(&caller.promise());
     }
 
     template<class T>

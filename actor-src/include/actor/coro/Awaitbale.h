@@ -133,6 +133,8 @@ namespace uranus::actor {
                 };
             }
 
+            void PushFrame(AwaitableFrameBase *parent) noexcept;
+
             template<class RetType, class Func, class... Args>
             void Initiate(Func &init, Args && ...args);
 

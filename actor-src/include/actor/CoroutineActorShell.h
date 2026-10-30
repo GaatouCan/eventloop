@@ -124,7 +124,7 @@ namespace uranus::actor {
         thread->top_ = base->caller_;
 
         // 在发起函数内同步完成：外层 Pump 看到栈顶变化后会继续恢复调用方，并由其调用者负责注销
-        if (thread->pumping_)
+        if (thread->IsPumping())
             return;
 
         thread->Pump();

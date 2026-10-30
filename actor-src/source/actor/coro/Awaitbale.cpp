@@ -16,6 +16,14 @@ namespace uranus::actor::detail {
         exception_ = std::current_exception();
     }
 
+    void AwaitableFrameBase::PushFrame(AwaitableFrameBase *parent) noexcept {
+        assert(parent != nullptr);
+
+        thread_ = parent->thread_;
+        caller_ = parent;
+        thread_->top_ = this;
+    }
+
     AwaitableFrameBase::AwaitableFrameBase()
         : thread_(nullptr),
           caller_(nullptr),
