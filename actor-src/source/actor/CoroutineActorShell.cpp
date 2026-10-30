@@ -63,7 +63,6 @@ namespace uranus::actor {
         if (!cancelled_keys_.contains(key)) {
             key_alloc_.RecycleID(key);
         }
-        // frame->cancel_cb_ = nullptr;
 
         return true;
     }
