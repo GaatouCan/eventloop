@@ -41,4 +41,24 @@ namespace uranus::actor {
 
         AbstractActorShell::Dispose();
     }
+
+    int64_t CoroutineActorShell::EmplaceFrame(detail::AwaitableFrameBase *frame) {
+        const int64_t key = key_alloc_.AcquireID();
+        [[maybe_unused]] const auto [it, res] = frames_.try_emplace(key, frame);
+        if (res) {
+            return key;
+        }
+        return -1;
+    }
+
+    bool CoroutineActorShell::RemoveFrame(const int64_t key) {
+        const auto it = frames_.find(key);
+        if (it == frames_.end())
+            return false;
+
+        frames_.erase(it);
+        key_alloc_.RecycleID(key);
+
+        return true;
+    }
 }

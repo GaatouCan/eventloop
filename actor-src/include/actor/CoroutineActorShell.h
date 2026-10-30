@@ -29,25 +29,14 @@ namespace uranus::actor {
         CoroutineActorShell(GameWorld *world, const ExecutorID &id);
         ~CoroutineActorShell() override;
 
-        /**
-         * 注册一条以 entry 为入口的协程线程并立即开始执行，同步执行完毕的线程会被立即注销。
-         * 只能在本 shell 的执行上下文内调用（包括在协程内部再次 Spawn）。
-         */
         void Spawn(Awaitable<void> &&entry);
 
-        /** 闭包按值保存到入口协程帧中，确保捕获对象在子协程挂起期间仍然存活。 */
-        template<class F>
-        requires std::invocable<F &> && std::same_as<std::invoke_result_t<F &>, Awaitable<void>>
-        void Spawn(F entry) {
-            this->Spawn(RunEntry(std::move(entry)));
+        template<class Func>
+        requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<void>>
+        void Spawn(Func task) {
+            this->Spawn(InvokeCoroutine(std::move(task)));
         }
 
-        /**
-         * 唤醒以 key 挂起在 AsyncInitiate 上的帧：写入结果并将其弹出，由调用方帧在 await_resume 中取出。
-         * 可在发起函数内同步调用（同步完成），此时只弹出帧，由正在执行的 Pump 继续推进。
-         * 不带参数时唤醒 AwaitableFrame<void>；带一个参数时帧类型必须为 AwaitableFrame<std::remove_cvref_t<T>>。
-         * 类型不一致时保留登记，只记录日志。
-         */
         template<class... Args>
         requires (sizeof...(Args) <= 1)
         void Dispatch(int64_t key, Args &&... args);
@@ -58,12 +47,15 @@ namespace uranus::actor {
         void Dispose() override;
 
     private:
-        template<class F>
-        static Awaitable<void> RunEntry(F entry) {
-            // 不能直接 Spawn(entry())，临时协程 lambda 的闭包可能先于协程结束而销毁。
-            co_await std::invoke(entry);
+        int64_t EmplaceFrame(detail::AwaitableFrameBase *frame);
+        bool RemoveFrame(int64_t key);
+
+        template<class Func>
+        static Awaitable<void> InvokeCoroutine(Func task) {
+            co_await std::invoke(task);
         }
 
+    private:
         IdentAllocator<int64_t, false> id_alloc_;
         flat_hash_map<int64_t, unique_ptr<detail::AwaitableThread>> threads_;
 

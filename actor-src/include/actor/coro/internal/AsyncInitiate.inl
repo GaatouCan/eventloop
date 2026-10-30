@@ -40,19 +40,13 @@ namespace uranus::actor {
         CoroutineActorShell *shell = thread_->shell_;
 
         // 先登记再发起：发起函数内同步完成时 Dispatch 能找到该帧
-        const int64_t key = shell->key_alloc_.AcquireID();
-        [[maybe_unused]] const auto [iter, inserted] = shell->frames_.try_emplace(key, this);
-        assert(inserted);
+        const int64_t key = shell->EmplaceFrame(this);
+        assert(key >= 1);
 
         try {
             std::invoke(std::move(init), CompletionHandle<R>{shell, key}, std::move(args)...);
         } catch (...) {
-            // 发起失败：撤销登记后异常交给协程的 unhandled_exception，经 final_suspend 回到调用方重新抛出。
-            // 若发起函数已同步完成，登记已由 Dispatch 移除并回收，这里不能重复回收
-            if (const auto it = shell->frames_.find(key); it != shell->frames_.end() && it->second == this) {
-                shell->frames_.erase(it);
-                shell->key_alloc_.RecycleID(key);
-            }
+            shell->RemoveFrame(key);
             throw;
         }
     }
