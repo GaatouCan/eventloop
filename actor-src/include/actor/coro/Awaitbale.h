@@ -103,6 +103,9 @@ namespace uranus::actor {
                     void await_suspend(coroutine_handle<>) noexcept {}
 
                     T *await_resume() const noexcept {
+                        if constexpr (std::is_same_v<T, CoroutineActorShell>) {
+                            return frame->thread_->shell_;
+                        }
                         return dynamic_cast<T *>(frame->thread_->shell_);
                     }
                 };
