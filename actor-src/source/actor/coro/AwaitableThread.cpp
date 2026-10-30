@@ -12,11 +12,10 @@ namespace uranus::actor {
           bottom_(nullptr),
           top_(nullptr),
           pumping_(false) {
-        assert(entry.frame_ && !entry.frame_.done());
+        assert(entry.frame_ && !entry.frame_->coro_.done());
 
         // 接管入口帧的所有权，此后由本线程负责销毁
-        const auto handle = std::exchange(entry.frame_, nullptr);
-        detail::AwaitableFrameBase &frame = handle.promise();
+        detail::AwaitableFrameBase &frame = *std::exchange(entry.frame_, nullptr);
 
         frame.thread_ = this;
         bottom_ = &frame;

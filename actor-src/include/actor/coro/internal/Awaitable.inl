@@ -1,12 +1,32 @@
 #pragma once
 
-#include "actor/coro/Awaitbale.h"
 #include "actor/coro/AwaitableThread.h"
 
 #include <cassert>
 #include <utility>
 
 namespace uranus::actor {
+    template<class T>
+    auto detail::AwaitableFrameBase::await_transform(CurrentCoroutine<T>) noexcept {
+        static_assert(std::derived_from<T, CoroutineActorShell>);
+
+        struct Result {
+            AwaitableFrameBase *frame;
+
+            [[nodiscard]] bool await_ready() const noexcept {
+                return true;
+            }
+
+            void await_suspend(coroutine_handle<>) noexcept {}
+
+            T *await_resume() const noexcept {
+                return dynamic_cast<T *>(frame->thread_->shell_);
+            }
+        };
+
+        return Result{this};
+    }
+
     template<class T>
     detail::AwaitableFrame<T>::AwaitableFrame()
         : result_() {
@@ -16,7 +36,7 @@ namespace uranus::actor {
     Awaitable<T> detail::AwaitableFrame<T>::get_return_object() noexcept {
         const auto handle = coroutine_handle<AwaitableFrame>::from_promise(*this);
         coro_ = handle;
-        return Awaitable<T>{handle};
+        return Awaitable<T>{this};
     }
 
     template<class T>
@@ -36,7 +56,7 @@ namespace uranus::actor {
     inline Awaitable<void> detail::AwaitableFrame<void>::get_return_object() noexcept {
         const auto handle = coroutine_handle<AwaitableFrame>::from_promise(*this);
         coro_ = handle;
-        return Awaitable<void>{handle};
+        return Awaitable<void>{this};
     }
 
     inline void detail::AwaitableFrame<void>::Get() {
@@ -45,7 +65,7 @@ namespace uranus::actor {
     }
 
     template<class T>
-    Awaitable<T>::Awaitable(coroutine_handle<promise_type> frame) noexcept
+    Awaitable<T>::Awaitable(detail::AwaitableFrame<T> *frame) noexcept
         : frame_(frame) {
     }
 
@@ -58,7 +78,7 @@ namespace uranus::actor {
     Awaitable<T> &Awaitable<T>::operator=(Awaitable &&other) noexcept {
         if (this != &other) {
             if (frame_)
-                frame_.destroy();
+                frame_->coro_.destroy();
 
             frame_ = std::exchange(other.frame_, nullptr);
         }
@@ -69,7 +89,7 @@ namespace uranus::actor {
     Awaitable<T>::~Awaitable() {
         // 父帧销毁时会连带析构 co_await 中的临时 Awaitable，从而逐层销毁整条调用栈
         if (frame_)
-            frame_.destroy();
+            frame_->coro_.destroy();
     }
 
     template<class T>
@@ -80,10 +100,10 @@ namespace uranus::actor {
     template<class T>
     template<class U>
     void Awaitable<T>::await_suspend(coroutine_handle<detail::AwaitableFrame<U> > caller) noexcept {
-        assert(frame_ && !frame_.done());
+        assert(frame_ && !frame_->coro_.done());
 
         detail::AwaitableFrameBase &parent = caller.promise();
-        detail::AwaitableFrameBase &callee = frame_.promise();
+        detail::AwaitableFrameBase &callee = *frame_;
 
         assert(parent.thread_ != nullptr);
 
@@ -95,6 +115,6 @@ namespace uranus::actor {
 
     template<class T>
     T Awaitable<T>::await_resume() {
-        return frame_.promise().Get();
+        return frame_->Get();
     }
 }

@@ -30,6 +30,8 @@ namespace uranus::actor {
         auto *socket = ctx->GetSocket();
         PackageHeader header;
 
+        auto exec = co_await asio::this_coro::executor;
+
         // Read header
         {
             if (const auto [ec, len] = co_await asio::async_read(*socket, asio::buffer(&header, kPackageHeaderSize)); ec) {

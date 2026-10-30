@@ -3,10 +3,10 @@
 #include "actor/actor.export.h"
 
 #include <concepts>
-#include <functional>
 #include <coroutine>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <optional>
 #include <utility>
 #include <common/noncopy.h>
@@ -21,17 +21,22 @@ namespace uranus::actor {
     class Awaitable;
 
     namespace detail {
+        template<class T>
+        struct CurrentCoroutine {
+            constexpr CurrentCoroutine() noexcept = default;
+        };
+
         /**
          * 协程帧的非模板部分：记录所属的协程线程、调用方帧以及未处理的异常。
          * 帧之间以 caller_ 串成调用栈，栈顶由 AwaitableThread 持有并负责恢复。
          */
         class ACTOR_API AwaitableFrameBase {
 
-            friend class uranus::actor::AwaitableThread;
-            friend class uranus::actor::CoroutineActorShell;
+            friend class AwaitableThread;
+            friend class CoroutineActorShell;
 
             template<class>
-            friend class uranus::actor::Awaitable;
+            friend class Awaitable;
 
         public:
             DISABLE_COPY_MOVE(AwaitableFrameBase)
@@ -46,7 +51,7 @@ namespace uranus::actor {
 
             void unhandled_exception() noexcept;
 
-            // 只放行 Awaitable 与 AsyncInitiate 的挂起操作，其他等待器会绕开 Pump 的栈管理，直接编译失败
+            // 只放行本协程体系的等待对象，避免绕开 Pump 的栈管理。
             template<class U>
             Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
                 return awaitable;
@@ -57,24 +62,32 @@ namespace uranus::actor {
                 return std::move(awaitable);
             }
 
-            // 将约定签名的发起函数适配为内部等待器。
-            template<class F>
-            requires std::invocable<F &, AwaitableFrameBase *> &&
-                     std::same_as<std::invoke_result_t<F &, AwaitableFrameBase *>, void>
-            auto await_transform(F function) {
-                struct Operation {
-                    F function_;
-                    AwaitableFrameBase *frame_;
+            template<class T>
+            auto await_transform(CurrentCoroutine<T>) noexcept;
 
-                    bool await_ready() const noexcept { return false; }
+            // 将约定签名的发起函数适配为内部等待器。
+            template<class Fn>
+            requires std::invocable<Fn &, AwaitableFrameBase *> && std::same_as<std::invoke_result_t<Fn &, AwaitableFrameBase *>, void>
+            auto await_transform(Fn func) {
+                struct Result {
+                    Fn func;
+                    AwaitableFrameBase *frame;
+
+                    [[nodiscard]] bool await_ready() const noexcept {
+                        return false;
+                    }
 
                     void await_suspend(coroutine_handle<>) {
-                        std::invoke(function_, frame_);
+                        std::invoke(func, frame);
                     }
 
                     void await_resume() const noexcept {}
                 };
-                return Operation{std::move(function), this};
+
+                return Result{
+                    .func = std::move(func),
+                    .frame = this
+                };
             }
 
             // 定义在 AsyncInitiate.inl，需要完整的 shell 与完成句柄类型。
@@ -150,10 +163,18 @@ namespace uranus::actor {
         T await_resume();
 
     private:
-        explicit Awaitable(coroutine_handle<promise_type> frame) noexcept;
+        explicit Awaitable(detail::AwaitableFrame<T> *frame) noexcept;
 
-        coroutine_handle<promise_type> frame_;
+        detail::AwaitableFrame<T> *frame_;
     };
 }
 
 #include "actor/coro/internal/Awaitable.inl"
+
+namespace uranus::actor {
+    template<class T = CoroutineActorShell>
+    requires std::derived_from<T, CoroutineActorShell>
+    [[nodiscard]] constexpr detail::CurrentCoroutine<T> GetCurrentShell() noexcept {
+        return {};
+    }
+}
