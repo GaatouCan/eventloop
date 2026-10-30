@@ -102,7 +102,7 @@ namespace uranus::actor {
     }
 
     template<class R>
-    void CompletionHandle<R>::OnComplete() const requires std::is_void_v<R> {
+    void CompletionHandle<R>::Dispatch() const requires std::is_void_v<R> {
         shell_->Dispatch(key_);
     }
 
@@ -114,15 +114,18 @@ namespace uranus::actor {
     template<class R>
     template<class U>
     requires (!std::is_void_v<R> && std::constructible_from<R, U>)
-    void CompletionHandle<R>::OnComplete(U &&value) const {
+    void CompletionHandle<R>::Dispatch(U &&value) const {
         shell_->Dispatch(key_, R(std::forward<U>(value)));
     }
 
     template<class R>
-    template<class F>
-    requires std::invocable<F &> && std::same_as<std::invoke_result_t<F &>, void>
-    bool CompletionHandle<R>::OnCancel(F callback) const {
-        return shell_->SetCancelCallback(key_, absl::AnyInvocable<void()>(std::move(callback)));
+    bool CompletionHandle<R>::OnCancel(detail::CancellationFunctor &&func) const {
+        return shell_->SetCancelCallback(key_, std::move(func));
+    }
+
+    template<class R>
+    bool CompletionHandle<R>::OnComplete(detail::CompletionFunctor &&func) const {
+        return shell_->SetCompleteCallback(key_, std::move(func));
     }
 
     namespace detail {

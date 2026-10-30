@@ -66,7 +66,7 @@ namespace uranus::actor {
         return true;
     }
 
-    bool CoroutineActorShell::SetCancelCallback(const int64_t key, AnyInvocable<void()> callback) {
+    bool CoroutineActorShell::SetCancelCallback(const int64_t key, detail::CancellationFunctor &&cb) {
         const auto it = frames_.find(key);
         if (it == frames_.end() || cancelled_keys_.contains(key))
             return false;
@@ -75,7 +75,20 @@ namespace uranus::actor {
 
         // 旧回调先移到局部，释放捕获时即使重入也不会访问已失效的 map 迭代器。
         auto previous = std::move(frame->cancel_cb_);
-        frame->cancel_cb_ = std::move(callback);
+        frame->cancel_cb_ = std::move(cb);
+        return true;
+    }
+
+    bool CoroutineActorShell::SetCompleteCallback(const int64_t key, detail::CompletionFunctor &&cb) {
+        const auto it = frames_.find(key);
+        if (it == frames_.end() || cancelled_keys_.contains(key))
+            return false;
+
+        auto *frame = it->second;
+
+        // 旧回调先移到局部，释放捕获时即使重入也不会访问已失效的 map 迭代器。
+        auto previous = std::move(frame->complete_cb_);
+        frame->complete_cb_ = std::move(cb);
         return true;
     }
 

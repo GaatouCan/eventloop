@@ -18,6 +18,7 @@ namespace uranus::actor {
     using std::optional;
     using std::suspend_always;
     using std::suspend_never;
+    using absl::AnyInvocable;
 
     class CoroutineActorShell;
 
@@ -25,6 +26,10 @@ namespace uranus::actor {
     class Awaitable;
 
     namespace detail {
+
+        using CancellationFunctor = AnyInvocable<void()>;
+        using CompletionFunctor = AnyInvocable<void()>;
+
 
         class AwaitableFrameBase;
 
@@ -151,7 +156,9 @@ namespace uranus::actor {
             AwaitableFrameBase *caller_;
             coroutine_handle<> coro_;
             exception_ptr exception_;
-            absl::AnyInvocable<void()> cancel_cb_;
+
+            CancellationFunctor cancel_cb_;
+            CompletionFunctor complete_cb_;
         };
 
         template<class T>
@@ -222,15 +229,14 @@ namespace uranus::actor {
 
         void Cancel() const;
 
-        void OnComplete() const requires std::is_void_v<R>;
+        void Dispatch() const requires std::is_void_v<R>;
 
         template<class U>
         requires (!std::is_void_v<R> && std::constructible_from<R, U>)
-        void OnComplete(U &&value) const;
+        void Dispatch(U &&value) const;
 
-        template<class F>
-        requires std::invocable<F &> && std::same_as<std::invoke_result_t<F &>, void>
-        bool OnCancel(F callback) const;
+        bool OnCancel(detail::CancellationFunctor &&func) const;
+        bool OnComplete(detail::CompletionFunctor &&func) const;
 
     private:
         CompletionHandle(CoroutineActorShell *shell, int64_t key) noexcept;

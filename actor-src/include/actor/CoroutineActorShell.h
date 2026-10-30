@@ -43,7 +43,8 @@ namespace uranus::actor {
         void Dispatch(int64_t key, Args &&... args);
 
         // 只能在所属 Actor 上下文调用；操作已结束时返回 false。
-        bool SetCancelCallback(int64_t key, absl::AnyInvocable<void()> callback);
+        bool SetCancelCallback(int64_t key, detail::CancellationFunctor &&cb);
+        bool SetCompleteCallback(int64_t key, detail::CompletionFunctor &&cb);
 
         // 先注册再取消，不保存取消请求；返回 true 仅表示调用了回调，不表示取消成功。
         // 调用前移除回调，支持回调同步 Complete 和重入 CancelOperation。
@@ -137,6 +138,11 @@ namespace uranus::actor {
         // 叶子帧出栈，等价于 final_suspend；叶子帧本身由调用方帧中的临时 Awaitable 销毁
         auto *thread = base->thread_;
         thread->PopFrame(base);
+
+        if (base->complete_cb_) {
+            std::invoke(base->complete_cb_);
+            base->complete_cb_ = nullptr;
+        }
 
         // 在发起函数内同步完成：外层 Pump 看到栈顶变化后会继续恢复调用方，并由其调用者负责注销
         if (thread->IsPumping())
