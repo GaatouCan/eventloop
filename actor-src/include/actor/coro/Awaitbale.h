@@ -75,7 +75,7 @@ namespace uranus::actor {
             friend class uranus::actor::CoroutineActorShell;
 
             template<class T>
-            friend class Awaitable;
+            friend class uranus::actor::Awaitable;
 
         public:
             DISABLE_COPY_MOVE(AwaitableFrameBase)
