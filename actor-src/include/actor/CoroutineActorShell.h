@@ -119,7 +119,7 @@ namespace uranus::actor {
 
             frames_.erase(iter);
             key_alloc_.RecycleID(key);
-            frame->return_value(std::forward<Args>(args)...);
+            return_value(std::forward<Args>(args)...);
         }
 
         // 叶子帧出栈，等价于 final_suspend；叶子帧本身由调用方帧中的临时 Awaitable 销毁
