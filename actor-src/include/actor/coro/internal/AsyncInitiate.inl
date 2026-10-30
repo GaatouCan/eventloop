@@ -46,7 +46,7 @@ namespace uranus::actor {
         try {
             std::invoke(std::move(init), CompletionHandle<R>{shell, key}, std::move(args)...);
         } catch (...) {
-            shell->RemoveFrame(key);
+            shell->RemoveFrame(key, this);
             throw;
         }
     }

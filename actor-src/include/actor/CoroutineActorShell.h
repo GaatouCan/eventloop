@@ -48,7 +48,7 @@ namespace uranus::actor {
 
     private:
         int64_t EmplaceFrame(detail::AwaitableFrameBase *frame);
-        bool RemoveFrame(int64_t key);
+        bool RemoveFrame(int64_t key, detail::AwaitableFrameBase *frame);
 
         template<class Func>
         static Awaitable<void> InvokeCoroutine(Func task) {

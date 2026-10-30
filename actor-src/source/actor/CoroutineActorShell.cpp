@@ -7,9 +7,7 @@ namespace uranus::actor {
     CoroutineActorShell::CoroutineActorShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id),
           id_alloc_(1),
-          threads_(),
-          key_alloc_(1),
-          frames_() {
+          key_alloc_(1) {
     }
 
     CoroutineActorShell::~CoroutineActorShell() {
@@ -51,9 +49,12 @@ namespace uranus::actor {
         return -1;
     }
 
-    bool CoroutineActorShell::RemoveFrame(const int64_t key) {
+    bool CoroutineActorShell::RemoveFrame(const int64_t key, detail::AwaitableFrameBase *frame) {
         const auto it = frames_.find(key);
         if (it == frames_.end())
+            return false;
+
+        if (it->second != frame)
             return false;
 
         frames_.erase(it);
