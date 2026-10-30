@@ -8,6 +8,7 @@
 #include <functional>
 #include <optional>
 #include <utility>
+#include <absl/functional/any_invocable.h>
 #include <common/noncopy.h>
 
 namespace uranus::actor {
@@ -150,6 +151,7 @@ namespace uranus::actor {
             AwaitableFrameBase *caller_;
             coroutine_handle<> coro_;
             exception_ptr exception_;
+            absl::AnyInvocable<void()> cancel_cb_;
         };
 
         template<class T>
@@ -218,11 +220,17 @@ namespace uranus::actor {
         [[nodiscard]] CoroutineActorShell *GetActorShell() const noexcept;
         [[nodiscard]] int64_t GetFrameKey() const noexcept;
 
-        void Complete() const requires std::is_void_v<R>;
+        void Cancel() const;
+
+        void OnComplete() const requires std::is_void_v<R>;
 
         template<class U>
         requires (!std::is_void_v<R> && std::constructible_from<R, U>)
-        void Complete(U &&value) const;
+        void OnComplete(U &&value) const;
+
+        template<class F>
+        requires std::invocable<F &> && std::same_as<std::invoke_result_t<F &>, void>
+        bool OnCancel(F callback) const;
 
     private:
         CompletionHandle(CoroutineActorShell *shell, int64_t key) noexcept;

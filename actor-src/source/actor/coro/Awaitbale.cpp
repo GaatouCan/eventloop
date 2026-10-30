@@ -28,7 +28,8 @@ namespace uranus::actor::detail {
         : thread_(nullptr),
           caller_(nullptr),
           coro_(nullptr),
-          exception_(nullptr) {
+          exception_(nullptr),
+          cancel_cb_() {
     }
 
     AwaitableFrameBase::~AwaitableFrameBase() = default;

@@ -102,15 +102,27 @@ namespace uranus::actor {
     }
 
     template<class R>
-    void CompletionHandle<R>::Complete() const requires std::is_void_v<R> {
+    void CompletionHandle<R>::OnComplete() const requires std::is_void_v<R> {
         shell_->Dispatch(key_);
+    }
+
+    template<class R>
+    void CompletionHandle<R>::Cancel() const {
+        shell_->CancelOperation(key_);
     }
 
     template<class R>
     template<class U>
     requires (!std::is_void_v<R> && std::constructible_from<R, U>)
-    void CompletionHandle<R>::Complete(U &&value) const {
+    void CompletionHandle<R>::OnComplete(U &&value) const {
         shell_->Dispatch(key_, R(std::forward<U>(value)));
+    }
+
+    template<class R>
+    template<class F>
+    requires std::invocable<F &> && std::same_as<std::invoke_result_t<F &>, void>
+    bool CompletionHandle<R>::OnCancel(F callback) const {
+        return shell_->SetCancelCallback(key_, absl::AnyInvocable<void()>(std::move(callback)));
     }
 
     namespace detail {
@@ -125,8 +137,9 @@ namespace uranus::actor {
             try {
                 std::invoke(std::move(init), CompletionHandle<R>{shell, key}, std::move(args)...);
             } catch (...) {
-                shell->RemoveFrame(key, this);
-                throw;
+                // 尚未完成时由协程异常路径结束；同步 Complete 已取得最终完成权时保留其结果。
+                if (shell->RemoveFrame(key, this))
+                    throw;
             }
         }
     }
