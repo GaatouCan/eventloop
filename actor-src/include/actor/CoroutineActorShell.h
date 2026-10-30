@@ -86,7 +86,7 @@ namespace uranus::actor {
             return;
         }
 
-        detail::AwaitableFrameBase *base = iter->second;
+        auto *base = iter->second;
 
         // 先注销再写入结果，重复或迟到的 Dispatch 将查不到该帧
         if constexpr (sizeof...(Args) == 0) {
@@ -121,7 +121,7 @@ namespace uranus::actor {
 
         // 叶子帧出栈，等价于 final_suspend；叶子帧本身由调用方帧中的临时 Awaitable 销毁
         auto *thread = base->thread_;
-        thread->top_ = base->caller_;
+        thread->PumpFrame(base);
 
         // 在发起函数内同步完成：外层 Pump 看到栈顶变化后会继续恢复调用方，并由其调用者负责注销
         if (thread->IsPumping())

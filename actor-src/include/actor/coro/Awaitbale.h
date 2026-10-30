@@ -48,6 +48,8 @@ namespace uranus::actor {
 
             void Pump();
 
+            void PumpFrame(const AwaitableFrameBase *frame);
+
         private:
             CoroutineActorShell * const shell_;
             const int64_t id_;
