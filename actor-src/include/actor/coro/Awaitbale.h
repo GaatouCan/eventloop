@@ -157,8 +157,6 @@ namespace uranus::actor {
             coroutine_handle<> coro_;
             exception_ptr exception_;
 
-            CancellationFunctor cancel_cb_;
-            CompletionFunctor complete_cb_;
         };
 
         template<class T>

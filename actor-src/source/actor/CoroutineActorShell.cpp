@@ -55,13 +55,15 @@ namespace uranus::actor {
         if (it == frames_.end())
             return false;
 
-        if (it->second != frame)
+        if (it->second.frame != frame)
             return false;
 
         frames_.erase(it);
-        if (!cancelled_keys_.contains(key))
+
+        if (!cancelled_keys_.contains(key)) {
             key_alloc_.RecycleID(key);
-        frame->cancel_cb_ = nullptr;
+        }
+        // frame->cancel_cb_ = nullptr;
 
         return true;
     }
@@ -71,11 +73,9 @@ namespace uranus::actor {
         if (it == frames_.end() || cancelled_keys_.contains(key))
             return false;
 
-        auto *frame = it->second;
-
         // 旧回调先移到局部，释放捕获时即使重入也不会访问已失效的 map 迭代器。
-        auto previous = std::move(frame->cancel_cb_);
-        frame->cancel_cb_ = std::move(cb);
+        auto previous = std::move(it->second.cancel_cb);
+        it->second.cancel_cb = std::move(cb);
         return true;
     }
 
@@ -84,11 +84,9 @@ namespace uranus::actor {
         if (it == frames_.end() || cancelled_keys_.contains(key))
             return false;
 
-        auto *frame = it->second;
-
         // 旧回调先移到局部，释放捕获时即使重入也不会访问已失效的 map 迭代器。
-        auto previous = std::move(frame->complete_cb_);
-        frame->complete_cb_ = std::move(cb);
+        auto previous = std::move(it->second.complete_cb);
+        it->second.complete_cb = std::move(cb);
         return true;
     }
 
@@ -97,16 +95,15 @@ namespace uranus::actor {
 
         {
             const auto it = frames_.find(key);
-            if (it == frames_.end() || !it->second->cancel_cb_)
+            if (it == frames_.end() || !it->second.cancel_cb)
                 return false;
 
-            auto *frame = it->second;
             // 必须先标记再调用回调，回调可能同步 Complete 并进入 Dispatch。
             if (!cancelled_keys_.insert(key).second)
                 return false;
 
-            cb = std::move(frame->cancel_cb_);
-            frame->cancel_cb_ = nullptr;
+            cb = std::move(it->second.cancel_cb);
+            it->second.cancel_cb = nullptr;
         }
 
         // 回调可以同步 Complete 并销毁叶子帧，此后不得再访问原等待记录。

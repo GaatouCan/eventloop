@@ -56,6 +56,12 @@ namespace uranus::actor {
         void Dispose() override;
 
     private:
+        struct PendingFrameNode {
+            detail::AwaitableFrameBase *frame = nullptr;
+            detail::CancellationFunctor cancel_cb;
+            detail::CompletionFunctor complete_cb;
+        };
+
         int64_t EmplaceFrame(detail::AwaitableFrameBase *frame);
         bool RemoveFrame(int64_t key, detail::AwaitableFrameBase *frame);
 
@@ -69,8 +75,8 @@ namespace uranus::actor {
         flat_hash_map<int64_t, unique_ptr<detail::AwaitableThread>> threads_;
 
         IdentAllocator<int64_t, false> key_alloc_;
-        /** 挂起在 AsyncInitiate 上的帧，每条线程同一时刻最多一项 */
-        flat_hash_map<int64_t, detail::AwaitableFrameBase *> frames_;
+        /** 挂起操作及其回调，每条线程同一时刻最多一项。 */
+        flat_hash_map<int64_t, PendingFrameNode> frames_;
         /** 已请求取消的 key：帧完成后仍保留，等迟到的 Dispatch 到达才回收。 */
         flat_hash_set<int64_t> cancelled_keys_;
     };
@@ -93,11 +99,11 @@ namespace uranus::actor {
             return;
         }
 
-        auto *base = iter->second;
+        PendingFrameNode node;
 
         // 先注销再写入结果；取消操作的 key 留到下一次无帧 Dispatch 时回收。
         if constexpr (sizeof...(Args) == 0) {
-            if (dynamic_cast<detail::AwaitableFrame<void> *>(base) == nullptr) {
+            if (dynamic_cast<detail::AwaitableFrame<void> *>(iter->second.frame) == nullptr) {
                 SPDLOG_ERROR("CoroutineActorShell[{}-{}] dispatch to key[{}] with mismatched type[void]",
                     this->GetExecutorID().loop,
                     this->GetExecutorID().index,
@@ -106,10 +112,11 @@ namespace uranus::actor {
                 return;
             }
 
+            node = std::move(iter->second);
             frames_.erase(iter);
         } else {
             // 参数个数为 1 时才会展开，不会出现 AwaitableFrame<>
-            auto *frame = dynamic_cast<detail::AwaitableFrame<std::remove_cvref_t<Args>...> *>(base);
+            auto *frame = dynamic_cast<detail::AwaitableFrame<std::remove_cvref_t<Args>...> *>(iter->second.frame);
             if (frame == nullptr) {
                 SPDLOG_ERROR("CoroutineActorShell[{}-{}] dispatch to key[{}] with mismatched type[{}]",
                     this->GetExecutorID().loop,
@@ -120,6 +127,7 @@ namespace uranus::actor {
                 return;
             }
 
+            node = std::move(iter->second);
             frames_.erase(iter);
             try {
                 frame->return_value(std::forward<Args>(args)...);
@@ -133,19 +141,15 @@ namespace uranus::actor {
             key_alloc_.RecycleID(key);
 
         // 先注销再释放回调，随后才恢复业务协程；正常完成不触发取消回调。
-        base->cancel_cb_ = nullptr;
+        node.cancel_cb = nullptr;
 
         // 叶子帧出栈，等价于 final_suspend；叶子帧本身由调用方帧中的临时 Awaitable 销毁
-        auto *thread = base->thread_;
-        thread->PopFrame(base);
+        auto *thread = node.frame->thread_;
+        thread->PopFrame(node.frame);
 
         {
-            detail::CompletionFunctor functor;
-
-            if (base->complete_cb_) {
-                functor = std::move(base->complete_cb_);
-                base->complete_cb_ = nullptr;
-            }
+            auto functor = std::move(node.complete_cb);
+            node.complete_cb = nullptr;
 
             if (functor) {
                 std::invoke(functor);
