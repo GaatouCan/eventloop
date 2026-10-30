@@ -66,8 +66,9 @@ namespace uranus::actor {
     template<class T>
     Awaitable<T>::~Awaitable() {
         // 父帧销毁时会连带析构 co_await 中的临时 Awaitable，从而逐层销毁整条调用栈
-        if (frame_)
+        if (frame_) {
             frame_->coro_.destroy();
+        }
     }
 
     template<class T>

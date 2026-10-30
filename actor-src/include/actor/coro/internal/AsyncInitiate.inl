@@ -36,7 +36,7 @@ namespace uranus::actor {
     }
 
     template<class R, class F, class... Args>
-    void detail::AwaitableFrameBase::Initiate(F &init, Args && ...args) {
+    void detail::AwaitableFrameBase::Initiate(F &init, Args &... args) {
         CoroutineActorShell *shell = thread_->shell_;
 
         // 先登记再发起：发起函数内同步完成时 Dispatch 能找到该帧
@@ -59,9 +59,10 @@ namespace uranus::actor {
 
     template<class RetType, class Func, class... Args>
     requires std::invocable<Func, CompletionHandle<RetType>, Args...>
-    Awaitable<RetType> AsyncInitiate(Func init, Args && ...args) {
+    Awaitable<RetType> AsyncInitiate(Func init, Args... args) {
+        // 参数由当前协程帧按值持有，内部仅引用，实际发起时再移动。
         co_await [&](detail::AwaitableFrameBase *frame) {
-            frame->Initiate<RetType>(init, std::forward<Args>(args)...);
+            frame->Initiate<RetType>(init, args...);
         };
 
         std::unreachable();

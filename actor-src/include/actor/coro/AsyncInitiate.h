@@ -43,7 +43,7 @@ namespace uranus::actor {
      */
     template<class RetType, class Func, class... Args>
     requires std::invocable<Func, CompletionHandle<RetType>, Args...>
-    Awaitable<RetType> AsyncInitiate(Func init, Args && ...args);
+    Awaitable<RetType> AsyncInitiate(Func init, Args... args);
 }
 
 #include "actor/coro/internal/AsyncInitiate.inl"
