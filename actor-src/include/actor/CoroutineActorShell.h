@@ -139,9 +139,17 @@ namespace uranus::actor {
         auto *thread = base->thread_;
         thread->PopFrame(base);
 
-        if (base->complete_cb_) {
-            std::invoke(base->complete_cb_);
-            base->complete_cb_ = nullptr;
+        {
+            detail::CompletionFunctor functor;
+
+            if (base->complete_cb_) {
+                functor = std::move(base->complete_cb_);
+                base->complete_cb_ = nullptr;
+            }
+
+            if (functor) {
+                std::invoke(functor);
+            }
         }
 
         // 在发起函数内同步完成：外层 Pump 看到栈顶变化后会继续恢复调用方，并由其调用者负责注销
