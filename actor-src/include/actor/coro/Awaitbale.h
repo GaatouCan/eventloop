@@ -48,7 +48,7 @@ namespace uranus::actor {
 
             void Pump();
 
-            void PumpFrame(const AwaitableFrameBase *frame);
+            void PopFrame(const AwaitableFrameBase *frame);
 
         private:
             CoroutineActorShell * const shell_;

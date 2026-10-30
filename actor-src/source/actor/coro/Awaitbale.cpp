@@ -93,7 +93,8 @@ namespace uranus::actor::detail {
         }
     }
 
-    void AwaitableThread::PumpFrame(const AwaitableFrameBase *frame) {
+    void AwaitableThread::PopFrame(const AwaitableFrameBase *frame) {
+        assert(frame && frame->thread_ == this && top_ == frame);
         top_ = frame->caller_;
     }
 }
