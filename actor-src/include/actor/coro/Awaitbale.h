@@ -31,11 +31,11 @@ namespace uranus::actor {
         using CompletionFunctor = AnyInvocable<void()>;
 
 
-        class AwaitableFrameBase;
+        class BaseAwaitableFrame;
 
         class ACTOR_API AwaitableThread final {
 
-            friend class AwaitableFrameBase;
+            friend class BaseAwaitableFrame;
             friend class uranus::actor::CoroutineActorShell;
 
         public:
@@ -53,13 +53,13 @@ namespace uranus::actor {
 
             void Pump();
 
-            void PopFrame(const AwaitableFrameBase *frame);
+            void PopFrame(const BaseAwaitableFrame *frame);
 
         private:
             CoroutineActorShell * const shell_;
             const int64_t id_;
-            AwaitableFrameBase *bottom_;
-            AwaitableFrameBase *top_;
+            BaseAwaitableFrame *bottom_;
+            BaseAwaitableFrame *top_;
             bool pumping_;
         };
 
@@ -69,7 +69,7 @@ namespace uranus::actor {
         };
 
 
-        class ACTOR_API AwaitableFrameBase {
+        class ACTOR_API BaseAwaitableFrame {
 
             friend class AwaitableThread;
             friend class uranus::actor::CoroutineActorShell;
@@ -78,7 +78,7 @@ namespace uranus::actor {
             friend class uranus::actor::Awaitable;
 
         public:
-            DISABLE_COPY_MOVE(AwaitableFrameBase)
+            DISABLE_COPY_MOVE(BaseAwaitableFrame)
 
             suspend_always initial_suspend() noexcept;
             suspend_always final_suspend() noexcept;
@@ -100,7 +100,7 @@ namespace uranus::actor {
                 static_assert(std::derived_from<T, CoroutineActorShell>);
 
                 struct Result {
-                    AwaitableFrameBase *frame;
+                    BaseAwaitableFrame *frame;
 
                     [[nodiscard]] bool await_ready() const noexcept {
                         return true;
@@ -120,11 +120,11 @@ namespace uranus::actor {
             }
 
             template<class Fn>
-            requires std::invocable<Fn &, AwaitableFrameBase *> && std::same_as<std::invoke_result_t<Fn &, AwaitableFrameBase *>, void>
+            requires std::invocable<Fn &, BaseAwaitableFrame *> && std::same_as<std::invoke_result_t<Fn &, BaseAwaitableFrame *>, void>
             auto await_transform(Fn func) {
                 struct Result {
                     Fn func;
-                    AwaitableFrameBase *frame;
+                    BaseAwaitableFrame *frame;
 
                     [[nodiscard]] bool await_ready() const noexcept {
                         return false;
@@ -143,24 +143,24 @@ namespace uranus::actor {
                 };
             }
 
-            void PushFrame(AwaitableFrameBase *parent) noexcept;
+            void PushFrame(BaseAwaitableFrame *parent) noexcept;
 
             template<class RetType, class Func, class... Args>
             void Initiate(Func &init, Args &... args);
 
         protected:
-            AwaitableFrameBase();
-            virtual ~AwaitableFrameBase();
+            BaseAwaitableFrame();
+            virtual ~BaseAwaitableFrame();
 
             AwaitableThread *thread_;
-            AwaitableFrameBase *caller_;
+            BaseAwaitableFrame *caller_;
             coroutine_handle<> coro_;
             exception_ptr exception_;
 
         };
 
         template<class T>
-        class AwaitableFrame final : public AwaitableFrameBase {
+        class AwaitableFrame final : public BaseAwaitableFrame {
         public:
             AwaitableFrame();
 
@@ -176,7 +176,7 @@ namespace uranus::actor {
         };
 
         template<>
-        class AwaitableFrame<void> final : public AwaitableFrameBase {
+        class AwaitableFrame<void> final : public BaseAwaitableFrame {
         public:
             Awaitable<void> get_return_object() noexcept;
 
@@ -219,7 +219,7 @@ namespace uranus::actor {
     template<class R>
     class CompletionHandle final {
 
-        friend class detail::AwaitableFrameBase;
+        friend class detail::BaseAwaitableFrame;
 
     public:
         [[nodiscard]] CoroutineActorShell *GetActorShell() const noexcept;
@@ -247,7 +247,7 @@ namespace uranus::actor {
     requires std::invocable<Func, CompletionHandle<RetType>, Args...>
     Awaitable<RetType> AsyncInitiate(Func init, Args... args) {
         // 参数由当前协程帧按值持有，内部仅引用，实际发起时再移动。
-        co_await [&](detail::AwaitableFrameBase *frame) {
+        co_await [&](detail::BaseAwaitableFrame *frame) {
             frame->Initiate<RetType>(init, args...);
         };
 

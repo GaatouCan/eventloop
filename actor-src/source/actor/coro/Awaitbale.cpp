@@ -3,20 +3,20 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::actor::detail {
-    std::suspend_always AwaitableFrameBase::initial_suspend() noexcept {
+    std::suspend_always BaseAwaitableFrame::initial_suspend() noexcept {
         return {};
     }
 
-    std::suspend_always AwaitableFrameBase::final_suspend() noexcept {
+    std::suspend_always BaseAwaitableFrame::final_suspend() noexcept {
         thread_->top_ = caller_;
         return std::suspend_always{};
     }
 
-    void AwaitableFrameBase::unhandled_exception() noexcept {
+    void BaseAwaitableFrame::unhandled_exception() noexcept {
         exception_ = std::current_exception();
     }
 
-    void AwaitableFrameBase::PushFrame(AwaitableFrameBase *parent) noexcept {
+    void BaseAwaitableFrame::PushFrame(BaseAwaitableFrame *parent) noexcept {
         assert(parent != nullptr);
 
         thread_ = parent->thread_;
@@ -24,14 +24,14 @@ namespace uranus::actor::detail {
         thread_->top_ = this;
     }
 
-    AwaitableFrameBase::AwaitableFrameBase()
+    BaseAwaitableFrame::BaseAwaitableFrame()
         : thread_(nullptr),
           caller_(nullptr),
           coro_(nullptr),
           exception_(nullptr) {
     }
 
-    AwaitableFrameBase::~AwaitableFrameBase() = default;
+    BaseAwaitableFrame::~BaseAwaitableFrame() = default;
 
     AwaitableThread::AwaitableThread(CoroutineActorShell *shell, int64_t id, Awaitable<void> &&task)
         : shell_(shell),
@@ -93,7 +93,7 @@ namespace uranus::actor::detail {
         }
     }
 
-    void AwaitableThread::PopFrame(const AwaitableFrameBase *frame) {
+    void AwaitableThread::PopFrame(const BaseAwaitableFrame *frame) {
         assert(frame && frame->thread_ == this && top_ == frame);
         top_ = frame->caller_;
     }

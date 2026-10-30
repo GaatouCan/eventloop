@@ -130,7 +130,7 @@ namespace uranus::actor {
 
     namespace detail {
         template<class R, class F, class... Args>
-        void AwaitableFrameBase::Initiate(F &init, Args &... args) {
+        void BaseAwaitableFrame::Initiate(F &init, Args &... args) {
             auto *shell = thread_->shell_;
 
             // 先登记再发起：发起函数内同步完成时 Dispatch 能找到该帧

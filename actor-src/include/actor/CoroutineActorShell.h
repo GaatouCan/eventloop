@@ -24,7 +24,7 @@ namespace uranus::actor {
 
     class ACTOR_API CoroutineActorShell : public AbstractActorShell {
 
-        friend class detail::AwaitableFrameBase;
+        friend class detail::BaseAwaitableFrame;
 
     public:
         CoroutineActorShell(GameWorld *world, const ExecutorID &id);
@@ -57,13 +57,13 @@ namespace uranus::actor {
 
     private:
         struct PendingFrameNode {
-            detail::AwaitableFrameBase *frame = nullptr;
+            detail::BaseAwaitableFrame *frame = nullptr;
             detail::CancellationFunctor cancel_cb;
             detail::CompletionFunctor complete_cb;
         };
 
-        int64_t EmplaceFrame(detail::AwaitableFrameBase *frame);
-        bool RemoveFrame(int64_t key, detail::AwaitableFrameBase *frame);
+        int64_t EmplaceFrame(detail::BaseAwaitableFrame *frame);
+        bool RemoveFrame(int64_t key, detail::BaseAwaitableFrame *frame);
 
         template<class Func>
         static Awaitable<void> InvokeCoroutine(Func task) {
