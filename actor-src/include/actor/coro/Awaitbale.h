@@ -205,6 +205,7 @@ namespace uranus::actor {
     private:
         explicit Awaitable(detail::AwaitableFrame<T> *frame) noexcept;
 
+    private:
         detail::AwaitableFrame<T> *frame_;
     };
 
