@@ -19,7 +19,7 @@ namespace uranus::actor {
         const int64_t id = id_alloc_.AcquireID();
 
         // 先注册再执行：协程运行期间可能再次 Spawn，unique_ptr 保证线程地址不随扩容变化
-        auto *thread = threads_.try_emplace(id, make_unique<AwaitableThread>(this, id, std::move(entry))).first->second.get();
+        auto *thread = threads_.try_emplace(id, make_unique<detail::AwaitableThread>(this, id, std::move(entry))).first->second.get();
         thread->Pump();
 
         if (thread->IsFinished()) {

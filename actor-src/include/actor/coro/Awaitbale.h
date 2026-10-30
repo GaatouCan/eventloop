@@ -12,43 +12,69 @@
 #include <common/noncopy.h>
 
 namespace uranus::actor {
-    using std::coroutine_handle;
 
-    class AwaitableThread;
+    using std::coroutine_handle;
+    using std::exception_ptr;
+    using std::optional;
+    using std::suspend_always;
+    using std::suspend_never;
+
     class CoroutineActorShell;
 
     template<class T>
     class Awaitable;
 
     namespace detail {
-        template<class T>
-        struct CurrentCoroutine {
-            constexpr CurrentCoroutine() noexcept = default;
+
+        class AwaitableFrameBase;
+
+        class ACTOR_API AwaitableThread final {
+
+            friend class AwaitableFrameBase;
+            friend class uranus::actor::CoroutineActorShell;
+
+        public:
+            AwaitableThread() = delete;
+
+            AwaitableThread(CoroutineActorShell *shell, int64_t id, Awaitable<void> &&task);
+            ~AwaitableThread();
+
+            DISABLE_COPY_MOVE(AwaitableThread)
+
+            [[nodiscard]] int64_t GetThreadID() const noexcept;
+
+            [[nodiscard]] bool IsPumping() const noexcept;
+            [[nodiscard]] bool IsFinished() const noexcept;
+
+            void Pump();
+
+        private:
+            CoroutineActorShell * const shell_;
+            const int64_t id_;
+            AwaitableFrameBase *bottom_;
+            AwaitableFrameBase *top_;
+            bool pumping_;
         };
 
-        /**
-         * 协程帧的非模板部分：记录所属的协程线程、调用方帧以及未处理的异常。
-         * 帧之间以 caller_ 串成调用栈，栈顶由 AwaitableThread 持有并负责恢复。
-         */
+        template<class T>
+        struct CurrentCoroutineActorShell {
+            constexpr CurrentCoroutineActorShell() noexcept = default;
+        };
+
+
         class ACTOR_API AwaitableFrameBase {
 
             friend class AwaitableThread;
-            friend class CoroutineActorShell;
+            friend class uranus::actor::CoroutineActorShell;
 
-            template<class>
+            template<class T>
             friend class Awaitable;
 
         public:
             DISABLE_COPY_MOVE(AwaitableFrameBase)
 
-            /** 惰性启动：被 co_await 或 Spawn 后才由 AwaitableThread 恢复执行 */
-            std::suspend_always initial_suspend() noexcept {
-                return {};
-            }
-
-            /** 弹出当前帧，交还给 Pump 恢复调用方；帧本身由持有它的 Awaitable 销毁 */
-            std::suspend_always final_suspend() noexcept;
-
+            suspend_always initial_suspend() noexcept;
+            suspend_always final_suspend() noexcept;
             void unhandled_exception() noexcept;
 
             // 只放行本协程体系的等待对象，避免绕开 Pump 的栈管理。
@@ -63,9 +89,26 @@ namespace uranus::actor {
             }
 
             template<class T>
-            auto await_transform(CurrentCoroutine<T>) noexcept;
+            auto await_transform(CurrentCoroutineActorShell<T>) noexcept {
+                static_assert(std::derived_from<T, CoroutineActorShell>);
 
-            // 将约定签名的发起函数适配为内部等待器。
+                struct Result {
+                    AwaitableFrameBase *frame;
+
+                    [[nodiscard]] bool await_ready() const noexcept {
+                        return true;
+                    }
+
+                    void await_suspend(coroutine_handle<>) noexcept {}
+
+                    T *await_resume() const noexcept {
+                        return dynamic_cast<T *>(frame->thread_->shell_);
+                    }
+                };
+
+                return Result{this};
+            }
+
             template<class Fn>
             requires std::invocable<Fn &, AwaitableFrameBase *> && std::same_as<std::invoke_result_t<Fn &, AwaitableFrameBase *>, void>
             auto await_transform(Fn func) {
@@ -90,19 +133,17 @@ namespace uranus::actor {
                 };
             }
 
-            // 定义在 AsyncInitiate.inl，需要完整的 shell 与完成句柄类型。
-            template<class R, class F, class... Args>
-            void Initiate(F &init, Args &... args);
+            template<class RetType, class Func, class... Args>
+            void Initiate(Func &init, Args && ...args);
 
         protected:
             AwaitableFrameBase();
-            // Dispatch 需要通过 dynamic_cast 还原具体的帧类型
             virtual ~AwaitableFrameBase();
 
             AwaitableThread *thread_;
             AwaitableFrameBase *caller_;
             coroutine_handle<> coro_;
-            std::exception_ptr exception_;
+            exception_ptr exception_;
         };
 
         template<class T>
@@ -112,14 +153,13 @@ namespace uranus::actor {
 
             Awaitable<T> get_return_object() noexcept;
 
-            // 默认模板实参使 co_return {...} 也能匹配
             template<class U = T>
             void return_value(U &&value);
 
             T Get();
 
         private:
-            std::optional<T> result_;
+            optional<T> result_;
         };
 
         template<>
@@ -127,8 +167,7 @@ namespace uranus::actor {
         public:
             Awaitable<void> get_return_object() noexcept;
 
-            void return_void() noexcept {
-            }
+            void return_void() noexcept {}
 
             void Get();
         };
@@ -143,7 +182,7 @@ namespace uranus::actor {
     class Awaitable final {
 
         friend class detail::AwaitableFrame<T>;
-        friend class AwaitableThread;
+        friend class detail::AwaitableThread;
 
     public:
         using promise_type = detail::AwaitableFrame<T>;
@@ -158,7 +197,7 @@ namespace uranus::actor {
         [[nodiscard]] bool await_ready() const noexcept;
 
         template<class U>
-        void await_suspend(coroutine_handle<detail::AwaitableFrame<U> > caller) noexcept;
+        void await_suspend(coroutine_handle<detail::AwaitableFrame<U>> caller) noexcept;
 
         T await_resume();
 
@@ -174,7 +213,7 @@ namespace uranus::actor {
 namespace uranus::actor {
     template<class T = CoroutineActorShell>
     requires std::derived_from<T, CoroutineActorShell>
-    [[nodiscard]] constexpr detail::CurrentCoroutine<T> GetCurrentShell() noexcept {
+    [[nodiscard]] constexpr detail::CurrentCoroutineActorShell<T> GetCurrentShell() noexcept {
         return {};
     }
 }

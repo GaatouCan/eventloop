@@ -18,8 +18,8 @@ namespace uranus::actor {
         friend class detail::AwaitableFrameBase;
 
     public:
-        [[nodiscard]] CoroutineActorShell *GetShell() const noexcept;
-        [[nodiscard]] int64_t GetKey() const noexcept;
+        [[nodiscard]] CoroutineActorShell *GetActorShell() const noexcept;
+        [[nodiscard]] int64_t GetFrameKey() const noexcept;
 
         void Complete() const requires std::is_void_v<R>;
 
@@ -41,9 +41,9 @@ namespace uranus::actor {
      * init 和 args 按值保存在协程帧中，发起时移动给 init，不需要传入 token。
      * 左值参数会被复制，只能移动的参数需显式 std::move；需要引用语义时使用 std::ref。
      */
-    template<class R, class F, class... Args>
-    requires std::invocable<F, CompletionHandle<R>, Args...>
-    Awaitable<R> AsyncInitiate(F init, Args... args);
+    template<class RetType, class Func, class... Args>
+    requires std::invocable<Func, CompletionHandle<RetType>, Args...>
+    Awaitable<RetType> AsyncInitiate(Func init, Args && ...args);
 }
 
 #include "actor/coro/internal/AsyncInitiate.inl"

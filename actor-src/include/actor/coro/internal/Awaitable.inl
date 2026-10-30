@@ -1,31 +1,9 @@
 #pragma once
 
-#include "actor/coro/AwaitableThread.h"
-
 #include <cassert>
 #include <utility>
 
 namespace uranus::actor {
-    template<class T>
-    auto detail::AwaitableFrameBase::await_transform(CurrentCoroutine<T>) noexcept {
-        static_assert(std::derived_from<T, CoroutineActorShell>);
-
-        struct Result {
-            AwaitableFrameBase *frame;
-
-            [[nodiscard]] bool await_ready() const noexcept {
-                return true;
-            }
-
-            void await_suspend(coroutine_handle<>) noexcept {}
-
-            T *await_resume() const noexcept {
-                return dynamic_cast<T *>(frame->thread_->shell_);
-            }
-        };
-
-        return Result{this};
-    }
 
     template<class T>
     detail::AwaitableFrame<T>::AwaitableFrame()
@@ -99,7 +77,7 @@ namespace uranus::actor {
 
     template<class T>
     template<class U>
-    void Awaitable<T>::await_suspend(coroutine_handle<detail::AwaitableFrame<U> > caller) noexcept {
+    void Awaitable<T>::await_suspend(coroutine_handle<detail::AwaitableFrame<U>> caller) noexcept {
         assert(frame_ && !frame_->coro_.done());
 
         detail::AwaitableFrameBase &parent = caller.promise();

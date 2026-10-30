@@ -14,12 +14,12 @@ namespace uranus::actor {
     }
 
     template<class R>
-    CoroutineActorShell *CompletionHandle<R>::GetShell() const noexcept {
+    CoroutineActorShell *CompletionHandle<R>::GetActorShell() const noexcept {
         return shell_;
     }
 
     template<class R>
-    int64_t CompletionHandle<R>::GetKey() const noexcept {
+    int64_t CompletionHandle<R>::GetFrameKey() const noexcept {
         return key_;
     }
 
@@ -36,13 +36,12 @@ namespace uranus::actor {
     }
 
     template<class R, class F, class... Args>
-    void detail::AwaitableFrameBase::Initiate(F &init, Args &... args) {
-        AwaitableFrameBase *frame = this;
+    void detail::AwaitableFrameBase::Initiate(F &init, Args && ...args) {
         CoroutineActorShell *shell = thread_->shell_;
 
         // 先登记再发起：发起函数内同步完成时 Dispatch 能找到该帧
         const int64_t key = shell->key_alloc_.AcquireID();
-        [[maybe_unused]] const auto [iter, inserted] = shell->frames_.try_emplace(key, frame);
+        [[maybe_unused]] const auto [iter, inserted] = shell->frames_.try_emplace(key, this);
         assert(inserted);
 
         try {
@@ -50,7 +49,7 @@ namespace uranus::actor {
         } catch (...) {
             // 发起失败：撤销登记后异常交给协程的 unhandled_exception，经 final_suspend 回到调用方重新抛出。
             // 若发起函数已同步完成，登记已由 Dispatch 移除并回收，这里不能重复回收
-            if (const auto it = shell->frames_.find(key); it != shell->frames_.end() && it->second == frame) {
+            if (const auto it = shell->frames_.find(key); it != shell->frames_.end() && it->second == this) {
                 shell->frames_.erase(it);
                 shell->key_alloc_.RecycleID(key);
             }
@@ -58,15 +57,13 @@ namespace uranus::actor {
         }
     }
 
-    template<class R, class F, class... Args>
-    requires std::invocable<F, CompletionHandle<R>, Args...>
-    Awaitable<R> AsyncInitiate(F init, Args... args) {
-        // 引用的是本协程帧中的按值参数，业务参数无需放进发起函数的捕获列表。
+    template<class RetType, class Func, class... Args>
+    requires std::invocable<Func, CompletionHandle<RetType>, Args...>
+    Awaitable<RetType> AsyncInitiate(Func init, Args && ...args) {
         co_await [&](detail::AwaitableFrameBase *frame) {
-            frame->Initiate<R>(init, args...);
+            frame->Initiate<RetType>(init, std::forward<Args>(args)...);
         };
 
-        // 帧总是被 Dispatch 弹出后由调用方销毁，不会执行到这里
         std::unreachable();
     }
 }

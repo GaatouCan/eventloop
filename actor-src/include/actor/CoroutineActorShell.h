@@ -2,15 +2,12 @@
 
 #include "actor/AbstractActorShell.h"
 #include "actor/coro/Awaitbale.h"
-#include "actor/coro/AwaitableThread.h"
 
 #include <concepts>
 #include <coroutine>
 #include <functional>
-#include <system_error>
-#include <tuple>
-#include <type_traits>
 #include <typeinfo>
+#include <type_traits>
 #include <utility>
 #include <absl/container/flat_hash_map.h>
 #include <absl/container/flat_hash_set.h>
@@ -68,7 +65,7 @@ namespace uranus::actor {
         }
 
         IdentAllocator<int64_t, false> id_alloc_;
-        flat_hash_map<int64_t, unique_ptr<AwaitableThread>> threads_;
+        flat_hash_map<int64_t, unique_ptr<detail::AwaitableThread>> threads_;
 
         /** 分配交给发起函数的 key，与线程 id 分开 */
         IdentAllocator<int64_t, false> key_alloc_;
