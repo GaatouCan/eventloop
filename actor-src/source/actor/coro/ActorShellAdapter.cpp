@@ -7,4 +7,16 @@ namespace uranus::actor::coro {
 
     ActorShellAdapter::~ActorShellAdapter() {
     }
+
+    ActorShellAdapter::ActorShellAdapter(const ActorShellAdapter &rhs) noexcept {
+    }
+
+    ActorShellAdapter &ActorShellAdapter::operator=(const ActorShellAdapter &rhs) noexcept {
+    }
+
+    ActorShellAdapter::ActorShellAdapter(ActorShellAdapter &&rhs) noexcept {
+    }
+
+    ActorShellAdapter &ActorShellAdapter::operator=(ActorShellAdapter &&rhs) noexcept {
+    }
 }

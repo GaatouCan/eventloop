@@ -12,7 +12,21 @@ namespace uranus::actor::coro {
         ActorShellAdapter();
         ~ActorShellAdapter();
 
+        ActorShellAdapter(const ActorShellAdapter &rhs) noexcept;
+        ActorShellAdapter &operator=(const ActorShellAdapter &rhs) noexcept;
+
+        ActorShellAdapter(ActorShellAdapter &&rhs) noexcept;
+        ActorShellAdapter &operator=(ActorShellAdapter &&rhs) noexcept;
+
+        template<class Fn>
+        void execute(Fn &&fn) const;
+
     private:
         CoroutineActorShell * shell_;
     };
+
+    template<class Fn>
+    void ActorShellAdapter::execute(Fn &&fn) const {
+        // TODO
+    }
 }
