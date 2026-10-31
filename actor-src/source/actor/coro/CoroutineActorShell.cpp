@@ -1,6 +1,6 @@
-#include "actor/CoroutineActorShell.h"
+#include "actor/coro/CoroutineActorShell.h"
 
-namespace uranus::actor {
+namespace uranus::actor::coro {
 
     CoroutineActorShell::CoroutineActorShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id),

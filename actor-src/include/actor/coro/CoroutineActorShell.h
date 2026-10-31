@@ -7,7 +7,7 @@
 #include <absl/container/flat_hash_set.h>
 #include <common/IdentAllocator.h>
 
-namespace uranus::actor {
+namespace uranus::actor::coro {
 
     using absl::flat_hash_map;
     using absl::flat_hash_set;
