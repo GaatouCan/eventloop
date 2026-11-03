@@ -28,21 +28,16 @@ namespace uranus::actor::coro {
 
         bool operator==(const ActorShellAdapter &rhs) const noexcept;
 
-        // 任务始终入队，不在提交调用中直接执行。
-        static constexpr asio::execution::blocking_t::never_t
-        query(asio::execution::blocking_t) noexcept {
-            return {};
-        }
+        [[nodiscard]] asio::execution::blocking_t query(asio::execution::blocking_t) const noexcept;
+
+        [[nodiscard]] ActorShellAdapter require(asio::execution::blocking_t::never_t) const noexcept;
+        [[nodiscard]] ActorShellAdapter require(asio::execution::blocking_t::possibly_t) const noexcept;
 
         template<class Fn>
         void execute(Fn &&fn) const;
 
     private:
         weak_ptr<CoroutineActorShell> shell_;
+        bool enqueue_;
     };
-
-    template<class Fn>
-    void ActorShellAdapter::execute(Fn &&fn) const {
-        // TODO
-    }
 }

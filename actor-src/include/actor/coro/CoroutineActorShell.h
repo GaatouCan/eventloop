@@ -29,3 +29,5 @@ namespace uranus::actor::coro {
         IdentAllocator<int64_t, false> id_alloc_;
     };
 }
+
+#include "actor/coro/internal/ActorShellAdapter.inl"
