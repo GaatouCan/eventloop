@@ -4,6 +4,8 @@
 
 #include <memory>
 #include <asio/execution/blocking.hpp>
+#include <asio/awaitable.hpp>
+#include <asio/use_awaitable.hpp>
 
 namespace uranus::actor::coro {
 
@@ -40,4 +42,9 @@ namespace uranus::actor::coro {
         weak_ptr<CoroutineActorShell> shell_;
         bool enqueue_;
     };
+
+    template<class T>
+    using ActorAwaitable = asio::awaitable<T, AsioExecutorAdapter>;
+
+    using ActorUseAwaitable = asio::use_awaitable_t<AsioExecutorAdapter>;
 }
