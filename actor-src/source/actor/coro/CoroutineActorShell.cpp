@@ -11,6 +11,10 @@ namespace uranus::actor::coro {
 
     }
 
+    ActorShellAdapter CoroutineActorShell::GetExecutor() {
+        return ActorShellAdapter(this);
+    }
+
     void CoroutineActorShell::HandleExecutable(Envelope &&evl) {
 
     }
