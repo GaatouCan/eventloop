@@ -3,23 +3,20 @@
 
 namespace uranus::actor::coro {
     AsioExecutorAdapter::AsioExecutorAdapter()
-        : enqueue_(false) {
+        : shell_(nullptr),
+          enqueue_(false) {
     }
 
     AsioExecutorAdapter::~AsioExecutorAdapter() {
     }
 
     AsioExecutorAdapter::AsioExecutorAdapter(CoroutineActorShell *shell)
-        : enqueue_(false) {
-        if (shell != nullptr) {
-            shell_ = std::dynamic_pointer_cast<CoroutineActorShell>(shell->shared_from_this());
-        }
+        : shell_(shell),
+          enqueue_(false) {
     }
 
     bool AsioExecutorAdapter::operator==(const AsioExecutorAdapter &rhs) const noexcept {
-        return enqueue_ == rhs.enqueue_
-            && !shell_.owner_before(rhs.shell_)
-            && !rhs.shell_.owner_before(shell_);
+        return enqueue_ == rhs.enqueue_ && shell_ == rhs.shell_;
     }
 
     AsioExecutorAdapter::AsioExecutorAdapter(const AsioExecutorAdapter &rhs) noexcept
@@ -36,7 +33,7 @@ namespace uranus::actor::coro {
     }
 
     AsioExecutorAdapter::AsioExecutorAdapter(AsioExecutorAdapter &&rhs) noexcept
-        : shell_(std::move(rhs.shell_)),
+        : shell_(rhs.shell_),
           enqueue_(rhs.enqueue_) {
     }
 
@@ -66,7 +63,7 @@ namespace uranus::actor::coro {
         return result;
     }
 
-    shared_ptr<CoroutineActorShell> AsioExecutorAdapter::GetActorShell() const {
-        return shell_.expired() ? nullptr : shell_.lock();
+    CoroutineActorShell *AsioExecutorAdapter::GetActorShell() const {
+        return shell_;
     }
 }

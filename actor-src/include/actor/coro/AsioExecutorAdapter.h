@@ -38,10 +38,10 @@ namespace uranus::actor::coro {
         template<class Fn>
         void execute(Fn &&fn) const;
 
-        [[nodiscard]] shared_ptr<CoroutineActorShell> GetActorShell() const;
+        [[nodiscard]] CoroutineActorShell *GetActorShell() const;
 
     private:
-        weak_ptr<CoroutineActorShell> shell_;
+        CoroutineActorShell * shell_;
         bool enqueue_;
     };
 
