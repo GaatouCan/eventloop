@@ -1,33 +1,33 @@
-#include "actor/coro/ActorShellAdapter.h"
+#include "actor/coro/AsioExecutorAdapter.h"
 #include "actor/coro/CoroutineActorShell.h"
 
 namespace uranus::actor::coro {
-    ActorShellAdapter::ActorShellAdapter()
+    AsioExecutorAdapter::AsioExecutorAdapter()
         : enqueue_(false) {
     }
 
-    ActorShellAdapter::~ActorShellAdapter() {
+    AsioExecutorAdapter::~AsioExecutorAdapter() {
     }
 
-    ActorShellAdapter::ActorShellAdapter(CoroutineActorShell *shell)
+    AsioExecutorAdapter::AsioExecutorAdapter(CoroutineActorShell *shell)
         : enqueue_(false) {
         if (shell != nullptr) {
             shell_ = std::dynamic_pointer_cast<CoroutineActorShell>(shell->shared_from_this());
         }
     }
 
-    bool ActorShellAdapter::operator==(const ActorShellAdapter &rhs) const noexcept {
+    bool AsioExecutorAdapter::operator==(const AsioExecutorAdapter &rhs) const noexcept {
         return enqueue_ == rhs.enqueue_
             && !shell_.owner_before(rhs.shell_)
             && !rhs.shell_.owner_before(shell_);
     }
 
-    ActorShellAdapter::ActorShellAdapter(const ActorShellAdapter &rhs) noexcept
+    AsioExecutorAdapter::AsioExecutorAdapter(const AsioExecutorAdapter &rhs) noexcept
         : shell_(rhs.shell_),
           enqueue_(rhs.enqueue_) {
     }
 
-    ActorShellAdapter &ActorShellAdapter::operator=(const ActorShellAdapter &rhs) noexcept {
+    AsioExecutorAdapter &AsioExecutorAdapter::operator=(const AsioExecutorAdapter &rhs) noexcept {
         if (&rhs != this) {
             shell_ = rhs.shell_;
             enqueue_ = rhs.enqueue_;
@@ -35,12 +35,12 @@ namespace uranus::actor::coro {
         return *this;
     }
 
-    ActorShellAdapter::ActorShellAdapter(ActorShellAdapter &&rhs) noexcept
+    AsioExecutorAdapter::AsioExecutorAdapter(AsioExecutorAdapter &&rhs) noexcept
         : shell_(std::move(rhs.shell_)),
           enqueue_(rhs.enqueue_) {
     }
 
-    ActorShellAdapter &ActorShellAdapter::operator=(ActorShellAdapter &&rhs) noexcept {
+    AsioExecutorAdapter &AsioExecutorAdapter::operator=(AsioExecutorAdapter &&rhs) noexcept {
         if (&rhs != this) {
             shell_ = rhs.shell_;
             enqueue_ = rhs.enqueue_;
@@ -48,19 +48,19 @@ namespace uranus::actor::coro {
         return *this;
     }
 
-    asio::execution::blocking_t ActorShellAdapter::query(asio::execution::blocking_t) const noexcept {
+    asio::execution::blocking_t AsioExecutorAdapter::query(asio::execution::blocking_t) const noexcept {
         if (enqueue_)
             return asio::execution::blocking.never;
         return asio::execution::blocking.possibly;
     }
 
-    ActorShellAdapter ActorShellAdapter::require(asio::execution::blocking_t::never_t) const noexcept {
+    AsioExecutorAdapter AsioExecutorAdapter::require(asio::execution::blocking_t::never_t) const noexcept {
         auto result = *this;
         result.enqueue_ = true;
         return result;
     }
 
-    ActorShellAdapter ActorShellAdapter::require(asio::execution::blocking_t::possibly_t) const noexcept {
+    AsioExecutorAdapter AsioExecutorAdapter::require(asio::execution::blocking_t::possibly_t) const noexcept {
         auto result = *this;
         result.enqueue_ = false;
         return result;

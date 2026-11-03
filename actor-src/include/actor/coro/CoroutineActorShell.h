@@ -1,7 +1,7 @@
 #pragma once
 
 #include "actor/AbstractActorShell.h"
-#include "actor/coro/ActorShellAdapter.h"
+#include "actor/coro/AsioExecutorAdapter.h"
 
 
 #include <absl/container/flat_hash_map.h>
@@ -19,7 +19,7 @@ namespace uranus::actor::coro {
         CoroutineActorShell(GameWorld *world, const ExecutorID &id);
         ~CoroutineActorShell() override;
 
-        ActorShellAdapter GetExecutor();
+        AsioExecutorAdapter get_executor();
 
     protected:
         void HandleExecutable(Envelope &&evl) override;
@@ -30,4 +30,4 @@ namespace uranus::actor::coro {
     };
 }
 
-#include "actor/coro/internal/ActorShellAdapter.inl"
+#include "actor/coro/internal/AsioExecutorAdapter.inl"

@@ -2,7 +2,7 @@
 
 namespace uranus::actor::coro {
     template<class Fn>
-    void ActorShellAdapter::execute(Fn &&fn) const {
+    void AsioExecutorAdapter::execute(Fn &&fn) const {
         const auto shell = shell_.lock();
         if (!shell)
             return;
