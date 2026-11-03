@@ -3,6 +3,7 @@
 #include "actor/actor.export.h"
 
 #include <memory>
+#include <asio/execution/blocking.hpp>
 
 namespace uranus::actor::coro {
 
@@ -26,6 +27,12 @@ namespace uranus::actor::coro {
         ActorShellAdapter &operator=(ActorShellAdapter &&rhs) noexcept;
 
         bool operator==(const ActorShellAdapter &rhs) const noexcept;
+
+        // 任务始终入队，不在提交调用中直接执行。
+        static constexpr asio::execution::blocking_t::never_t
+        query(asio::execution::blocking_t) noexcept {
+            return {};
+        }
 
         template<class Fn>
         void execute(Fn &&fn) const;

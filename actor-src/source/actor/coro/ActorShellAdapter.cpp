@@ -16,10 +16,8 @@ namespace uranus::actor::coro {
     }
 
     bool ActorShellAdapter::operator==(const ActorShellAdapter &rhs) const noexcept {
-        if (shell_.expired() || rhs.shell_.expired())
-            return false;
-
-        return shell_.lock() == rhs.shell_.lock();
+        return !shell_.owner_before(rhs.shell_)
+            && !rhs.shell_.owner_before(shell_);
     }
 
     ActorShellAdapter::ActorShellAdapter(const ActorShellAdapter &rhs) noexcept {

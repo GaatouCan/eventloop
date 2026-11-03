@@ -67,6 +67,8 @@ namespace uranus::eventloop {
         /** Returns whether this executor has started and both it and its event loop are running. */
         [[nodiscard]] bool IsRunning() const override;
 
+        [[nodiscard]] bool RunInThread() const override;
+
         /**
          * Buffers work before Start unless terminated, setting Dirty without entering the primary queue.
          * After Start, accepts work while both executor and loop are running. The caller retains

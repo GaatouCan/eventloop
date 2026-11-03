@@ -20,7 +20,9 @@
 #include <stdexcept>
 #include <stop_token>
 #include <thread>
+#include <utility>
 #include <vector>
+#include <absl/cleanup/cleanup.h>
 #include <spdlog/fmt/std.h>
 
 
@@ -122,6 +124,8 @@ namespace uranus::eventloop {
         jthread timer_th_;
 
     private:
+        inline static thread_local ExecutorType *kCurrentExecutor = nullptr;
+
         mutex mtx_;
         condition_variable_any cv_;
         deque<shared_ptr<ExecutorType>> pending_;
@@ -555,7 +559,17 @@ namespace uranus::eventloop {
                 exec->GetExecutorID().index
             );
 
-            const bool drained = exec->Process(weight);
+            bool drained;
+
+            {
+                // 仅在处理任务期间标记执行上下文，退出时恢复外层上下文。
+                auto *previous = std::exchange(kCurrentExecutor, exec.get());
+                absl::Cleanup clean_up = [previous] {
+                    kCurrentExecutor = previous;
+                };
+
+                drained = exec->Process(weight);
+            }
 
             // Preserve Initialed/Terminated while releasing Running and capturing Dirty/Terminated together.
             // Earlier submissions/shutdowns are handled here; later callers observe no Running owner.

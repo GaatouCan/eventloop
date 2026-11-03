@@ -204,4 +204,9 @@ namespace uranus::eventloop {
             == (unsigned)DefaultExecutorFlag::kInitialed
             && this->GetEventLoop()->IsRunning();
     }
+
+    template<class Ex>
+    bool DefaultExecutor<Ex>::RunInThread() const {
+        return DefaultEventLoop<Ex>::kCurrentExecutor == this;
+    }
 }
