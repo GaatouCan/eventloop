@@ -9,7 +9,7 @@ namespace uranus::actor::coro {
     CoroutineActorShell::~CoroutineActorShell() {
     }
 
-    AsioExecutionContext &CoroutineActorShell::GetAsioExecutionContext() {
+    AsioExecutionContext &CoroutineActorShell::get_execution_context() {
         return exec_ctx_;
     }
 

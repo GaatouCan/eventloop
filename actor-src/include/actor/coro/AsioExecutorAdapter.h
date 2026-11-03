@@ -6,6 +6,8 @@
 #include <asio/awaitable.hpp>
 #include <asio/use_awaitable.hpp>
 #include <asio/execution/blocking.hpp>
+#include <asio/execution/context.hpp>
+#include <asio/execution_context.hpp>
 
 namespace uranus::actor::coro {
 
@@ -31,6 +33,7 @@ namespace uranus::actor::coro {
         bool operator==(const AsioExecutorAdapter &rhs) const noexcept;
 
         [[nodiscard]] asio::execution::blocking_t query(asio::execution::blocking_t) const noexcept;
+        [[nodiscard]] asio::execution_context &query(asio::execution::context_t) const noexcept;
 
         [[nodiscard]] AsioExecutorAdapter require(asio::execution::blocking_t::never_t) const noexcept;
         [[nodiscard]] AsioExecutorAdapter require(asio::execution::blocking_t::possibly_t) const noexcept;

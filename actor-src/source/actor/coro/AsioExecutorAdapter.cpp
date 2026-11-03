@@ -1,7 +1,14 @@
 #include "actor/coro/AsioExecutorAdapter.h"
 #include "actor/coro/CoroutineActorShell.h"
 
+#include <cassert>
+#include <type_traits>
+#include <asio/any_io_executor.hpp>
+
 namespace uranus::actor::coro {
+    static_assert(asio::execution::is_executor<AsioExecutorAdapter>::value);
+    static_assert(std::is_convertible_v<AsioExecutorAdapter, asio::any_io_executor>);
+
     AsioExecutorAdapter::AsioExecutorAdapter()
         : shell_(nullptr),
           enqueue_(false) {
@@ -49,6 +56,11 @@ namespace uranus::actor::coro {
         if (enqueue_)
             return asio::execution::blocking.never;
         return asio::execution::blocking.possibly;
+    }
+
+    asio::execution_context &AsioExecutorAdapter::query(asio::execution::context_t) const noexcept {
+        assert(shell_ != nullptr);
+        return shell_->get_execution_context();
     }
 
     AsioExecutorAdapter AsioExecutorAdapter::require(asio::execution::blocking_t::never_t) const noexcept {

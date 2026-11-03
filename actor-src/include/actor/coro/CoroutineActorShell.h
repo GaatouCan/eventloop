@@ -18,7 +18,7 @@ namespace uranus::actor::coro {
         CoroutineActorShell(GameWorld *world, const ExecutorID &id);
         ~CoroutineActorShell() override;
 
-        AsioExecutionContext &GetAsioExecutionContext();
+        AsioExecutionContext &get_execution_context();
         AsioExecutorAdapter get_executor();
 
     protected:
