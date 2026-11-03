@@ -2,7 +2,12 @@
 
 #include "actor/actor.export.h"
 
+#include <memory>
+
 namespace uranus::actor::coro {
+
+    using std::shared_ptr;
+    using std::weak_ptr;
 
     class CoroutineActorShell;
 
@@ -12,17 +17,21 @@ namespace uranus::actor::coro {
         ActorShellAdapter();
         ~ActorShellAdapter();
 
+        explicit ActorShellAdapter(CoroutineActorShell *shell);
+
         ActorShellAdapter(const ActorShellAdapter &rhs) noexcept;
         ActorShellAdapter &operator=(const ActorShellAdapter &rhs) noexcept;
 
         ActorShellAdapter(ActorShellAdapter &&rhs) noexcept;
         ActorShellAdapter &operator=(ActorShellAdapter &&rhs) noexcept;
 
+        bool operator==(const ActorShellAdapter &rhs) const noexcept;
+
         template<class Fn>
         void execute(Fn &&fn) const;
 
     private:
-        CoroutineActorShell * shell_;
+        weak_ptr<CoroutineActorShell> shell_;
     };
 
     template<class Fn>
