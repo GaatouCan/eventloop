@@ -44,9 +44,4 @@ namespace uranus::actor::coro {
         CoroutineActorShell * shell_;
         bool enqueue_;
     };
-
-    template<class T>
-    using ActorAwaitable = asio::awaitable<T, AsioExecutorAdapter>;
-
-    using ActorUseAwaitable = asio::use_awaitable_t<AsioExecutorAdapter>;
 }
