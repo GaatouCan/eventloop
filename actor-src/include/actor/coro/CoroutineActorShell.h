@@ -2,15 +2,14 @@
 
 #include "actor/AbstractActorShell.h"
 #include "actor/coro/AsioExecutorAdapter.h"
+#include "actor/coro/AsyncObject.h"
 
 #include <absl/container/flat_hash_map.h>
-#include <absl/container/flat_hash_set.h>
 #include <common/IdentAllocator.h>
 
 namespace uranus::actor::coro {
 
     using absl::flat_hash_map;
-    using absl::flat_hash_set;
 
     class ACTOR_API CoroutineActorShell : public AbstractActorShell {
 
@@ -26,6 +25,7 @@ namespace uranus::actor::coro {
 
     private:
         IdentAllocator<int64_t, false> id_alloc_;
+        flat_hash_map<int64_t, AsyncObject *> obj_map_;
     };
 }
 
