@@ -16,7 +16,7 @@ namespace uranus::actor::coro {
 
     class CoroutineActorShell;
 
-    class ACTOR_API AsioExecutorAdapter final {
+    class ACTOR_API AsioExecutorAdapter {
 
     public:
         AsioExecutorAdapter();
