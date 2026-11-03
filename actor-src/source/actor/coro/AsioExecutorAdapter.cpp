@@ -65,4 +65,8 @@ namespace uranus::actor::coro {
         result.enqueue_ = false;
         return result;
     }
+
+    shared_ptr<CoroutineActorShell> AsioExecutorAdapter::GetActorShell() const {
+        return shell_.expired() ? nullptr : shell_.lock();
+    }
 }

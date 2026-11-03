@@ -3,9 +3,9 @@
 #include "actor/actor.export.h"
 
 #include <memory>
-#include <asio/execution/blocking.hpp>
 #include <asio/awaitable.hpp>
 #include <asio/use_awaitable.hpp>
+#include <asio/execution/blocking.hpp>
 
 namespace uranus::actor::coro {
 
@@ -37,6 +37,8 @@ namespace uranus::actor::coro {
 
         template<class Fn>
         void execute(Fn &&fn) const;
+
+        [[nodiscard]] shared_ptr<CoroutineActorShell> GetActorShell() const;
 
     private:
         weak_ptr<CoroutineActorShell> shell_;
