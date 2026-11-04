@@ -46,7 +46,7 @@ namespace uranus::actor::async {
             [[nodiscard]] ExecutorAdapter require(blocking_t::possibly_t) const noexcept;
 
             template<class Func>
-            void execute(Func &&func);
+            void execute(Func &&func) const;
 
             [[nodiscard]] AsyncActorShell *GetActorShell() const;
 
@@ -74,7 +74,7 @@ namespace uranus::actor::async {
     };
 
     template<class Func>
-    void AsyncActorShell::ExecutorAdapter::execute(Func &&func) {
+    void AsyncActorShell::ExecutorAdapter::execute(Func &&func) const {
         assert(shell_ != nullptr);
         if (!enqueue_ && shell_->RunInThread()) {
             std::invoke(func);
