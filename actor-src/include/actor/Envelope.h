@@ -47,7 +47,7 @@ namespace uranus::actor {
         static Envelope FromRequest(
             int32_t flag,
             int64_t src,
-            int64_t session,
+            int64_t sess,
             PackageUnique &&pkg
         );
 
@@ -58,7 +58,7 @@ namespace uranus::actor {
             PackageUnique &&pkg
         );
 
-        static Envelope FromTimer(int64_t timer_id, uint32_t tick);
+        static Envelope FromTimer(int64_t id, uint32_t tick);
 
         static Envelope FromFunctor(absl::AnyInvocable<void()> &&func);
     };

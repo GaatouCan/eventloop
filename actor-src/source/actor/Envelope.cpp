@@ -13,12 +13,12 @@ namespace uranus::actor {
         return evl;
     }
 
-    Envelope Envelope::FromTimer(const int64_t timer_id, const uint32_t tick) {
+    Envelope Envelope::FromTimer(const int64_t id, const uint32_t tick) {
         Envelope evl;
 
         evl.type = EnvelopeType::kTimer;
-        evl.source = timer_id;
-        evl.extend = tick;
+        evl.source = tick;
+        evl.extend = id;
 
         return evl;
     }
@@ -35,7 +35,7 @@ namespace uranus::actor {
     Envelope Envelope::FromRequest(
         const int32_t flag,
         const int64_t src,
-        const int64_t session,
+        const int64_t sess,
         PackageUnique &&pkg
     ) {
         Envelope evl;
@@ -43,7 +43,7 @@ namespace uranus::actor {
         evl.type = EnvelopeType::kRequest;
         evl.flag = flag;
         evl.source = src;
-        evl.extend = session;
+        evl.extend = sess;
         evl.payload = std::move(pkg);
 
         return evl;

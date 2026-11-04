@@ -126,6 +126,7 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::HandleExecutable(Envelope &&evl) {
+        AbstractActorShell::HandleExecutable(std::move(evl));
     }
 
     void AsyncActorShell::Dispose() {
