@@ -1,6 +1,6 @@
-#include "actor/coro/AsyncObject.h"
+#include "actor/async/AsyncObject.h"
 
-namespace uranus::actor::coro {
+namespace uranus::actor::async {
     AsyncObject::AsyncObject() = default;
     AsyncObject::~AsyncObject() = default;
 }

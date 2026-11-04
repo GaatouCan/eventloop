@@ -5,7 +5,7 @@
 #include <common/noncopy.h>
 
 
-namespace uranus::actor::coro {
+namespace uranus::actor::async {
 
     class ACTOR_API AsyncObject {
 

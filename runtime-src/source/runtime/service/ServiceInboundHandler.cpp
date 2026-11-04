@@ -43,7 +43,7 @@ namespace uranus::runtime {
 
         switch (evl.type) {
             case EnvelopeType::kPackage: {
-                ser->OnPackage(evl.flag, evl.source, evl.package.get());
+                ser->OnPackage(evl.flag, evl.source, evl.payload.get());
             }
             break;
             case EnvelopeType::kRequest: {

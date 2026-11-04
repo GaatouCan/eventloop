@@ -2,6 +2,9 @@
 
 #include "Package.h"
 
+#include <variant>
+#include <absl/functional/any_invocable.h>
+
 namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
@@ -11,7 +14,8 @@ namespace uranus::actor {
         kPackage    = 1,
         kRequest    = 2,
         kResponse   = 3,
-        kTimer      = 4,
+        kFunctor    = 4,
+        kTimer      = 5,
     };
 
     enum class EnvelopeFlag {
@@ -32,7 +36,7 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        PackageUnique package;
+        std::variant<PackageUnique, absl::AnyInvocable<void()>> payload;
 
         static Envelope FromPackage(
             int32_t flag,
@@ -55,5 +59,7 @@ namespace uranus::actor {
         );
 
         static Envelope FromTimer(int64_t timer_id, uint32_t tick);
+
+        static Envelope FromFunctor(absl::AnyInvocable<void()> &&func);
     };
 }

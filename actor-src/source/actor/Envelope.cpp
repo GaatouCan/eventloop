@@ -8,7 +8,7 @@ namespace uranus::actor {
         evl.flag = flag;
         evl.source = src;
         evl.extend = 0;
-        evl.package = std::move(pkg);
+        evl.payload = std::move(pkg);
 
         return evl;
     }
@@ -19,6 +19,15 @@ namespace uranus::actor {
         evl.type = EnvelopeType::kTimer;
         evl.source = timer_id;
         evl.extend = tick;
+
+        return evl;
+    }
+
+    Envelope Envelope::FromFunctor(absl::AnyInvocable<void()> &&func) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kFunctor;
+        evl.payload = std::move(func);
 
         return evl;
     }
@@ -35,7 +44,7 @@ namespace uranus::actor {
         evl.flag = flag;
         evl.source = src;
         evl.extend = session;
-        evl.package = std::move(pkg);
+        evl.payload = std::move(pkg);
 
         return evl;
     }
@@ -52,7 +61,7 @@ namespace uranus::actor {
         evl.flag = flag;
         evl.source = src;
         evl.extend = session;
-        evl.package = std::move(pkg);
+        evl.payload = std::move(pkg);
 
         return evl;
     }
