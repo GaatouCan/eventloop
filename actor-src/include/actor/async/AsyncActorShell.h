@@ -63,11 +63,16 @@ namespace uranus::actor::async {
         AsyncActorShell(GameWorld *world, const ExecutorID &id);
         ~AsyncActorShell() override;
 
+        enum class ErrorCode {
+            kIdentAllocateFailed,
+            kOperationCanceled,
+            kTimeout,
+        };
+
         ExecutorAdapter get_executor();
 
         int64_t RegisterAsyncObject(AsyncObject *obj, uint32_t count = 1);
         AsyncObject *TakeAsyncObject(int64_t id, uint32_t sub = 1);
-        // void RecycleObjectID(int64_t id);
 
     protected:
         void HandleExecutable(Envelope &&evl) override;
@@ -89,4 +94,25 @@ namespace uranus::actor::async {
         auto evl = Envelope::FromFunctor(absl::AnyInvocable<void()>(std::forward<Func>(func)));
         shell_->PushEnvelope(std::move(evl));
     }
+
+    class ACTOR_API AsyncActorShellErrorCategory : public std::error_category {
+    public:
+        [[nodiscard]] constexpr const char *name() const noexcept override {
+            return "AsyncActorShellErrorCategory";
+        }
+
+        [[nodiscard]] std::string message(int val) const override;
+
+        static const std::error_category &category() noexcept {
+            static AsyncActorShellErrorCategory _inst;
+            return _inst;
+        }
+    };
+
+    inline std::error_code make_error_code(AsyncActorShell::ErrorCode ec) noexcept {
+        return { static_cast<int>(ec), AsyncActorShellErrorCategory::category() };
+    }
 }
+
+template<>
+struct std::is_error_code_enum<uranus::actor::async::AsyncActorShell::ErrorCode> : true_type {};

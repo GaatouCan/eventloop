@@ -90,7 +90,7 @@ namespace uranus::actor::async {
             id_ = shell_->RegisterAsyncObject(this, 2);
 
             if (id_ <= -1) {
-                this->Dispatch(nullptr, error_code{});
+                this->Dispatch(nullptr, AsyncActorShell::ErrorCode::kIdentAllocateFailed);
                 return;
             }
 

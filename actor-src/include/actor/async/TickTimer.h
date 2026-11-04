@@ -84,7 +84,7 @@ namespace uranus::actor::async {
             handler_ = std::move(handle);
             id_ = shell_->RegisterAsyncObject(this, 1);
             if (id_ <= -1) {
-                this->Dispatch(0, error_code{});
+                this->Dispatch(0, AsyncActorShell::ErrorCode::kIdentAllocateFailed);
                 return;
             }
 
@@ -102,7 +102,7 @@ namespace uranus::actor::async {
             handler_ = std::move(handle);
             id_ = shell_->RegisterAsyncObject(this);
             if (id_ <= -1) {
-                this->Dispatch(0, error_code{});
+                this->Dispatch(0, AsyncActorShell::ErrorCode::kIdentAllocateFailed);
                 return;
             }
 

@@ -40,8 +40,7 @@ namespace uranus::actor::async {
                     timer->Dispatch(static_cast<uint32_t>(evl.source), error_code{});
                 }
                 else if (auto *sess = dynamic_cast<detail::BaseRemoteSession *>(obj)) {
-                    // TODO: Timer out error code
-                    sess->Dispatch(nullptr, error_code{});
+                    sess->Dispatch(nullptr, AsyncActorShell::ErrorCode::kTimeout);
                 }
             }
             break;

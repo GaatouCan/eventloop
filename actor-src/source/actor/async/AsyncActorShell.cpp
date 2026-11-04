@@ -130,4 +130,16 @@ namespace uranus::actor::async {
         // TODO:
         AbstractActorShell::Dispose();
     }
+
+    std::string AsyncActorShellErrorCategory::message(int val) const {
+        switch (static_cast<AsyncActorShell::ErrorCode>(val)) {
+            case AsyncActorShell::ErrorCode::kIdentAllocateFailed:
+                return "Shell failed to allocate identify";
+            case AsyncActorShell::ErrorCode::kOperationCanceled:
+                return "Operation canceled";
+            case AsyncActorShell::ErrorCode::kTimeout:
+                return "Timeout";
+        }
+        return "";
+    }
 }

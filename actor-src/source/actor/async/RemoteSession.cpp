@@ -19,7 +19,7 @@ namespace uranus::actor::async::detail {
             return;
 
         shell_->TakeAsyncObject(id_, 0);
-        Dispatch(nullptr, std::error_code());
+        Dispatch(nullptr, AsyncActorShell::ErrorCode::kOperationCanceled);
     }
 
     void BaseRemoteSession::Dispatch(PackageUnique &&pkg, error_code ec) {

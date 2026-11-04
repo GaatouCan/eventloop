@@ -18,7 +18,7 @@ namespace uranus::actor::async::detail {
             return;
 
         shell_->TakeAsyncObject(id_, 0);
-        Dispatch(0, std::error_code());
+        Dispatch(0, AsyncActorShell::ErrorCode::kOperationCanceled);
     }
 
     void BaseTickTimer::Dispatch(uint32_t tick, error_code ec) {
