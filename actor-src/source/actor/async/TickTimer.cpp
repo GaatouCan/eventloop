@@ -11,6 +11,8 @@ namespace uranus::actor::async::detail {
           completed_(false) {
     }
 
+    BaseTickTimer::~BaseTickTimer() = default;
+
     void BaseTickTimer::Cancel() {
         if (completed_ || !handler_)
             return;

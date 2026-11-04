@@ -18,11 +18,17 @@ namespace uranus::actor::async {
 
         class ACTOR_API BaseTickTimer : public AsyncObject {
 
+
         public:
+            BaseTickTimer() = delete;
+
             explicit BaseTickTimer(AsyncActorShell *shell);
+            ~BaseTickTimer() override;
+
+            DISABLE_COPY_MOVE(BaseTickTimer)
 
             void Cancel();
-            void Dispatch(uint32_t tick, error_code ec);
+            void Dispatch(uint32_t tick, error_code ec = {});
 
         protected:
             AsyncActorShell *const shell_;
@@ -32,6 +38,10 @@ namespace uranus::actor::async {
             bool completed_;
         };
     }
+
+    using std::error_code;
+    using asio::completion_token_for;
+    using asio::completion_handler_for;
 
 
     template<class Executor = asio::any_io_executor>
@@ -49,8 +59,11 @@ namespace uranus::actor::async {
 
         [[nodiscard]] executor_type get_executor() const noexcept;
 
-        template<asio::completion_token_for<void(uint32_t, std::error_code)> CompleteToken = asio::default_completion_token_t<executor_type> >
-        auto AsyncWait(int64_t tick, CompleteToken &&token = asio::default_completion_token_t<executor_type>{});
+        template<completion_token_for<void(uint32_t, error_code)> CompleteToken = asio::default_completion_token_t<executor_type>>
+        auto AsyncWaitAfter(int64_t tick, CompleteToken &&token = asio::default_completion_token_t<executor_type>{});
+
+        template<completion_token_for<void(uint32_t, error_code)> CompleteToken = asio::default_completion_token_t<executor_type>>
+        auto AsyncWaitAUntil(int64_t tick, CompleteToken &&token = asio::default_completion_token_t<executor_type>{});
     };
 
     template<class Executor>
@@ -64,20 +77,38 @@ namespace uranus::actor::async {
     }
 
     template<class Executor>
-    template<asio::completion_token_for<void(uint32_t, std::error_code)> CompleteToken>
-    auto TickTimer<Executor>::AsyncWait(int64_t tick, CompleteToken &&token) {
-        auto init = [this](asio::completion_handler_for<void(uint32_t, std::error_code)> auto handle, const int64_t t) {
+    template<completion_token_for<void(uint32_t, error_code)> CompleteToken>
+    auto TickTimer<Executor>::AsyncWaitAfter(int64_t tick, CompleteToken &&token) {
+        auto init = [this](completion_handler_for<void(uint32_t, error_code)> auto handle, const int64_t t) mutable {
             completed_ = false;
             handler_ = std::move(handle);
             id_ = shell_->RegisterAsyncObject(this);
             if (id_ <= -1) {
-                this->Dispatch(0, std::error_code{});
+                this->Dispatch(0, error_code{});
                 return;
             }
 
             shell_->ExpireAfter(t, id_);
         };
 
-        return asio::async_initiate<CompleteToken, void(uint32_t, std::error_code)>(init, token, tick);
+        return asio::async_initiate<CompleteToken, void(uint32_t, error_code)>(init, token, tick);
+    }
+
+    template<class Executor>
+    template<completion_token_for<void(uint32_t, error_code)> CompleteToken>
+    auto TickTimer<Executor>::AsyncWaitAUntil(int64_t tick, CompleteToken &&token) {
+        auto init = [this](completion_handler_for<void(uint32_t, error_code)> auto handle, const int64_t t) mutable {
+            completed_ = false;
+            handler_ = std::move(handle);
+            id_ = shell_->RegisterAsyncObject(this);
+            if (id_ <= -1) {
+                this->Dispatch(0, error_code{});
+                return;
+            }
+
+            shell_->ExpireAt(t, id_);
+        };
+
+        return asio::async_initiate<CompleteToken, void(uint32_t, error_code)>(init, token, tick);
     }
 }
