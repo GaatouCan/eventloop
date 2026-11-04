@@ -87,7 +87,7 @@ namespace uranus::actor::async {
         ) mutable {
             completed_ = false;
             handler_ = std::move(handle);
-            id_ = shell_->RegisterAsyncObject(this);
+            id_ = shell_->RegisterAsyncObject(this, 2);
 
             if (id_ <= -1) {
                 this->Dispatch(nullptr, error_code{});

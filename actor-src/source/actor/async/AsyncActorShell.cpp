@@ -87,12 +87,14 @@ namespace uranus::actor::async {
         return ExecutorAdapter{this};
     }
 
-    int64_t AsyncActorShell::RegisterAsyncObject(AsyncObject *obj) {
+    int64_t AsyncActorShell::RegisterAsyncObject(AsyncObject *obj, const uint32_t count) {
         if (obj == nullptr)
             return -1;
 
+        assert(count > 0);
+
         const auto id = id_alloc_.AcquireID();
-        const auto [it, res] = obj_map_.try_emplace(id, obj);
+        const auto [it, res] = obj_map_.try_emplace(id, PendingNode{.obj = obj, .count = count});
 
         if (res)
             return id;
@@ -100,25 +102,24 @@ namespace uranus::actor::async {
         return -1;
     }
 
-    AsyncObject *AsyncActorShell::TakeAsyncObject(const int64_t id) {
+    AsyncObject *AsyncActorShell::TakeAsyncObject(const int64_t id, uint32_t sub) {
         const auto it = obj_map_.find(id);
         if (it == obj_map_.end()) {
-            id_alloc_.RecycleID(id);
             return nullptr;
         }
 
-        auto *res = it->second;
-        obj_map_.erase(it);
+        auto &[ptr, count] = it->second;
+
+        auto *res = ptr;
+        ptr = nullptr;
+
+        count = sub > count ? 0 : count - sub;
+        if (count == 0) {
+            id_alloc_.RecycleID(id);
+            obj_map_.erase(it);
+        }
 
         return res;
-    }
-
-    bool AsyncActorShell::RecycleObjectID(const int64_t id) {
-        if (obj_map_.contains(id))
-            return false;
-
-        id_alloc_.RecycleID(id);
-        return true;
     }
 
     void AsyncActorShell::HandleExecutable(Envelope &&evl) {

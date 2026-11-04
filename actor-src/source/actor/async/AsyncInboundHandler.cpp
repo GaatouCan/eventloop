@@ -13,10 +13,8 @@ namespace uranus::actor::async {
         switch (evl.type) {
             case EnvelopeType::kResponse: {
                 auto *obj = shell->TakeAsyncObject(evl.extend);
-                if (obj == nullptr) {
-                    shell->RecycleObjectID(evl.extend);
+                if (obj == nullptr)
                     return;
-                }
 
                 auto *sess = dynamic_cast<detail::BaseRemoteSession *>(obj);
                 if (sess == nullptr)
@@ -39,7 +37,6 @@ namespace uranus::actor::async {
                     return;
 
                 if (auto *timer = dynamic_cast<detail::BaseTickTimer *>(obj)) {
-                    shell->RecycleObjectID(evl.extend);
                     timer->Dispatch(static_cast<uint32_t>(evl.source), error_code{});
                 }
                 else if (auto *sess = dynamic_cast<detail::BaseRemoteSession *>(obj)) {

@@ -82,7 +82,7 @@ namespace uranus::actor::async {
         auto init = [this](completion_handler_for<void(uint32_t, error_code)> auto handle, const int64_t t) mutable {
             completed_ = false;
             handler_ = std::move(handle);
-            id_ = shell_->RegisterAsyncObject(this);
+            id_ = shell_->RegisterAsyncObject(this, 1);
             if (id_ <= -1) {
                 this->Dispatch(0, error_code{});
                 return;
