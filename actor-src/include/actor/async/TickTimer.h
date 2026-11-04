@@ -7,7 +7,6 @@
 #include <utility>
 #include <asio/any_completion_handler.hpp>
 #include <asio/any_io_executor.hpp>
-#include <asio/bind_allocator.hpp>
 
 
 namespace uranus::actor::async {
@@ -16,8 +15,6 @@ namespace uranus::actor::async {
 
         using std::error_code;
         using asio::any_completion_handler;
-        using asio::completion_handler_for;
-        using asio::completion_token_for;
 
         class ACTOR_API BaseTickTimer : public AsyncObject {
 
