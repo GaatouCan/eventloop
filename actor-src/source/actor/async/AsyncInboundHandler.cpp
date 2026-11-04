@@ -25,6 +25,7 @@ namespace uranus::actor::async {
                     return;
 
                 if (auto *timer = dynamic_cast<detail::BaseTickTimer *>(obj)) {
+                    shell->RecycleObjectID(evl.extend);
                     timer->Dispatch(static_cast<uint32_t>(evl.source), std::error_code{});
                 }
             }

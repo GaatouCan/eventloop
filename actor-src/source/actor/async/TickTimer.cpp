@@ -15,7 +15,7 @@ namespace uranus::actor::async::detail {
         if (completed_ || !handler_)
             return;
 
-        shell_->TakeAsyncObject(id_, false);
+        shell_->TakeAsyncObject(id_);
         Dispatch(0, std::error_code());
     }
 

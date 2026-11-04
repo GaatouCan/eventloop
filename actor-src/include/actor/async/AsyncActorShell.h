@@ -61,7 +61,7 @@ namespace uranus::actor::async {
         ExecutorAdapter get_executor();
 
         int64_t RegisterAsyncObject(AsyncObject *obj);
-        AsyncObject *TakeAsyncObject(int64_t id, bool recycle = true);
+        AsyncObject *TakeAsyncObject(int64_t id);
         bool RecycleObjectID(int64_t id);
 
     protected:

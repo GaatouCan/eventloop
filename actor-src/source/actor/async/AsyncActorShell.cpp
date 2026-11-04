@@ -100,7 +100,7 @@ namespace uranus::actor::async {
         return -1;
     }
 
-    AsyncObject *AsyncActorShell::TakeAsyncObject(const int64_t id, const bool recycle) {
+    AsyncObject *AsyncActorShell::TakeAsyncObject(const int64_t id) {
         const auto it = obj_map_.find(id);
         if (it == obj_map_.end()) {
             id_alloc_.RecycleID(id);
@@ -109,10 +109,6 @@ namespace uranus::actor::async {
 
         auto *res = it->second;
         obj_map_.erase(it);
-
-        if (recycle) {
-            id_alloc_.RecycleID(id);
-        }
 
         return res;
     }
