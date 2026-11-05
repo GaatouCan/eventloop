@@ -14,5 +14,7 @@ namespace uranus::actor::async {
         virtual ~AsyncObject();
 
         DISABLE_COPY(AsyncObject)
+
+        virtual void Cancel() = 0;
     };
 }

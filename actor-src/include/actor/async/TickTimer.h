@@ -27,7 +27,7 @@ namespace uranus::actor::async {
 
             DISABLE_COPY_MOVE(BaseTickTimer)
 
-            void Cancel();
+            void Cancel() override;
             void Dispatch(uint32_t tick, error_code ec = {});
 
         protected:

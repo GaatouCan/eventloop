@@ -27,7 +27,7 @@ namespace uranus::actor::async {
 
             DISABLE_COPY_MOVE(BaseRemoteSession)
 
-            void Cancel();
+            void Cancel() override;
             void Dispatch(PackageUnique &&pkg, error_code ec = {});
 
         protected:

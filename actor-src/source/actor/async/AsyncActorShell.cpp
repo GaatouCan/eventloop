@@ -1,4 +1,5 @@
 #include "actor/async/AsyncActorShell.h"
+#include "actor/async/AsyncObject.h"
 
 namespace uranus::actor::async {
     AsyncActorShell::ExecutorAdapter::ExecutorAdapter()
@@ -127,7 +128,9 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::Dispose() {
-        // TODO:
+        for (const auto &[obj, _]: obj_map_ | std::views::values) {
+            obj->Cancel();
+        }
         AbstractActorShell::Dispose();
     }
 
