@@ -16,7 +16,4 @@ namespace uranus::actor {
 
     void BaseActor::OnTerminate() {
     }
-
-    void BaseActor::OnRequest(int32_t flag, int64_t src, Package *pkg) {
-    }
 }
