@@ -129,7 +129,9 @@ namespace uranus::actor::async {
 
     void AsyncActorShell::Dispose() {
         for (const auto &[obj, _]: obj_map_ | std::views::values) {
-            obj->Cancel();
+            if (obj != nullptr) {
+                obj->Cancel();
+            }
         }
         AbstractActorShell::Dispose();
     }

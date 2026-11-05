@@ -18,10 +18,7 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using PackageUnique = actor::Package::PackageUnique;
 
-    PlayerInboundHandler::PlayerInboundHandler()
-        : timer_id_(-1) {
-    }
-
+    PlayerInboundHandler::PlayerInboundHandler()= default;
     PlayerInboundHandler::~PlayerInboundHandler() = default;
 
     int PlayerInboundHandler::GetInboundMask() const {
@@ -65,18 +62,21 @@ namespace uranus::runtime {
         if (pid == kInvalidPlayerID)
             return;
 
-        if (ch != nullptr) {
-            timer_id_ = -1;
-            return;
+        if (timer_ != nullptr) {
+            timer_->Cancel();
+            timer_.reset();
         }
 
-        auto *plr_mgr = GET_MODULE(ch, PlayerManager);
+        if (ch != nullptr)
+            return;
 
-        // if (timer_id_ < 0) {
-        //     timer_id_ = shell->CreateTimer([plr_mgr, pid](BasePlayer *plr, TimePoint tp) {
-        //         plr_mgr->RemovePlayer(pid);
-        //     }, 500, -1);
-        // }
+        auto *plr_mgr = GET_MODULE(shell, PlayerManager);
+        timer_ = make_unique<TickTimer>(shell);
+        timer_->AsyncWaitAfter(5 * 100, [plr_mgr, pid](uint32_t, std::error_code ec) {
+            if (ec)
+                return;
+            plr_mgr->RemovePlayer(pid);
+        });
     }
 
     void PlayerInboundHandler::OnHandleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
