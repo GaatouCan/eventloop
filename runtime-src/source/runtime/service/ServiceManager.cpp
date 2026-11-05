@@ -4,18 +4,19 @@
 #include "runtime/service/SerivceInboundHandler.h"
 #include "runtime/service/ServiceOutboundHandler.h"
 
-#include <actor/service/ServiceShellTimerHandler.h>
+#include <actor/async/AsyncInboundHandler.h>
 #include <common/utils.h>
 
 #include <absl/strings/str_split.h>
 #include <spdlog/spdlog.h>
 #include <yaml-cpp/yaml.h>
 
+
 namespace uranus::runtime {
 
     using actor::kInvalidServiceID;
     using actor::kServiceIDKey;
-    using actor::ServiceShellTimerHandler;
+    using actor::async::AsyncInboundHandler;
 
     namespace fs = std::filesystem;
 
@@ -115,7 +116,7 @@ namespace uranus::runtime {
         const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
         SPDLOG_INFO("Created service cell[{}]", path);
 
-        shell->GetPipeline()->PushBack("timer", new ServiceShellTimerHandler())
+        shell->GetPipeline()->PushBack("timer", new AsyncInboundHandler())
             .PushBack("inbound", new ServiceInboundHandler())
             .PushBack("outbound", new ServiceOutboundHandler());
 
@@ -167,7 +168,7 @@ namespace uranus::runtime {
             return;
 
         {
-            const auto name = ser->GetActor()->GetServiceName();
+            const auto name = ser->GetService()->GetServiceName();
 
             unique_lock lock{cache_mtx_};
             const auto it = extend_to_id_.find(name);
@@ -202,10 +203,12 @@ namespace uranus::runtime {
         if (list[0] == "core") {
             if (const auto iter = core_map_.find(list[1]); iter != core_map_.end()) {
                 auto *ser = std::invoke(iter->second.ctor, ctx);
-                return {ser, [node = &iter->second](BaseService *ptr) {
-                    if (node->del != nullptr) {
-                        std::invoke(node->del, ptr);
-                        return;
+                return {ser, [node = &iter->second](actor::BaseActor *ptr) {
+                    if (auto *temp = dynamic_cast<BaseService *>(ptr)) {
+                        if (node->del != nullptr) {
+                            std::invoke(node->del, temp);
+                            return;
+                        }
                     }
                     delete ptr;
                 }};
@@ -213,10 +216,12 @@ namespace uranus::runtime {
         } else if (list[0] == "extend") {
             if (const auto iter = extend_map_.find(list[1]); iter != extend_map_.end()) {
                 auto *ser = std::invoke(iter->second.ctor, ctx);
-                return {ser, [node = &iter->second](BaseService *ptr) {
-                    if (node->del != nullptr) {
-                        std::invoke(node->del, ptr);
-                        return;
+                return {ser, [node = &iter->second](actor::BaseActor *ptr) {
+                    if (auto *temp = dynamic_cast<BaseService *>(ptr)) {
+                        if (node->del != nullptr) {
+                            std::invoke(node->del, temp);
+                            return;
+                        }
                     }
                     delete ptr;
                 }};
@@ -233,10 +238,10 @@ namespace uranus::runtime {
 
         shared_lock lock{mtx_};
         for (const auto &[key, val] : core_services_) {
-            core_to_id_[val->GetActor()->GetServiceName()] = key;
+            core_to_id_[val->GetService()->GetServiceName()] = key;
         }
         for (const auto &[key, val] : extend_services_) {
-            extend_to_id_[val->GetActor()->GetServiceName()] = key;
+            extend_to_id_[val->GetService()->GetServiceName()] = key;
         }
     }
 
@@ -337,7 +342,7 @@ namespace uranus::runtime {
             const auto shell = world->BuildExecutor<GameWorldEngine, ServiceShell>();
             SPDLOG_INFO("Create service cell[{}]", filename);
 
-            shell->GetPipeline()->PushBack("timer", new ServiceShellTimerHandler())
+            shell->GetPipeline()->PushBack("timer", new AsyncInboundHandler())
                 .PushBack("inbound", new ServiceInboundHandler())
                 .PushBack("outbound", new ServiceOutboundHandler());
 
@@ -358,7 +363,7 @@ namespace uranus::runtime {
         for (const auto &[sid, ctx] : core_services_) {
             ctx->Start();
 
-            const auto name = ctx->GetActor()->GetServiceName();
+            const auto name = ctx->GetService()->GetServiceName();
             SPDLOG_INFO("Started service [{} - {}]", sid, name);
 
             core_to_id_[name] = sid;
@@ -368,12 +373,12 @@ namespace uranus::runtime {
     void ServiceManager::OnTerminate() {
         for (const auto &[sid, ctx] : core_services_) {
             ctx->Shutdown();
-            SPDLOG_INFO("Stopped service [{} - {}]", sid, ctx->GetActor()->GetServiceName());
+            SPDLOG_INFO("Stopped service [{} - {}]", sid, ctx->GetService()->GetServiceName());
         }
 
         for (const auto &[sid, ctx] : extend_services_) {
             ctx->Shutdown();
-            SPDLOG_INFO("Stopped service [{} - {}]", sid, ctx->GetActor()->GetServiceName());
+            SPDLOG_INFO("Stopped service [{} - {}]", sid, ctx->GetService()->GetServiceName());
         }
     }
 }

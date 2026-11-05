@@ -5,7 +5,7 @@
 #include "runtime/config/ConfigManager.h"
 
 #include <actor/player/PlayerChannel.h>
-#include <actor/player/PlayerShellTimerHandler.h>
+#include <actor/async/AsyncInboundHandler.h>
 
 #include <common/utils.h>
 #include <spdlog/spdlog.h>
@@ -14,7 +14,7 @@ namespace uranus::runtime {
 
     using actor::kPlayerIDKey;
     using actor::kInvalidPlayerID;
-    using actor::PlayerShellTimerHandler;
+    using actor::async::AsyncInboundHandler;
 
     namespace fs = std::filesystem;
 
@@ -119,7 +119,7 @@ namespace uranus::runtime {
         auto *world = dynamic_cast<GameWorldEngine *>(GetWorld());
         const auto shell = world->BuildExecutor<GameWorld, PlayerShell>();
 
-        shell->GetPipeline()->PushBack("timer", new PlayerShellTimerHandler())
+        shell->GetPipeline()->PushBack("timer", new AsyncInboundHandler())
                 .PushBack("inbound", new PlayerInboundHandler())
                 .PushBack("outbound", new PlayerOutboundHandler());
 
@@ -183,7 +183,7 @@ namespace uranus::runtime {
     PlayerManager::PlayerHandle PlayerManager::CreatePlayer(ActorContext *ctx) {
         auto *plr = std::invoke(creator_, ctx);
         return {
-            plr, [this](BasePlayer *ptr) {
+            plr, [this](actor::BaseActor *ptr) {
                 if (auto *temp = dynamic_cast<BasePlayer *>(ptr)) {
                     if (deleter_ != nullptr) {
                         std::invoke(deleter_, temp);

@@ -24,33 +24,31 @@ namespace uranus::runtime {
         }
     }
 
-    void ServiceInboundHandler::OnShellActive(ServiceShellHandlerContext *ctx) {
-        if (auto *ser = ctx->GetService()) {
+    void ServiceInboundHandler::OnShellActive(ActorShellHandlerContext *ctx) {
+        if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetService()) {
             ser->OnStart();
         }
     }
 
-    void ServiceInboundHandler::OnShellInactive(ServiceShellHandlerContext *ctx) {
-        if (auto *ser = ctx->GetService()) {
+    void ServiceInboundHandler::OnShellInactive(ActorShellHandlerContext *ctx) {
+        if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetService()) {
             ser->OnTerminate();
         }
     }
 
-    void ServiceInboundHandler::OnHandleEnvelope(ServiceShellHandlerContext *ctx, Envelope &&evl) {
-        auto *ser = ctx->GetService();
+    void ServiceInboundHandler::OnHandleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
+        auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetService();
         if (ser == nullptr)
             return;
 
         switch (evl.type) {
             case EnvelopeType::kPackage: {
-                ser->OnPackage(evl.flag, evl.source, evl.payload.get());
+                if (const auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {
+                    ser->OnPackage(evl.flag, evl.source, pkg->get());
+                }
             }
             break;
             case EnvelopeType::kRequest: {
-                // TODO
-            }
-            break;
-            case EnvelopeType::kResponse: {
                 // TODO
             }
             break;
@@ -58,8 +56,8 @@ namespace uranus::runtime {
         }
     }
 
-    void ServiceInboundHandler::OnExceptionCaught(ServiceShellHandlerContext *ctx, const std::exception &e) {
-        const auto *shell = ctx->GetServiceShell();
+    void ServiceInboundHandler::OnExceptionCaught(ActorShellHandlerContext *ctx, const std::exception &e) {
+        const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetServiceShell();
         if (const auto sid = shell->GetServiceID()) {
             SPDLOG_CRITICAL("ServiceShell[{}] has caught exception: {}", sid, e.what());
             return;

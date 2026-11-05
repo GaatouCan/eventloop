@@ -14,6 +14,7 @@ namespace uranus::runtime {
     using actor::PlayerChannel;
     using actor::PlayerShellInboundHandler;
     using actor::PlayerShellHandlerContext;
+    using actor::ActorShellHandlerContext;
 
     class RUNTIME_API PlayerInboundHandler final : public PlayerShellInboundHandler {
 
@@ -25,14 +26,14 @@ namespace uranus::runtime {
 
         void OnPlayerInitial(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch, DataAsset *data) override;
 
-        void OnShellActive(PlayerShellHandlerContext *ctx) override;
-        void OnShellInactive(PlayerShellHandlerContext *ctx) override;
+        void OnShellActive(ActorShellHandlerContext *ctx) override;
+        void OnShellInactive(ActorShellHandlerContext *ctx) override;
 
         void OnChannelRebind(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) override;
 
-        void OnHandleEnvelope(PlayerShellHandlerContext *ctx, Envelope &&evl) override;
+        void OnHandleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) override;
 
-        void OnExceptionCaught(PlayerShellHandlerContext *ctx, const exception &e) override;
+        void OnExceptionCaught(ActorShellHandlerContext *ctx, const exception &e) override;
 
     private:
         int32_t timer_id_;

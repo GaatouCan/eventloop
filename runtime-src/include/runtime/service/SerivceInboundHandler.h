@@ -11,6 +11,7 @@ namespace uranus::runtime {
     using actor::Package;
     using actor::DataAsset;
     using actor::Envelope;
+    using actor::ActorShellHandlerContext;
     using PackageUnique = Package::PackageUnique;
 
     class RUNTIME_API ServiceInboundHandler final : public ServiceShellInboundHandler {
@@ -19,11 +20,11 @@ namespace uranus::runtime {
 
         void OnServiceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) override;
 
-        void OnShellActive(ServiceShellHandlerContext *ctx) override;
-        void OnShellInactive(ServiceShellHandlerContext *ctx) override;
+        void OnShellActive(ActorShellHandlerContext *ctx) override;
+        void OnShellInactive(ActorShellHandlerContext *ctx) override;
 
-        void OnHandleEnvelope(ServiceShellHandlerContext *ctx, Envelope &&evl) override;
+        void OnHandleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) override;
 
-        void OnExceptionCaught(ServiceShellHandlerContext *ctx, const std::exception &e) override;
+        void OnExceptionCaught(ActorShellHandlerContext *ctx, const std::exception &e) override;
     };
 }

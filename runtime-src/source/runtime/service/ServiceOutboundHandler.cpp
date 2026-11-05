@@ -4,10 +4,10 @@
 #include "runtime/service/ServiceManager.h"
 
 #include <actor/GameWorld.h>
+#include <actor/player/PlayerChannel.h>
+#include <actor/player/PlayerShell.h>
 #include <actor/service/ServiceShell.h>
 #include <actor/service/ServiceShellHandlerContext.h>
-#include <actor/player/PlayerShell.h>
-#include <actor/player/PlayerChannel.h>
 
 
 namespace uranus::runtime {
@@ -22,12 +22,12 @@ namespace uranus::runtime {
     }
 
     void ServiceOutboundHandler::SendPackage(
-        ServiceShellHandlerContext *ctx,
+        ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,
         PackageUnique &&pkg
     ) {
-        const auto *shell = ctx->GetServiceShell();
+        const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetServiceShell();
 
         const auto sid = shell->GetServiceID();
         if (sid == kInvalidServiceID)
@@ -58,15 +58,9 @@ namespace uranus::runtime {
         }
     }
 
-    int32_t ServiceOutboundHandler::CreateTimer(
-        ServiceShellHandlerContext *ctx,
-        ServiceTimerCallback &&cb,
-        int64_t tick,
-        int32_t rate
-    ) {
-        return -1;
+    void ServiceOutboundHandler::SendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
     }
 
-    void ServiceOutboundHandler::CancelTimer(ServiceShellHandlerContext *ctx, int32_t tid) {
+    void ServiceOutboundHandler::SendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
     }
 }

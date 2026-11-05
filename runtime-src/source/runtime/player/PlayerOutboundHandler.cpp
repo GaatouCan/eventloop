@@ -5,11 +5,12 @@
 #include <actor/player/PlayerChannel.h>
 #include <actor/player/PlayerShell.h>
 #include <actor/player/PlayerShellHandlerContext.h>
-#include <actor/service/ServiceShell.h>
+
 
 namespace uranus::runtime {
 
     using actor::PlayerShellHandlerMask;
+    using actor::PlayerShellHandlerContext;
     using actor::kInvalidPlayerID;
     using actor::EnvelopeFlag;
     using actor::Envelope;
@@ -19,12 +20,12 @@ namespace uranus::runtime {
     }
 
     void PlayerOutboundHandler::SendPackage(
-        PlayerShellHandlerContext *ctx,
+        ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,
         PackageUnique &&pkg
     ) {
-        const auto *shell = ctx->GetPlayerShell();
+        const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayerShell();
 
         const auto pid = shell->GetPlayerID();
         if (pid == kInvalidPlayerID)
@@ -45,15 +46,9 @@ namespace uranus::runtime {
         }
     }
 
-    int32_t PlayerOutboundHandler::CreateTimer(
-        PlayerShellHandlerContext *ctx,
-        PlayerTimerCallback &&cb,
-        int64_t tick,
-        int32_t rate
-    ) {
-        return -1;
+    void PlayerOutboundHandler::SendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
     }
 
-    void PlayerOutboundHandler::CancelTimer(PlayerShellHandlerContext *ctx, int32_t tid) {
+    void PlayerOutboundHandler::SendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
     }
 }

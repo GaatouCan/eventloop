@@ -8,19 +8,18 @@
 namespace uranus::runtime {
 
     using actor::ServiceShellHandlerContext;
+    using actor::ActorShellHandlerContext;
     using actor::ServiceShellOutboundHandler;
     using actor::Package;
     using PackageUnique = Package::PackageUnique;
-    using actor::ServiceTimerCallback;
 
     class RUNTIME_API ServiceOutboundHandler final : public ServiceShellOutboundHandler {
 
     public:
         [[nodiscard]] int GetOutboundMask() const override;
 
-        void SendPackage(ServiceShellHandlerContext *ctx, int flag, int64_t target, PackageUnique &&pkg) override;
-
-        int32_t CreateTimer(ServiceShellHandlerContext *ctx, ServiceTimerCallback &&cb, int64_t tick, int32_t rate) override;
-        void CancelTimer(ServiceShellHandlerContext *ctx, int32_t tid) override;
+        void SendPackage(ActorShellHandlerContext *ctx, int flag, int64_t target, PackageUnique &&pkg) override;
+        void SendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        void SendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
     };
 }

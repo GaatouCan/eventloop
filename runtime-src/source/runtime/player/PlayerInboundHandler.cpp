@@ -12,11 +12,11 @@ namespace uranus::runtime {
 
     using actor::PlayerShell;
     using actor::BasePlayer;
-    using actor::TimePoint;
     using actor::kInvalidPlayerID;
     using actor::PlayerShellHandlerMask;
     using actor::EnvelopeType;
     using actor::EnvelopeFlag;
+    using PackageUnique = actor::Package::PackageUnique;
 
     PlayerInboundHandler::PlayerInboundHandler()
         : timer_id_(-1) {
@@ -43,14 +43,14 @@ namespace uranus::runtime {
         }
     }
 
-    void PlayerInboundHandler::OnShellActive(PlayerShellHandlerContext *ctx) {
-        if (auto *plr = ctx->GetPlayer(); plr != nullptr) {
+    void PlayerInboundHandler::OnShellActive(ActorShellHandlerContext *ctx) {
+        if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayer(); plr != nullptr) {
             plr->OnStart();
         }
     }
 
-    void PlayerInboundHandler::OnShellInactive(PlayerShellHandlerContext *ctx) {
-        if (auto *plr = ctx->GetPlayer(); plr != nullptr) {
+    void PlayerInboundHandler::OnShellInactive(ActorShellHandlerContext *ctx) {
+        if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayer(); plr != nullptr) {
             plr->OnTerminate();
         }
     }
@@ -72,28 +72,26 @@ namespace uranus::runtime {
 
         auto *plr_mgr = GET_MODULE(ch, PlayerManager);
 
-        if (timer_id_ < 0) {
-            timer_id_ = shell->CreateTimer([plr_mgr, pid](BasePlayer *plr, TimePoint tp) {
-                plr_mgr->RemovePlayer(pid);
-            }, 500, -1);
-        }
+        // if (timer_id_ < 0) {
+        //     timer_id_ = shell->CreateTimer([plr_mgr, pid](BasePlayer *plr, TimePoint tp) {
+        //         plr_mgr->RemovePlayer(pid);
+        //     }, 500, -1);
+        // }
     }
 
-    void PlayerInboundHandler::OnHandleEnvelope(PlayerShellHandlerContext *ctx, Envelope &&evl) {
-        auto *plr = ctx->GetPlayer();
+    void PlayerInboundHandler::OnHandleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
+        auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayer();
         if (plr == nullptr)
             return;
 
         switch (evl.type) {
             case EnvelopeType::kPackage: {
-                plr->OnPackage(evl.flag, evl.source, evl.payload.get());
+                if (const auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {
+                    plr->OnPackage(evl.flag, evl.source, pkg->get());
+                }
             }
             break;
             case EnvelopeType::kRequest: {
-                // TODO
-            }
-            break;
-            case EnvelopeType::kResponse: {
                 // TODO
             }
             break;
@@ -101,8 +99,8 @@ namespace uranus::runtime {
         }
     }
 
-    void PlayerInboundHandler::OnExceptionCaught(PlayerShellHandlerContext *ctx, const exception &e) {
-        const auto *shell = ctx->GetPlayerShell();
+    void PlayerInboundHandler::OnExceptionCaught(ActorShellHandlerContext *ctx, const exception &e) {
+        const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayerShell();
         if (const auto pid = shell->GetPlayerID(); pid != kInvalidPlayerID) {
             SPDLOG_CRITICAL("PlayerShell[{}] has caught exception: {}", pid, e.what());
             return;
