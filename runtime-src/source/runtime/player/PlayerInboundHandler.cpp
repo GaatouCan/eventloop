@@ -84,6 +84,10 @@ namespace uranus::runtime {
         if (plr == nullptr)
             return;
 
+        auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayerShell();
+        if (shell == nullptr)
+            return;
+
         switch (evl.type) {
             case EnvelopeType::kPackage: {
                 if (const auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {
@@ -92,7 +96,14 @@ namespace uranus::runtime {
             }
             break;
             case EnvelopeType::kRequest: {
-                // TODO
+                if (const auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {
+                    static constexpr auto kFlag = static_cast<int>(EnvelopeFlag::kToService);
+                    const auto from = evl.source;
+                    const auto sess = evl.extend;
+
+                    auto res = plr->OnRequest(evl.flag, evl.source, pkg->get());
+                    shell->SendResponse(kFlag, from, sess,  std::move(res));
+                }
             }
             break;
             default: break;
