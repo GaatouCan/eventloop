@@ -26,6 +26,8 @@ namespace uranus::runtime {
         PackageUnique &&pkg
     ) {
         const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayerShell();
+        if (shell == nullptr)
+            return;
 
         const auto pid = shell->GetPlayerID();
         if (pid == kInvalidPlayerID)
@@ -46,10 +48,52 @@ namespace uranus::runtime {
         }
     }
 
-    void PlayerOutboundHandler::SendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
-        
+    void PlayerOutboundHandler::SendRequest(
+        ActorShellHandlerContext *ctx,
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayerShell();
+        if (shell == nullptr)
+            return;
+
+        const auto pid = shell->GetPlayerID();
+        if (pid == kInvalidPlayerID)
+            return;
+
+        if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
+            const auto *ser_mgr = GET_MODULE(shell, ServiceManager);
+            if (const auto ser = ser_mgr->Find(target)) {
+                auto evl = Envelope::FromRequest((static_cast<int>(EnvelopeFlag::kFromPlayer) | flag), pid, sess, std::move(pkg));
+                ser->PushEnvelope(std::move(evl));
+            }
+        }
     }
 
-    void PlayerOutboundHandler::SendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
+    void PlayerOutboundHandler::SendResponse(
+        ActorShellHandlerContext *ctx,
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayerShell();
+        if (shell == nullptr)
+            return;
+
+        const auto pid = shell->GetPlayerID();
+        if (pid == kInvalidPlayerID)
+            return;
+
+        if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
+            if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
+                if (const auto ser = mgr->Find(target)) {
+                    auto evl = Envelope::FromResponse((flag | static_cast<int>(EnvelopeFlag::kFromService)), pid, sess, std::move(pkg));
+                    ser->PushEnvelope(std::move(evl));
+                }
+            }
+        }
     }
 }

@@ -28,6 +28,8 @@ namespace uranus::runtime {
         PackageUnique &&pkg
     ) {
         const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetServiceShell();
+        if (shell == nullptr)
+            return;
 
         const auto sid = shell->GetServiceID();
         if (sid == kInvalidServiceID)
@@ -58,9 +60,74 @@ namespace uranus::runtime {
         }
     }
 
-    void ServiceOutboundHandler::SendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
+    void ServiceOutboundHandler::SendRequest(
+        ActorShellHandlerContext *ctx,
+        int flag,
+        int64_t target,
+        int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetServiceShell();
+        if (shell == nullptr)
+            return;
+
+        const auto sid = shell->GetServiceID();
+        if (sid == kInvalidServiceID)
+            return;
+
+        if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
+            if (target == (int64_t)sid)
+                return;
+
+            if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
+                if (const auto dest = mgr->Find(target)) {
+                    auto evl = Envelope::FromRequest((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
+                    dest->PushEnvelope(std::move(evl));
+                }
+            }
+        } else if ((flag & static_cast<int>(EnvelopeFlag::kToPlayer)) != 0) {
+            if (const auto *mgr = GET_MODULE(shell, PlayerManager)) {
+                if (const auto plr = mgr->Find(target)) {
+                    auto evl = Envelope::FromRequest((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
+                    plr->PushEnvelope(std::move(evl));
+                }
+            }
+        }
     }
 
-    void ServiceOutboundHandler::SendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) {
+    void ServiceOutboundHandler::SendResponse(
+        ActorShellHandlerContext *ctx,
+        int flag,
+        int64_t target,
+        int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetServiceShell();
+        if (shell == nullptr)
+            return;
+
+        const auto sid = shell->GetServiceID();
+        if (sid == kInvalidServiceID)
+            return;
+
+        if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
+            if (target == (int64_t)sid)
+                return;
+            if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
+                if (const auto dest = mgr->Find(target)) {
+                    auto evl = Envelope::FromResponse((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
+                    dest->PushEnvelope(std::move(evl));
+                }
+            }
+        }
+
+        if ((flag & static_cast<int>(EnvelopeFlag::kToPlayer)) != 0) {
+            if (const auto *mgr = GET_MODULE(shell, PlayerManager)) {
+                if (const auto plr = mgr->Find(target)) {
+                    auto evl = Envelope::FromResponse((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
+                    plr->PushEnvelope(std::move(evl));
+                }
+            }
+        }
     }
 }
