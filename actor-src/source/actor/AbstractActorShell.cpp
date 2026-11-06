@@ -55,8 +55,8 @@ namespace uranus::actor {
     }
 
     void AbstractActorShell::Start() {
-        DefaultExecutor::Start();
         pipeline_->FireShellActive();
+        DefaultExecutor::Start();
     }
 
     void AbstractActorShell::Dispose() {
