@@ -10,6 +10,7 @@ namespace uranus::actor {
         kReceived       = static_cast<int>(ActorShellHandlerMask::kReceived),
         kInitial        = 1 << 3,
         kException      = static_cast<int>(ActorShellHandlerMask::kException),
+        kErrorCode      = static_cast<int>(ActorShellHandlerMask::kErrorCode),
         kSendPackage    = static_cast<int>(ActorShellHandlerMask::kSendPackage),
         kSendRequest    = static_cast<int>(ActorShellHandlerMask::kSendRequest),
         kSendResponse   = static_cast<int>(ActorShellHandlerMask::kSendResponse),

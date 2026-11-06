@@ -23,6 +23,7 @@ namespace uranus::actor {
 
         void FireEnvelope(Envelope &&evl) override;
 
+        void FireErrorCode(std::error_code ec) override;
         void FireExceptionCaught(const exception &e) override;
 
         [[nodiscard]] AbstractActorShell *GetActorShell() const override;

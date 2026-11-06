@@ -22,6 +22,7 @@ namespace uranus::actor {
 
         void FireEnvelope(Envelope &&evl) override;
 
+        void FireErrorCode(std::error_code ec) override;
         void FireExceptionCaught(const exception &e) override;
 
         void SendPackage(int flag, int64_t target, PackageUnique &&pkg) override;

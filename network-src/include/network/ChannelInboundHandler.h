@@ -3,6 +3,7 @@
 #include "ChannelHandler.h"
 
 #include <exception>
+#include <system_error>
 #include <asio/awaitable.hpp>
 
 namespace uranus::network {
@@ -29,6 +30,7 @@ namespace uranus::network {
 
         virtual awaitable<void> ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
 
+        virtual void HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) = 0;
         virtual void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) = 0;
     };
 

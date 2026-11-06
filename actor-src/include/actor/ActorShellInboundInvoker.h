@@ -3,6 +3,7 @@
 #include "Envelope.h"
 
 #include <exception>
+#include <system_error>
 
 namespace uranus::actor {
 
@@ -19,6 +20,7 @@ namespace uranus::actor {
 
         virtual void FireEnvelope(Envelope &&evl) = 0;
 
+        virtual void FireErrorCode(std::error_code ec) = 0;
         virtual void FireExceptionCaught(const exception &e) = 0;
     };
 }

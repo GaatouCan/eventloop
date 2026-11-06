@@ -28,6 +28,7 @@ namespace uranus::network {
 
         void ChannelActive(ChannelHandlerContext<T> *ctx) override;
         void ChannelInactive(ChannelHandlerContext<T> *ctx) override;
+        void HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
         void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
 
         awaitable<void> ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) override;
@@ -63,6 +64,10 @@ namespace uranus::network {
     }
 
     template<MessageType T>
+    void MessageCodec<T>::HandleErrorCode(ChannelHandlerContext<T> *, std::error_code) {
+    }
+
+    template<MessageType T>
     void MessageCodec<T>::CaughtException(ChannelHandlerContext<T> *, const exception &) {
     }
 
@@ -70,13 +75,14 @@ namespace uranus::network {
     awaitable<void> MessageCodec<T>::ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&) {
         auto [ec, msg] = co_await this->Decode(ctx);
         if (ec) {
-            auto *ch = ctx->GetChannel();
-            SPDLOG_ERROR(
-                "Channel[{}-{}] decode message with error code: {}",
-                ch->GetRemoteAddress().to_string(),
-                ch->GetRemotePort(),
-                ec.message().c_str()
-            );
+            // auto *ch = ctx->GetChannel();
+            // SPDLOG_ERROR(
+            //     "Channel[{}-{}] decode message with error code: {}",
+            //     ch->GetRemoteAddress().to_string(),
+            //     ch->GetRemotePort(),
+            //     ec.message().c_str()
+            // );
+            ctx->FireErrorCode(ec);
             co_return;
         }
 
@@ -87,13 +93,14 @@ namespace uranus::network {
     awaitable<void> MessageCodec<T>::Write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) {
         const auto [ec] = co_await this->Encode(ctx, std::move(msg));
         if (ec) {
-            auto *ch = ctx->GetChannel();
-            SPDLOG_ERROR(
-                "Channel[{}-{}] decode message with error code: {}",
-                ch->GetRemoteAddress().to_string(),
-                ch->GetRemotePort(),
-                ec.message().c_str()
-            );
+            // auto *ch = ctx->GetChannel();
+            // SPDLOG_ERROR(
+            //     "Channel[{}-{}] decode message with error code: {}",
+            //     ch->GetRemoteAddress().to_string(),
+            //     ch->GetRemotePort(),
+            //     ec.message().c_str()
+            // );
+            ctx->FireErrorCode(ec);
             co_return;
         }
     }

@@ -25,6 +25,7 @@ namespace uranus::network {
         void FireChannelActive() override;
         void FireChannelInactive() override;
 
+        void FireErrorCode(std::error_code ec) override;
         void FireExceptionCaught(const exception &e) override;
 
         awaitable<void> FireChannelRead(Wrapper &&msg) override;
@@ -71,6 +72,19 @@ namespace uranus::network {
         if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
             if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->GetHandler())) {
                 handler->ChannelInactive(ctx);
+            }
+        }
+    }
+
+    template<MessageType T>
+    void DefaultChannelPipeline<T>::FireErrorCode(std::error_code ec) {
+        auto *raw = this->FindNextInboundContext(static_cast<int>(ChannelHandlerMask::kErrorCode), nullptr);
+        if (raw == nullptr)
+            return;
+
+        if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
+            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->GetHandler())) {
+                handler->HandleErrorCode(ctx, ec);
             }
         }
     }

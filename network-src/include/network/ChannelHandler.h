@@ -14,9 +14,10 @@ namespace uranus::network {
         kInactive = 1 << 1,
         kRead = 1 << 2,
 
-        kException = 1 << 9,
+        kErrorCode = 1 << 9,
+        kException = 1 << 10,
 
-        kWrite = 1 << 10,
+        kWrite = 1 << 11,
     };
 
     template<MessageType T>

@@ -4,6 +4,7 @@
 
 #include <asio/awaitable.hpp>
 #include <exception>
+#include <system_error>
 
 
 namespace uranus::network {
@@ -25,6 +26,7 @@ namespace uranus::network {
 
         virtual awaitable<void> FireChannelRead(Wrapper &&) = 0;
 
+        virtual void FireErrorCode(std::error_code ec) = 0;
         virtual void FireExceptionCaught(const exception &) = 0;
     };
 

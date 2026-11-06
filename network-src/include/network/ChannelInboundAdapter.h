@@ -12,6 +12,7 @@ namespace uranus::network {
 
         void ChannelActive(ChannelHandlerContext<T> *ctx) override;
         void ChannelInactive(ChannelHandlerContext<T> *ctx) override;
+        void HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
         void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
     };
 
@@ -27,6 +28,11 @@ namespace uranus::network {
 
     template<MessageType T>
     void ChannelInboundAdapter<T>::ChannelInactive(ChannelHandlerContext<T> *ctx) {
+
+    }
+
+    template<MessageType T>
+    void ChannelInboundAdapter<T>::HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) {
 
     }
 
