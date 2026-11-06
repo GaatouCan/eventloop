@@ -141,6 +141,7 @@ namespace uranus::recycler {
         requires std::derived_from<T, Recyclable>
         ThreadLocalData<T>::ThreadLocalData(Recycler<Type> *ptr)
             : recycler(ptr),
+              thread_id(std::this_thread::get_id()),
               usage(0) {
             for (auto idx = recycler->min_capacity_; idx > 0; --idx) {
                 auto *elem = recycler->Create(RecyclerHandle<Type>(recycler));
