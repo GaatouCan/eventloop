@@ -34,15 +34,17 @@ namespace uranus::actor {
     }
 
     void PlayerShell::RebindChannel(const shared_ptr<PlayerChannel> &ch) {
-        channel_ = ch;
+        PushFunctor([self = std::dynamic_pointer_cast<PlayerShell>(shared_from_this()), ch] {
+            self->channel_ = ch;
 
-        if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(GetPipeline())) {
-            pipeline->FireChannelRebind(ch);
-        }
+            if (auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(self->GetPipeline())) {
+                pipeline->FireChannelRebind(ch);
+            }
 
-        if (auto *plr = GetPlayer()) {
-            plr->OnReconnect();
-        }
+            if (auto *plr = self->GetPlayer()) {
+                plr->OnReconnect();
+            }
+        });
     }
 
     shared_ptr<PlayerChannel> PlayerShell::GetBoundChannel() const {

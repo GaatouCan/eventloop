@@ -259,4 +259,8 @@ namespace uranus::actor {
 
         handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
+
+    void DefaultPlayerShellPipeline::PushFunctor(AnyInvocable<void()> &&func) {
+        shell_->PushFunctor(std::move(func));
+    }
 }

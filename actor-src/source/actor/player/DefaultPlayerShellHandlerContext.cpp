@@ -256,6 +256,10 @@ namespace uranus::actor {
         handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 
+    void DefaultPlayerShellHandlerContext::PushFunctor(AnyInvocable<void()> &&func) {
+        GetPlayerShell()->PushFunctor(std::move(func));
+    }
+
     AbstractActorShell *DefaultPlayerShellHandlerContext::GetActorShell() const {
         if (const auto *pipeline = dynamic_cast<DefaultPlayerShellPipeline *>(this->GetPipeline())) {
             return pipeline->GetActorShell();

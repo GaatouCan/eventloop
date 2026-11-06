@@ -2,10 +2,13 @@
 
 #include "Package.h"
 
+#include <absl/functional/any_invocable.h>
+
 namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
     using std::string;
+    using absl::AnyInvocable;
 
     class GameWorld;
     class ServerModule;
@@ -26,6 +29,8 @@ namespace uranus::actor {
         virtual void SendPackage(int flag, int64_t target, PackageUnique &&pkg) = 0;
         virtual void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) = 0;
         virtual void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) = 0;
+
+        virtual void PushFunctor(AnyInvocable<void()> &&func) = 0;
     };
 
     template<class T>

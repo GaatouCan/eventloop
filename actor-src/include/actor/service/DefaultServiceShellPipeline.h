@@ -29,6 +29,8 @@ namespace uranus::actor {
         void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
         void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
+        void PushFunctor(AnyInvocable<void()> &&func) override;
+
         [[nodiscard]] ServiceShell *GetServiceShell() const override;
         [[nodiscard]] AbstractActorShell *GetActorShell() const override;
         [[nodiscard]] BaseService *GetService() const override;
