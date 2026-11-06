@@ -115,18 +115,16 @@ namespace uranus::eventloop {
             return;
 
         size_t count = 0;
+
         {
             lock_guard lock{exec_mtx_};
             count = executors_.erase(exec.get());
         }
 
-        exec->Dispose();
-
-        // An executor abandoned before Start has no registry ownership or disposal callback.
-        if (count == 0)
-            return;
-
-        SPDLOG_INFO("EventLoop[{:p}] remove executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(exec.get()));
+        if (count > 0) {
+            SPDLOG_INFO("EventLoop[{:p}] remove executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(exec.get()));
+            exec->Dispose();
+        }
     }
 
     template<ExecutorType Exec>
@@ -134,18 +132,20 @@ namespace uranus::eventloop {
         if (exec == nullptr)
             return;
 
-        size_t count = 0;
+        shared_ptr<ExecutorType> ptr = nullptr;
+
         {
             lock_guard lock{exec_mtx_};
-            count = executors_.erase(exec);
+            const auto it = executors_.find(exec);
+            if (it != executors_.end()) {
+                ptr = *it;
+                executors_.erase(it);
+            }
         }
 
-        exec->Dispose();
-
-        // An executor abandoned before Start has no registry ownership or disposal callback.
-        if (count == 0)
-            return;
-
-        SPDLOG_INFO("EventLoop[{:p}] remove executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(exec));
+        if (ptr != nullptr) {
+            SPDLOG_INFO("EventLoop[{:p}] remove executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(ptr.get()));
+            ptr->Dispose();
+        }
     }
 }
