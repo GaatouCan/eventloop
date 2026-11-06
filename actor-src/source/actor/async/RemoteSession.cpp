@@ -12,6 +12,9 @@ namespace uranus::actor::async::detail {
     }
 
     BaseRemoteSession::~BaseRemoteSession() {
+        if (id_ > 0) {
+            shell_->TakeAsyncObject(id_, 0);
+        }
     }
 
     void BaseRemoteSession::Cancel() {

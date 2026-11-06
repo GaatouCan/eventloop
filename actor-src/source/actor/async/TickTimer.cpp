@@ -11,7 +11,11 @@ namespace uranus::actor::async::detail {
           completed_(false) {
     }
 
-    BaseTickTimer::~BaseTickTimer() = default;
+    BaseTickTimer::~BaseTickTimer() {
+        if (id_ > 0) {
+            shell_->TakeAsyncObject(id_, 0);
+        }
+    }
 
     void BaseTickTimer::Cancel() {
         if (completed_ || !handler_)
