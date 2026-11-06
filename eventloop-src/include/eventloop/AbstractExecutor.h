@@ -25,11 +25,10 @@ namespace uranus::eventloop {
         using EventLoopType = EventLoop<ExecutableType>;
 
         AbstractExecutor() = delete;
-        AbstractExecutor(EventLoopType *loop, const ExecutorID &id);
+        explicit AbstractExecutor(EventLoopType *loop);
 
         ~AbstractExecutor() override;
 
-        [[nodiscard]] ExecutorID GetExecutorID() const override { return id_; }
         [[nodiscard]] EventLoopType *GetEventLoop() const override { return loop_; }
 
     protected:
@@ -37,13 +36,11 @@ namespace uranus::eventloop {
 
     private:
         EventLoopType *const loop_;
-        const ExecutorID id_;
     };
 
     template<class Ex>
-    AbstractExecutor<Ex>::AbstractExecutor(EventLoopType *loop, const ExecutorID &id)
-        : loop_(loop),
-          id_(id) {
+    AbstractExecutor<Ex>::AbstractExecutor(EventLoopType *loop)
+        : loop_(loop) {
     }
 
     template<class Ex>

@@ -9,7 +9,7 @@ namespace uranus::actor {
     class ACTOR_API ServiceShell final : public async::AsyncActorShell, public ServiceShellOutboundInvoker {
 
     public:
-        ServiceShell(GameWorld *world, const ExecutorID &id);
+        explicit ServiceShell(GameWorld *world);
         ~ServiceShell() override;
 
         void InitialService(const ServiceID &sid, ActorHandle &&handle, DataAsset *data = nullptr);

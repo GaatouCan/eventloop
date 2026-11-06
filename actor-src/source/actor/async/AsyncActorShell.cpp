@@ -76,8 +76,8 @@ namespace uranus::actor::async {
         return shell_;
     }
 
-    AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
-        : AbstractActorShell(world, id),
+    AsyncActorShell::AsyncActorShell(GameWorld *world)
+        : AbstractActorShell(world),
           id_alloc_(1) {
     }
 

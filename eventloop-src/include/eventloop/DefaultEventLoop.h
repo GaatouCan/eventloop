@@ -22,6 +22,7 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#include <absl/container/flat_hash_map.h>
 #include <absl/cleanup/cleanup.h>
 #include <spdlog/fmt/std.h>
 
@@ -70,11 +71,13 @@ namespace uranus::eventloop {
     using std::shared_lock;
     using std::unique_ptr;
     using std::shared_ptr;
+    using std::weak_ptr;
     using std::atomic_flag;
     using std::stop_source;
     using std::stop_token;
     using std::atomic_uint32_t;
     using std::make_shared;
+    using absl::flat_hash_map;
     
     template<class Ex>
     class DefaultEventLoop : public AbstractEventLoop<DefaultExecutor<Ex>> {
@@ -82,17 +85,19 @@ namespace uranus::eventloop {
         template<class E>
         friend class DefaultExecutor;
 
+    public:
+        using ExecutableType = kClearType<Ex>;
+        using ExecutorType = DefaultExecutor<ExecutableType>;
+        using TimePoint = std::chrono::steady_clock::time_point;
+
+    private:
         struct TimerNode final {
-            ExecutorID executor_id;
+            weak_ptr<ExecutorType> executor;
             int64_t timer_id = -1;
             uint32_t expired = 0;
         };
 
     public:
-        using ExecutableType = kClearType<Ex>;
-        using ExecutorType = DefaultExecutor<ExecutableType>;
-        using TimePoint = std::chrono::steady_clock::time_point;
-        
         DefaultEventLoop();
         ~DefaultEventLoop() override;
 
@@ -102,14 +107,12 @@ namespace uranus::eventloop {
 
         [[nodiscard]] bool IsRunning() const override;
 
-        void Execute(const ExecutorID &id, ExecutableType &&elem) override;
-
     protected:
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
         uint32_t GetCurrentTick() const override;
-        void ExpireAfter(const ExecutorID &eid, int64_t tick, int64_t tid) override;
-        void ExpiredAt(const ExecutorID &eid, int64_t tick, int64_t tid) override;
+        void ExpireAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
+        void ExpiredAt(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
 
         void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
 
@@ -260,7 +263,7 @@ namespace uranus::eventloop {
                 return;
             }
 
-            SPDLOG_INFO("EventLoop[{}] is shutting down", this->GetEventLoopID());
+            SPDLOG_INFO("EventLoop[{:p}] is shutting down", static_cast<const void *>(this));
 
             // Close admission once. Woken workers must reacquire mtx_, so they cannot
             // observe an empty shutdown queue before the cleanup nodes below are ready.
@@ -277,16 +280,12 @@ namespace uranus::eventloop {
             {
                 // Registration checks loop shutdown under this lock, so every committed Start is covered.
                 lock_guard exec_lock{this->exec_mtx_};
-                for (const auto &val: this->exec_map_ | std::views::values) {
-                    auto exec = std::dynamic_pointer_cast<ExecutorType>(val);
-                    if (exec == nullptr)
-                        continue;
-
+                for (const auto &exec: this->executors_) {
                     // Running workers enqueue themselves for cleanup after their batch.
                     // Executors without a worker or primary node need a cleanup node here.
                     const auto previous = exec->state_.fetch_or(static_cast<unsigned>(DefaultExecutorFlag::kTerminated), std::memory_order_acq_rel);
                     if (!exec->queued_ && !(previous & static_cast<unsigned>(DefaultExecutorFlag::kRunning))) {
-                        pending_.push_back(std::move(exec));
+                        pending_.push_back(exec);
                         pending_.back()->queued_ = true;
                     }
                 }
@@ -301,15 +300,6 @@ namespace uranus::eventloop {
     template<class Ex>
     bool DefaultEventLoop<Ex>::IsRunning() const {
         return initialed_.test(std::memory_order_acquire) && !stop_source_.stop_requested();
-    }
-
-    template<class Ex>
-    void DefaultEventLoop<Ex>::Execute(const ExecutorID &id, ExecutableType &&elem) {
-        // The registry returns a short-lived strong reference for this submission only.
-        auto exec = this->FindExecutor(id);
-        if (exec != nullptr) {
-            exec->Execute(std::move(elem));
-        }
     }
 
     template<class Ex>
@@ -331,7 +321,7 @@ namespace uranus::eventloop {
                 return;
             }
 
-            const auto [it, inserted] = this->exec_map_.try_emplace(exec->GetExecutorID(), exec);
+            const auto [it, inserted] = this->executors_.insert(exec);
             if (!inserted) {
                 return;
             }
@@ -343,15 +333,15 @@ namespace uranus::eventloop {
                 std::memory_order_acquire)
             ) {
                 if (previous & static_cast<unsigned>(DefaultExecutorFlag::kTerminated)) {
-                    // The entry was never published outside this lock. Abandon it without Dispose or ID recycling.
-                    this->exec_map_.erase(it);
+                    // The entry was never published outside this lock. Abandon it without Dispose.
+                    this->executors_.erase(it);
                     return;
                 }
             }
 
-            SPDLOG_INFO("EventLoop[{}] add executor[{}]",
-                this->GetEventLoopID(),
-                exec->GetExecutorID().index
+            SPDLOG_INFO("EventLoop[{:p}] add executor[{:p}]",
+                static_cast<const void *>(this),
+                static_cast<const void *>(exec.get())
             );
         }
 
@@ -369,11 +359,15 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpireAfter(const ExecutorID &eid, const int64_t tick, const int64_t tid) {
+    void DefaultEventLoop<Ex>::ExpireAfter(const shared_ptr<Executor<ExecutableType>> &exec, const int64_t tick, const int64_t tid) {
         using namespace detail;
 
         // Non-positive ticks are dispatched directly by DefaultExecutor::Timeout.
         if (tick <= 0 || stop_source_.stop_requested())
+            return;
+
+        const auto target = std::dynamic_pointer_cast<ExecutorType>(exec);
+        if (target == nullptr)
             return;
 
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick, std::numeric_limits<int32_t>::max()));
@@ -383,7 +377,7 @@ namespace uranus::eventloop {
         lock_guard lock{timer_mtx_};
 
         TimerNode timer{
-            .executor_id = eid,
+            .executor = target,
             .timer_id = tid,
             .expired = cur_time_ + delta
         };
@@ -407,10 +401,14 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpiredAt(const ExecutorID &eid, const int64_t tick, const int64_t tid) {
+    void DefaultEventLoop<Ex>::ExpiredAt(const shared_ptr<Executor<ExecutableType>> &exec, const int64_t tick, const int64_t tid) {
         using namespace detail;
 
         if (tick <= 0 || stop_source_.stop_requested())
+            return;
+
+        const auto target = std::dynamic_pointer_cast<ExecutorType>(exec);
+        if (target == nullptr)
             return;
 
         lock_guard lock{timer_mtx_};
@@ -418,7 +416,7 @@ namespace uranus::eventloop {
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
 
         TimerNode timer{
-            .executor_id = eid,
+            .executor = target,
             .timer_id = tid,
             .expired = cur_time_ + delta
         };
@@ -445,12 +443,12 @@ namespace uranus::eventloop {
     void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) {
         if (initialed_.test(std::memory_order_acquire)) {
             assert(false && "Signal handler must be registered before the event loop starts.");
-            SPDLOG_WARN("EventLoop[{}] ignore signal handler registered after startup", this->GetEventLoopID());
+            SPDLOG_WARN("EventLoop[{:p}] ignore signal handler registered after startup", static_cast<const void *>(this));
             return;
         }
 
         if (!handler) {
-            SPDLOG_WARN("EventLoop[{}] ignore empty signal handler", this->GetEventLoopID());
+            SPDLOG_WARN("EventLoop[{:p}] ignore empty signal handler", static_cast<const void *>(this));
             return;
         }
 
@@ -460,8 +458,8 @@ namespace uranus::eventloop {
         for (const auto &sig : signals) {
             if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {
                 // 重复注册：路由到最新 handler，旧的保留在 ctrl_cb_ 中不回收。
-                SPDLOG_WARN("EventLoop[{}] listen signal[{}] repeated, handler[{}] replaces handler[{}]",
-                    this->GetEventLoopID(), static_cast<int>(sig), idx, it->second);
+                SPDLOG_WARN("EventLoop[{:p}] listen signal[{}] repeated, handler[{}] replaces handler[{}]",
+                    static_cast<const void *>(this), static_cast<int>(sig), idx, it->second);
                 it->second = idx;
                 continue;
             }
@@ -498,9 +496,9 @@ namespace uranus::eventloop {
             pending_.push_back(exec);
             exec->queued_ = true;
 
-            SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}]",
-                this->GetEventLoopID(),
-                exec->GetExecutorID().index
+            SPDLOG_TRACE("EventLoop[{:p}] enqueue executor[{:p}]",
+                static_cast<const void *>(this),
+                static_cast<const void *>(exec.get())
             );
         }
 
@@ -512,8 +510,8 @@ namespace uranus::eventloop {
     void DefaultEventLoop<Ex>::WorkerLooping(const stop_token &token, int weight) {
         using detail::DefaultExecutorFlag;
 
-        SPDLOG_INFO("EventLoop[{}] worker runs with weight[{}] in thread[{}]",
-            this->GetEventLoopID(),
+        SPDLOG_INFO("EventLoop[{:p}] worker runs with weight[{}] in thread[{}]",
+            static_cast<const void *>(this),
             weight, std::this_thread::get_id()
         );
 
@@ -554,9 +552,9 @@ namespace uranus::eventloop {
                 continue;
             }
 
-            SPDLOG_TRACE("EventLoop[{}] dequeue executor[{}] and process it",
-                this->GetEventLoopID(),
-                exec->GetExecutorID().index
+            SPDLOG_TRACE("EventLoop[{:p}] dequeue executor[{:p}] and process it",
+                static_cast<const void *>(this),
+                static_cast<const void *>(exec.get())
             );
 
             bool drained;
@@ -580,9 +578,9 @@ namespace uranus::eventloop {
                 if (!drained || (previous & (static_cast<unsigned>(DefaultExecutorFlag::kDirty) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) || !IsRunning()) {
                     // Give terminated executors one final queue turn before disposal.
                     // Publish directly under the lock so global shutdown cannot reject this cleanup node.
-                    SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}] in loop",
-                        this->GetEventLoopID(),
-                        exec->GetExecutorID().index
+                    SPDLOG_TRACE("EventLoop[{:p}] enqueue executor[{:p}] in loop",
+                        static_cast<const void *>(this),
+                        static_cast<const void *>(exec.get())
                     );
 
                     pending_.push_back(std::move(exec));
@@ -600,8 +598,8 @@ namespace uranus::eventloop {
         using std::chrono::steady_clock;
         using namespace detail;
 
-        SPDLOG_INFO("EventLoop[{}] timer runs in thread[{}]",
-            this->GetEventLoopID(),
+        SPDLOG_INFO("EventLoop[{:p}] timer runs in thread[{}]",
+            static_cast<const void *>(this),
             std::this_thread::get_id()
         );
 
@@ -609,7 +607,6 @@ namespace uranus::eventloop {
         auto last = steady_clock::now();
 
         vector<TimerNode> expired;
-        vector<shared_ptr<ExecutorType>> targets;
 
         while (!token.stop_requested() && !stop_source_.stop_requested()) {
             {
@@ -714,34 +711,23 @@ namespace uranus::eventloop {
                     slot.clear();
                 }
 
-                // Dispatch outside timer_mtx_ so it stays a leaf lock; Execute may acquire mtx_ and exec_mtx_.
+                // Promote each original executor outside timer_mtx_; expired timers never keep it alive.
                 if (!expired.empty()) {
-                    targets.resize(expired.size());
-                    {
-                        shared_lock lock{this->exec_mtx_};
-                        for (size_t idx = 0; idx < expired.size(); idx++) {
-                            if (const auto it = this->exec_map_.find(expired[idx].executor_id); it != this->exec_map_.end()) {
-                                targets[idx] = it->second;
-                            }
-                        }
-                    }
-
-                    for (size_t idx = 0; idx < expired.size(); idx++) {
-                        const auto &exec = targets[idx];
+                    for (const auto &timer : expired) {
+                        const auto exec = timer.executor.lock();
 
                         if (exec == nullptr || !exec->IsRunning() || !exec->timeout_cb_)
                             continue;
 
-                        ExecutableType elem = std::invoke(exec->timeout_cb_, expired[idx].timer_id, expired[idx].expired);
+                        ExecutableType elem = std::invoke(exec->timeout_cb_, timer.timer_id, timer.expired);
                         exec->Execute(std::move(elem));
                     }
 
                     expired.clear();
-                    targets.clear();
                 }
             }
         }
 
-        SPDLOG_INFO("EventLoop[{}] timer exits", this->GetEventLoopID());
+        SPDLOG_INFO("EventLoop[{:p}] timer exits", static_cast<const void *>(this));
     }
 }

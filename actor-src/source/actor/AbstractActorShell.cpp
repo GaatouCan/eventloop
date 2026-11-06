@@ -2,8 +2,8 @@
 #include "actor/GameWorld.h"
 
 namespace uranus::actor {
-    AbstractActorShell::AbstractActorShell(GameWorld *world, const ExecutorID &id)
-        : DefaultExecutor(world, id) {
+    AbstractActorShell::AbstractActorShell(GameWorld *world)
+        : DefaultExecutor(world) {
         DefaultExecutor::OnTimeout(Envelope::FromTimer);
     }
 

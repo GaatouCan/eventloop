@@ -60,7 +60,7 @@ namespace uranus::actor::async {
             bool enqueue_;
         };
 
-        AsyncActorShell(GameWorld *world, const ExecutorID &id);
+        explicit AsyncActorShell(GameWorld *world);
         ~AsyncActorShell() override;
 
         enum class ErrorCode {

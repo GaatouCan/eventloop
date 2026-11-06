@@ -2,8 +2,8 @@
 #include "actor/player/DefaultPlayerShellPipeline.h"
 
 namespace uranus::actor {
-    PlayerShell::PlayerShell(GameWorld *world, const ExecutorID &id)
-        : AsyncActorShell(world, id) {
+    PlayerShell::PlayerShell(GameWorld *world)
+        : AsyncActorShell(world) {
         SetPipeline<DefaultPlayerShellPipeline>(this);
     }
 

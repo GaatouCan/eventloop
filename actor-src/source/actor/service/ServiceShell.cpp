@@ -4,8 +4,8 @@
 
 
 namespace uranus::actor {
-    ServiceShell::ServiceShell(GameWorld *world, const ExecutorID &id)
-        : AsyncActorShell(world, id) {
+    ServiceShell::ServiceShell(GameWorld *world)
+        : AsyncActorShell(world) {
         SetPipeline<DefaultServiceShellPipeline>(this);
     }
 

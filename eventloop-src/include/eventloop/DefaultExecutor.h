@@ -49,7 +49,7 @@ namespace uranus::eventloop {
 
         DefaultExecutor() = delete;
 
-        DefaultExecutor(EventLoopType *loop, const ExecutorID &id);
+        explicit DefaultExecutor(EventLoopType *loop);
         ~DefaultExecutor() override;
 
         /**

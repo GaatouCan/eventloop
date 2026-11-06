@@ -7,7 +7,6 @@
 
 namespace uranus::actor {
 
-    using eventloop::ExecutorID;
     using std::weak_ptr;
 
     class PlayerChannel;
@@ -15,7 +14,7 @@ namespace uranus::actor {
     class ACTOR_API PlayerShell final : public async::AsyncActorShell, public PlayerShellOutboundInvoker {
 
     public:
-        PlayerShell(GameWorld *world, const ExecutorID &id);
+        explicit PlayerShell(GameWorld *world);
         ~PlayerShell() override;
 
         void InitialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, DataAsset *data = nullptr);

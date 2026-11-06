@@ -14,7 +14,6 @@
 namespace uranus::actor {
 
     using eventloop::DefaultExecutor;
-    using eventloop::ExecutorID;
     using std::shared_ptr;
     using std::unique_ptr;
     using std::make_unique;
@@ -26,7 +25,7 @@ namespace uranus::actor {
     public:
         using ActorHandle = unique_ptr<BaseActor, AnyInvocable<void(BaseActor *)>>;
 
-        AbstractActorShell(GameWorld *world, const ExecutorID &id);
+        explicit AbstractActorShell(GameWorld *world);
         ~AbstractActorShell() override;
 
         [[nodiscard]] BaseActor *GetActor() const;
