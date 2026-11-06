@@ -411,13 +411,16 @@ namespace uranus::eventloop {
         if (target == nullptr)
             return;
 
-        if (const auto cur = this->GetCurrentTick(); tick <= static_cast<int64_t>(cur)) {
+        unique_lock lock{timer_mtx_};
+
+        if (tick <= static_cast<int64_t>(cur_time_)) {
+            const uint32_t cur = cur_time_;
+            lock.unlock();
+
             ExecutableType elem = std::invoke(target->timeout_cb_, tid, cur);
             target->Execute(std::move(elem));
             return;
         }
-
-        lock_guard lock{timer_mtx_};
 
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
 
