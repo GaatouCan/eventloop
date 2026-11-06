@@ -16,7 +16,7 @@ namespace uranus::runtime {
     class RUNTIME_API ClientOutboundHandler : public ChannelOutboundHandler<Package> {
 
     public:
-        [[nodiscard]] int GetInboundMask() const override;
+        [[nodiscard]] int GetOutboundMask() const override;
         awaitable<void> Write(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
     };
 }

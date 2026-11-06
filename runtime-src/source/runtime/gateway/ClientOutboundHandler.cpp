@@ -9,7 +9,7 @@
 namespace uranus::runtime {
     using network::ChannelHandlerMask;
 
-    int ClientOutboundHandler::GetInboundMask() const {
+    int ClientOutboundHandler::GetOutboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kWrite);
     }
 
