@@ -27,7 +27,7 @@ namespace uranus::actor::async {
 
             DISABLE_COPY_MOVE(BaseRemoteSession)
 
-            void Cancel() override;
+            void Can cel() override;
             void Dispatch(PackageUnique &&pkg, error_code ec = {});
 
         protected:
@@ -82,7 +82,7 @@ namespace uranus::actor::async {
         auto init = [this](
             completion_handler_for<void(PackageUnique, error_code)> auto handle,
             const int32_t f,
-            const int16_t t,
+            const int64_t t,
             PackageUnique &&r
         ) mutable {
             completed_ = false;
