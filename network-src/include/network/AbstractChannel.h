@@ -127,30 +127,25 @@ namespace uranus::network {
         if (closed_.test_and_set(std::memory_order_acq_rel))
             return;
 
-#ifdef URANUS_SSL
-        socket_.next_layer().close();
-#else
-        socket_.close();
-#endif
+        asio::dispatch(socket_.get_executor(), [self = this->shared_from_this()] {
+    #ifdef URANUS_SSL
+            self->socket_.next_layer().close();
+    #else
+            self->socket_.close();
+    #endif
 
-        output_.cancel();
-        output_.close();
+            self->output_.cancel();
+            self->output_.close();
 
-        if (pipeline_ != nullptr) {
-            pipeline_->FireChannelInactive();
-        }
+            if (self->pipeline_ != nullptr) {
+                self->pipeline_->FireChannelInactive();
+            }
+        });
     }
 
     template<MessageType T>
     bool AbstractChannel<T>::IsRunning() const {
-        if (closed_.test(std::memory_order_acquire))
-            return false;
-
-#ifdef URANUS_SSL
-        return socket_.next_layer().is_open();
-#else
-        return socket_.is_open();
-#endif
+        return !closed_.test(std::memory_order_acquire);
     }
 
     template<MessageType T>
@@ -187,7 +182,7 @@ namespace uranus::network {
         if (msg == nullptr)
             return;
 
-        if (this->IsRunning() && output_.is_open()) {
+        if (this->IsRunning()) {
             output_.try_send_via_dispatch(error_code{}, std::move(msg));
         }
     }
@@ -239,7 +234,7 @@ namespace uranus::network {
     template<MessageType T>
     awaitable<void> AbstractChannel<T>::WriteLoop() {
         try {
-            while (this->IsRunning() && output_.is_open()) {
+            while (this->IsRunning()) {
                 auto [ec, handle] = co_await output_.async_receive();
 
                 if (ec == asio::error::operation_aborted ||
