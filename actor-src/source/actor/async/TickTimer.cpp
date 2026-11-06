@@ -12,9 +12,9 @@ namespace uranus::actor::async::detail {
     }
 
     BaseTickTimer::~BaseTickTimer() {
-        if (id_ > 0) {
-            shell_->TakeAsyncObject(id_, 0);
-        }
+        // if (id_ > 0) {
+        //     shell_->TakeAsyncObject(id_, 0);
+        // }
     }
 
     void BaseTickTimer::Cancel() {
