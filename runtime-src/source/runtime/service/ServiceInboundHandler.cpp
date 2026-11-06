@@ -37,7 +37,11 @@ namespace uranus::runtime {
     }
 
     void ServiceInboundHandler::OnHandleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
-        auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetService();
+        auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->GetServiceShell();
+        if (shell == nullptr)
+            return;
+
+        auto *ser = shell->GetService();
         if (ser == nullptr)
             return;
 
@@ -49,7 +53,21 @@ namespace uranus::runtime {
             }
             break;
             case EnvelopeType::kRequest: {
-                // TODO
+                if (const auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {
+                    int flag = 0;
+                    if ((evl.flag & static_cast<int>(EnvelopeFlag::kFromPlayer)) != 0)
+                        flag = static_cast<int>(EnvelopeFlag::kToPlayer);
+                    else if ((evl.flag & static_cast<int>(EnvelopeFlag::kFromService)) != 0)
+                        flag = static_cast<int>(EnvelopeFlag::kToService);
+
+                    if (flag != 0) {
+                        const auto from = evl.source;
+                        const auto sess = evl.extend;
+
+                        auto res = ser->OnRequest(evl.flag, evl.source, pkg->get());
+                        shell->SendResponse(flag, from, sess, std::move(res));
+                    }
+                }
             }
             break;
             default: break;
