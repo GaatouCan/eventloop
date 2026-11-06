@@ -55,7 +55,7 @@ namespace uranus::runtime {
             spdlog::error("Server bootstrap exception: {}", e.what());
         });
 
-        bootstrap_.Run(port, threads);
+        bootstrap_.Start(port, threads);
         SPDLOG_INFO("Server is listening on port: {}", port);
     }
 

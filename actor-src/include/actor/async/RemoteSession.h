@@ -58,7 +58,7 @@ namespace uranus::actor::async {
         [[nodiscard]] executor_type get_executor() const noexcept;
 
         template<completion_token_for<void(PackageUnique, error_code)> CompleteToken = asio::default_completion_token_t<executor_type>>
-        auto AsyncRemoteCall(int32_t flag, int16_t target, PackageUnique &&req, CompleteToken &&token = asio::default_completion_token_t<executor_type>{});
+        auto AsyncRemoteCall(int32_t flag, int64_t target, PackageUnique &&req, CompleteToken &&token = asio::default_completion_token_t<executor_type>{});
     };
 
     template<class Executor>
@@ -75,7 +75,7 @@ namespace uranus::actor::async {
     template<completion_token_for<void(PackageUnique, error_code)>CompleteToken>
     auto RemoteSession<Executor>::AsyncRemoteCall(
         int32_t flag,
-        int16_t target,
+        int64_t target,
         PackageUnique &&req,
         CompleteToken &&token
     ) {
