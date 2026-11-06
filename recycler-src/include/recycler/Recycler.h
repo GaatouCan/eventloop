@@ -227,6 +227,8 @@ namespace uranus::recycler {
                     if (num == 0)
                         break;
 
+                    data.usage -= static_cast<int64_t>(num);
+
                     while (num-- > 0) {
                         data.stack.push(std::move(bulk[num]));
                     }
