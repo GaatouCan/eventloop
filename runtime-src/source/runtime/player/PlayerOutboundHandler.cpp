@@ -16,7 +16,9 @@ namespace uranus::runtime {
     using actor::Envelope;
 
     int PlayerOutboundHandler::GetOutboundMask() const {
-        return static_cast<int>(PlayerShellHandlerMask::kSendPackage);
+        return static_cast<int>(PlayerShellHandlerMask::kSendPackage) |
+               static_cast<int>(PlayerShellHandlerMask::kSendRequest) |
+               static_cast<int>(PlayerShellHandlerMask::kSendResponse);
     }
 
     void PlayerOutboundHandler::SendPackage(

@@ -18,7 +18,9 @@ namespace uranus::runtime {
     using actor::kInvalidServiceID;
 
     int ServiceOutboundHandler::GetOutboundMask() const {
-        return static_cast<int>(ServiceShellHandlerMask::kSendPackage);
+        return static_cast<int>(ServiceShellHandlerMask::kSendPackage) |
+               static_cast<int>(ServiceShellHandlerMask::kSendRequest) |
+               static_cast<int>(ServiceShellHandlerMask::kSendResponse);
     }
 
     void ServiceOutboundHandler::SendPackage(
@@ -47,7 +49,7 @@ namespace uranus::runtime {
         } else if ((flag & static_cast<int>(EnvelopeFlag::kToPlayer)) != 0) {
             const auto *plr_mgr = GET_MODULE(shell, PlayerManager);
             if (const auto plr = plr_mgr->Find(target)) {
-                auto evl = Envelope::FromPackage((flag | static_cast<int>(EnvelopeFlag::kFromService)), sid,std::move(pkg));
+                auto evl = Envelope::FromPackage((flag | static_cast<int>(EnvelopeFlag::kFromService)), sid, std::move(pkg));
                 plr->PushEnvelope(std::move(evl));
             }
         } else if ((flag & static_cast<int>(EnvelopeFlag::kToClient)) != 0) {
@@ -76,7 +78,7 @@ namespace uranus::runtime {
             return;
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
-            if (target == (int64_t)sid)
+            if (target == (int64_t) sid)
                 return;
 
             if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
@@ -111,7 +113,7 @@ namespace uranus::runtime {
             return;
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
-            if (target == (int64_t)sid)
+            if (target == (int64_t) sid)
                 return;
             if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
                 if (const auto dest = mgr->Find(target)) {
