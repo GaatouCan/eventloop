@@ -73,7 +73,7 @@ namespace uranus::actor::async {
 
         template<class Handler>
         void RemoteSessionOperate<Handler>::Cancel(const error_code ec) {
-            this->Dispatch(nullptr, ec ? ec: AsyncActorShell::ErrorCode::kOperationCanceled);
+            this->Dispatch(nullptr, ec ? ec: AsyncErrorCode::kOperationCanceled);
         }
 
         template<class Handler>
