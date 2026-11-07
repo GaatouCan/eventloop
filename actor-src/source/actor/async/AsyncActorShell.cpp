@@ -3,11 +3,10 @@
 
 namespace uranus::actor::async {
     AsyncActorShell::ExecutorAdapter::ExecutorAdapter()
-        : shell_(nullptr),
-          enqueue_(false) {
+        : enqueue_(false) {
     }
 
-    AsyncActorShell::ExecutorAdapter::ExecutorAdapter(AsyncActorShell *shell)
+    AsyncActorShell::ExecutorAdapter::ExecutorAdapter(const shared_ptr<AsyncActorShell> &shell)
         : shell_(shell),
           enqueue_(false) {
     }
@@ -29,25 +28,25 @@ namespace uranus::actor::async {
     }
 
     AsyncActorShell::ExecutorAdapter::ExecutorAdapter(ExecutorAdapter &&rhs) noexcept
-        : shell_(rhs.shell_),
-          enqueue_(rhs.enqueue_) {
-        rhs.shell_ = nullptr;
+        : enqueue_(rhs.enqueue_) {
+        std::swap(shell_, rhs.shell_);
         rhs.enqueue_ = false;
     }
 
     AsyncActorShell::ExecutorAdapter &AsyncActorShell::ExecutorAdapter::operator=(ExecutorAdapter &&rhs) noexcept {
         if (this != &rhs) {
-            shell_ = rhs.shell_;
+            std::swap(shell_, rhs.shell_);
             enqueue_ = rhs.enqueue_;
 
-            rhs.shell_ = nullptr;
             rhs.enqueue_ = false;
         }
         return *this;
     }
 
     bool AsyncActorShell::ExecutorAdapter::operator==(const ExecutorAdapter &rhs) const noexcept {
-        return shell_ == rhs.shell_ && enqueue_ == rhs.enqueue_;
+        return enqueue_ == rhs.enqueue_
+            && !shell_.owner_before(rhs.shell_)
+            && !rhs.shell_.owner_before(shell_);
     }
 
     blocking_t AsyncActorShell::ExecutorAdapter::query(blocking_t) const noexcept {
@@ -57,7 +56,7 @@ namespace uranus::actor::async {
     }
 
     execution_context &AsyncActorShell::ExecutorAdapter::query(context_t) const noexcept {
-        return *shell_;
+        return *shell_.lock();
     }
 
     AsyncActorShell::ExecutorAdapter AsyncActorShell::ExecutorAdapter::require(blocking_t::never_t) const noexcept {
@@ -73,7 +72,9 @@ namespace uranus::actor::async {
     }
 
     AsyncActorShell *AsyncActorShell::ExecutorAdapter::GetActorShell() const {
-        return shell_;
+        if (shell_.expired())
+            return nullptr;
+        return shell_.lock().get();
     }
 
     AsyncActorShell::AsyncActorShell(GameWorld *world)
@@ -85,7 +86,7 @@ namespace uranus::actor::async {
     }
 
     AsyncActorShell::ExecutorAdapter AsyncActorShell::get_executor() {
-        return ExecutorAdapter{this};
+        return ExecutorAdapter{std::dynamic_pointer_cast<AsyncActorShell>(shared_from_this())};
     }
 
     int64_t AsyncActorShell::RegisterAsyncObject(AsyncObject *obj, const uint32_t count) {

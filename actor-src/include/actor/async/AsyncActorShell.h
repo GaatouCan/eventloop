@@ -17,6 +17,7 @@ namespace uranus::actor::async {
     using asio::execution_context;
     using asio::execution::blocking_t;
     using asio::execution::context_t;
+    using std::weak_ptr;
 
     class AsyncObject;
 
@@ -33,7 +34,7 @@ namespace uranus::actor::async {
         public:
             ExecutorAdapter();
 
-            explicit ExecutorAdapter(AsyncActorShell *shell);
+            explicit ExecutorAdapter(const shared_ptr<AsyncActorShell> &shell);
             ~ExecutorAdapter();
 
             ExecutorAdapter(const ExecutorAdapter &) noexcept;
@@ -56,7 +57,7 @@ namespace uranus::actor::async {
             [[nodiscard]] AsyncActorShell *GetActorShell() const;
 
         private:
-            AsyncActorShell * shell_;
+            weak_ptr<AsyncActorShell> shell_;
             bool enqueue_;
         };
 
@@ -85,13 +86,16 @@ namespace uranus::actor::async {
 
     template<class Func>
     void AsyncActorShell::ExecutorAdapter::execute(Func &&func) const {
-        assert(shell_ != nullptr);
-        if (!enqueue_ && shell_->RunInThread()) {
+        const auto shell = shell_.lock();
+        if (shell == nullptr)
+            return;
+
+        if (!enqueue_ && shell->RunInThread()) {
             std::invoke(func);
             return;
         }
 
-        shell_->PushRunnable(Runnable(std::forward<Func>(func)));
+        shell->PushRunnable(Runnable(std::forward<Func>(func)));
     }
 
     class ACTOR_API AsyncActorShellErrorCategory : public std::error_category {

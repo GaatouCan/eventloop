@@ -9,6 +9,7 @@ namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
     using Runnable = absl::AnyInvocable<void()>;
+    using std::variant;
 
     enum class EnvelopeType : uint16_t {
         kInvalid    = 0,
@@ -36,8 +37,9 @@ namespace uranus::actor {
 
         int64_t source = 0;
         int64_t extend = 0;
+        int64_t tick = -1;
 
-        std::variant<PackageUnique, absl::AnyInvocable<void()>> payload;
+        variant<PackageUnique, Runnable> payload;
 
         static Envelope FromPackage(
             int32_t flag,
