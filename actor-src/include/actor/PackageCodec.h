@@ -19,7 +19,7 @@ namespace uranus::actor {
 
     public:
         enum class ErrorCode {
-            kReadPayloadLength,
+            kReadPayloadLength = 1,
             kReadPayloadTooLong,
             kWriteHeaderLength,
             kWritePayloadLength,

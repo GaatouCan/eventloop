@@ -16,7 +16,7 @@ namespace uranus::actor::async {
     using std::error_code;
 
     enum class AsyncErrorCode {
-        kIdentAllocateFailed,
+        kIdentAllocateFailed = 1,
         kOperationCanceled,
         kShellShutdown,
         kTimeout,

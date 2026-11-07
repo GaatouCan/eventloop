@@ -2,10 +2,12 @@
 #include "runtime/player/PlayerManager.h"
 
 #include <actor/GameWorld.h>
+#include <actor/PackageCodec.h>
 #include <actor/player/PlayerChannel.h>
 #include <actor/player/PlayerShell.h>
 #include <network/ChannelHandlerContext.h>
 
+#include <asio/error.hpp>
 #include <spdlog/spdlog.h>
 
 
@@ -19,6 +21,7 @@ namespace uranus::runtime {
 
     int ClientInboundHandler::GetInboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kRead) |
+               static_cast<int>(ChannelHandlerMask::kErrorCode) |
                static_cast<int>(ChannelHandlerMask::kException);
     }
 
@@ -50,6 +53,30 @@ namespace uranus::runtime {
             auto evl = Envelope::FromPackage(kFlag, pid, std::move(pkg));
             plr->PushEnvelope(std::move(evl));
         }
+    }
+
+    void ClientInboundHandler::HandleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) {
+        if (!ec || ec == asio::error::operation_aborted)
+            return;
+
+        if (ec.category() == actor::PackageCodecErrorCategory::category()) {
+            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->GetChannel()), ec.message(), ec.value());
+            return;
+        }
+
+        if (ec == asio::error::eof ||
+            ec == asio::error::connection_reset ||
+            ec == asio::error::connection_aborted ||
+            ec == asio::error::broken_pipe ||
+            ec == asio::error::timed_out ||
+            ec == asio::error::not_connected
+        ) {
+            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->GetChannel()), ec.message(), ec.value());
+            ctx->Disconnect();
+            return;
+        }
+
+        ctx->FireErrorCode(ec);
     }
 
     void ClientInboundHandler::CaughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) {

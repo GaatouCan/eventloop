@@ -26,6 +26,7 @@ namespace uranus::runtime {
         [[nodiscard]] int GetInboundMask() const override;
 
         awaitable<void> ChannelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
+        void HandleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) override;
         void CaughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) override;
 
     private:
