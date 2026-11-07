@@ -17,8 +17,8 @@ namespace uranus::actor {
         Envelope evl;
 
         evl.type = EnvelopeType::kTimeout;
-        evl.source = tick;
         evl.extend = id;
+        evl.tick = tick;
 
         return evl;
     }
@@ -36,6 +36,7 @@ namespace uranus::actor {
         const int32_t flag,
         const int64_t src,
         const int64_t sess,
+        const uint32_t tick,
         PackageUnique &&pkg
     ) {
         Envelope evl;
@@ -44,6 +45,7 @@ namespace uranus::actor {
         evl.flag = flag;
         evl.source = src;
         evl.extend = sess;
+        evl.tick = tick;
         evl.payload = std::move(pkg);
 
         return evl;
@@ -53,6 +55,7 @@ namespace uranus::actor {
         const int32_t flag,
         const int64_t src,
         const int64_t session,
+        const uint32_t tick,
         PackageUnique &&pkg
     ) {
         Envelope evl;
@@ -61,6 +64,7 @@ namespace uranus::actor {
         evl.flag = flag;
         evl.source = src;
         evl.extend = session;
+        evl.tick = tick;
         evl.payload = std::move(pkg);
 
         return evl;

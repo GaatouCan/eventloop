@@ -1,7 +1,6 @@
 #pragma once
 
 #include "actor/async/AsyncActorShell.h"
-#include "actor/async/AsyncObject.h"
 
 #include <system_error>
 #include <utility>
@@ -13,36 +12,86 @@ namespace uranus::actor::async {
 
     namespace detail {
 
-        using std::error_code;
-        using asio::any_completion_handler;
+        template<class Handler>
+        class TickTimerOperate;
 
-        class ACTOR_API BaseTickTimer : public AsyncObject {
+        class ACTOR_API BaseTickTimer {
 
+            template<class>
+            friend class TickTimerOperate;
 
         public:
-            BaseTickTimer() = delete;
-
             explicit BaseTickTimer(AsyncActorShell *shell);
-            ~BaseTickTimer() override;
+            virtual ~BaseTickTimer();
 
             DISABLE_COPY_MOVE(BaseTickTimer)
 
-            void Cancel() override;
-            void Dispatch(uint32_t tick, error_code ec = {});
+        protected:
+            AsyncActorShell * const shell_;
+            int64_t id_;
+        };
+
+        class ACTOR_API BaseTickTimerOperate : public AsyncOperate {
+        public:
+            explicit BaseTickTimerOperate(BaseTickTimer *timer);
+            ~BaseTickTimerOperate() override;
+
+            virtual void Dispatch(uint32_t tick, std::error_code ec) = 0;
 
         protected:
-            AsyncActorShell *const shell_;
+            BaseTickTimer *timer_;
+        };
 
-            int64_t id_;
-            any_completion_handler<void(uint32_t, error_code)> handler_;
+        template<class Handler>
+        class TickTimerOperate : public BaseTickTimerOperate {
+
+        public:
+            using handler_type = Handler;
+
+            TickTimerOperate(BaseTickTimer *timer, Handler &&handler);
+            ~TickTimerOperate() override;
+
+            void Cancel() override;
+            void Dispatch(uint32_t tick, std::error_code ec) override;
+
+        private:
+            Handler handler_;
             bool completed_;
         };
+
+        template<class Handler>
+        TickTimerOperate<Handler>::TickTimerOperate(BaseTickTimer *timer, Handler &&handler)
+            : BaseTickTimerOperate(timer),
+              handler_(std::move(handler)),
+              completed_(false) {
+        }
+
+        template<class Handler>
+        TickTimerOperate<Handler>::~TickTimerOperate() {
+
+        }
+
+        template<class Handler>
+        void TickTimerOperate<Handler>::Cancel() {
+            this->Dispatch(0, AsyncActorShell::ErrorCode::kOperationCanceled);
+        }
+
+        template<class Handler>
+        void TickTimerOperate<Handler>::Dispatch(uint32_t tick, std::error_code ec) {
+            if (std::exchange(completed_, true))
+                return;
+
+            if (auto *timer = std::exchange(timer_, nullptr); timer != nullptr) {
+                timer->id_ = -1;
+            }
+
+            std::invoke(std::move(handler_), tick, ec);
+        }
     }
 
     using std::error_code;
     using asio::completion_token_for;
     using asio::completion_handler_for;
-
 
     template<class Executor = asio::any_io_executor>
     class TickTimer final : public detail::BaseTickTimer {
@@ -56,8 +105,11 @@ namespace uranus::actor::async {
         };
 
         explicit TickTimer(AsyncActorShell *shell);
+        ~TickTimer() override;
 
         [[nodiscard]] executor_type get_executor() const noexcept;
+
+        void Cancel();
 
         template<completion_token_for<void(uint32_t, error_code)> CompleteToken = asio::default_completion_token_t<executor_type>>
         auto AsyncWaitAfter(int64_t tick, CompleteToken &&token = asio::default_completion_token_t<executor_type>{});
@@ -72,6 +124,20 @@ namespace uranus::actor::async {
     }
 
     template<class Executor>
+    TickTimer<Executor>::~TickTimer() {
+        this->Cancel();
+    }
+
+    template<class Executor>
+    void TickTimer<Executor>::Cancel() {
+        if (id_ > 0) {
+            if (auto *op = shell_->FindOpearte(id_)) {
+                op->Cancel();
+            }
+        }
+    }
+
+    template<class Executor>
     TickTimer<Executor>::executor_type TickTimer<Executor>::get_executor() const noexcept {
         return executor_type{shell_->get_executor()};
     }
@@ -79,15 +145,10 @@ namespace uranus::actor::async {
     template<class Executor>
     template<completion_token_for<void(uint32_t, error_code)> CompleteToken>
     auto TickTimer<Executor>::AsyncWaitAfter(int64_t tick, CompleteToken &&token) {
-        auto init = [this](completion_handler_for<void(uint32_t, error_code)> auto handle, const int64_t t) mutable {
-            completed_ = false;
-            handler_ = std::move(handle);
-            id_ = shell_->RegisterAsyncObject(this, 1);
-            if (id_ <= -1) {
-                this->Dispatch(0, AsyncActorShell::ErrorCode::kIdentAllocateFailed);
-                return;
-            }
+        assert(id_ <= 0);
 
+        auto init = [this](completion_handler_for<void(uint32_t, error_code)> auto handle, const int64_t t) mutable {
+            id_ = shell_->CreateOpearte<detail::TickTimerOperate<decltype(handle)>>(this, std::move(handle));
             shell_->ExpiresAfter(t, id_);
         };
 
@@ -97,15 +158,10 @@ namespace uranus::actor::async {
     template<class Executor>
     template<completion_token_for<void(uint32_t, error_code)> CompleteToken>
     auto TickTimer<Executor>::AsyncWaitAUntil(int64_t tick, CompleteToken &&token) {
-        auto init = [this](completion_handler_for<void(uint32_t, error_code)> auto handle, const int64_t t) mutable {
-            completed_ = false;
-            handler_ = std::move(handle);
-            id_ = shell_->RegisterAsyncObject(this);
-            if (id_ <= -1) {
-                this->Dispatch(0, AsyncActorShell::ErrorCode::kIdentAllocateFailed);
-                return;
-            }
+        assert(id_ <= 0);
 
+        auto init = [this](completion_handler_for<void(uint32_t, error_code)> auto handle, const int64_t t) mutable {
+            id_ = shell_->CreateOpearte<detail::TickTimerOperate<decltype(handle)>>(this, std::move(handle));
             shell_->ExpiresAt(t, id_);
         };
 

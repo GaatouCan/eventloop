@@ -1,7 +1,14 @@
 #include "actor/async/AsyncActorShell.h"
-#include "actor/async/AsyncObject.h"
 
 namespace uranus::actor::async {
+    namespace detail {
+        AsyncOperate::AsyncOperate() {
+        }
+
+        AsyncOperate::~AsyncOperate() {
+        }
+    }
+
     AsyncActorShell::ExecutorAdapter::ExecutorAdapter()
         : enqueue_(false) {
     }
@@ -45,8 +52,8 @@ namespace uranus::actor::async {
 
     bool AsyncActorShell::ExecutorAdapter::operator==(const ExecutorAdapter &rhs) const noexcept {
         return enqueue_ == rhs.enqueue_
-            && !shell_.owner_before(rhs.shell_)
-            && !rhs.shell_.owner_before(shell_);
+               && !shell_.owner_before(rhs.shell_)
+               && !rhs.shell_.owner_before(shell_);
     }
 
     blocking_t AsyncActorShell::ExecutorAdapter::query(blocking_t) const noexcept {
@@ -89,39 +96,50 @@ namespace uranus::actor::async {
         return ExecutorAdapter{std::dynamic_pointer_cast<AsyncActorShell>(shared_from_this())};
     }
 
-    int64_t AsyncActorShell::RegisterAsyncObject(AsyncObject *obj, const uint32_t count) {
-        if (obj == nullptr)
-            return -1;
+    // int64_t AsyncActorShell::RegisterAsyncObject(AsyncObject *obj, const uint32_t count) {
+    //     if (obj == nullptr)
+    //         return -1;
+    //
+    //     assert(count > 0);
+    //
+    //     const auto id = id_alloc_.AcquireID();
+    //     const auto [it, res] = obj_map_.try_emplace(id, PendingNode{.obj = obj, .count = count});
+    //
+    //     if (res)
+    //         return id;
+    //
+    //     return -1;
+    // }
+    //
+    // AsyncObject *AsyncActorShell::TakeAsyncObject(const int64_t id, uint32_t sub) {
+    //     const auto it = obj_map_.find(id);
+    //     if (it == obj_map_.end()) {
+    //         return nullptr;
+    //     }
+    //
+    //     auto &[ptr, count] = it->second;
+    //
+    //     auto *res = ptr;
+    //     ptr = nullptr;
+    //
+    //     count = sub > count ? 0 : count - sub;
+    //     if (count == 0) {
+    //         id_alloc_.RecycleID(id);
+    //         obj_map_.erase(it);
+    //     }
+    //
+    //     return res;
+    // }
 
-        assert(count > 0);
-
-        const auto id = id_alloc_.AcquireID();
-        const auto [it, res] = obj_map_.try_emplace(id, PendingNode{.obj = obj, .count = count});
-
-        if (res)
-            return id;
-
-        return -1;
+    detail::AsyncOperate *AsyncActorShell::FindOpearte(const int64_t id) {
+        const auto it = obj_map_.find(id);
+        return it != obj_map_.end() ? it->second.get() : nullptr;
     }
 
-    AsyncObject *AsyncActorShell::TakeAsyncObject(const int64_t id, uint32_t sub) {
-        const auto it = obj_map_.find(id);
-        if (it == obj_map_.end()) {
-            return nullptr;
-        }
-
-        auto &[ptr, count] = it->second;
-
-        auto *res = ptr;
-        ptr = nullptr;
-
-        count = sub > count ? 0 : count - sub;
-        if (count == 0) {
+    void AsyncActorShell::ReleaseOpearte(const int64_t id) {
+        if (obj_map_.erase(id) > 0) {
             id_alloc_.RecycleID(id);
-            obj_map_.erase(it);
         }
-
-        return res;
     }
 
     void AsyncActorShell::HandleExecutable(Envelope &&evl) {
@@ -129,11 +147,11 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::Dispose() {
-        for (const auto &[obj, _]: obj_map_ | std::views::values) {
-            if (obj != nullptr) {
-                obj->Cancel();
-            }
-        }
+        // for (const auto &[obj, _]: obj_map_ | std::views::values) {
+        //     if (obj != nullptr) {
+        //         obj->Cancel();
+        //     }
+        // }
         AbstractActorShell::Dispose();
     }
 

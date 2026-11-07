@@ -12,17 +12,7 @@ namespace uranus::actor::async {
 
         switch (evl.type) {
             case EnvelopeType::kResponse: {
-                auto *obj = shell->TakeAsyncObject(evl.extend);
-                if (obj == nullptr)
-                    return;
-
-                auto *sess = dynamic_cast<detail::BaseRemoteSession *>(obj);
-                if (sess == nullptr)
-                    return;
-
-                if (auto *res = std::get_if<PackageUnique>(&evl.payload)) {
-                    sess->Dispatch(std::move(*res));
-                }
+                // TODO:
             }
             break;
             case EnvelopeType::kRunnable: {
@@ -32,15 +22,11 @@ namespace uranus::actor::async {
             }
             break;
             case EnvelopeType::kTimeout: {
-                auto *obj = shell->TakeAsyncObject(evl.extend);
-                if (obj == nullptr)
-                    return;
-
-                if (auto *timer = dynamic_cast<detail::BaseTickTimer *>(obj)) {
-                    timer->Dispatch(static_cast<uint32_t>(evl.source), error_code{});
-                }
-                else if (auto *sess = dynamic_cast<detail::BaseRemoteSession *>(obj)) {
-                    sess->Dispatch(nullptr, AsyncActorShell::ErrorCode::kTimeout);
+                if (auto *op = shell->FindOpearte(evl.extend)) {
+                    if (auto *timeout = dynamic_cast<detail::BaseTickTimerOperate *>(op)) {
+                        timeout->Dispatch(static_cast<uint32_t>(evl.tick), std::error_code{});
+                        shell->ReleaseOpearte(evl.extend);
+                    }
                 }
             }
             break;

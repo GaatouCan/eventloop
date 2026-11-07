@@ -19,14 +19,20 @@ namespace uranus::actor::async {
     using asio::execution::context_t;
     using std::weak_ptr;
 
-    class AsyncObject;
+    namespace detail {
+        class ACTOR_API AsyncOperate {
+
+        public:
+            AsyncOperate();
+            virtual ~AsyncOperate();
+
+            DISABLE_COPY_MOVE(AsyncOperate);
+
+            virtual void Cancel() = 0;
+        };
+    }
 
     class ACTOR_API AsyncActorShell : public AbstractActorShell, public execution_context {
-
-        struct PendingNode final {
-            AsyncObject *obj = nullptr;
-            uint32_t count = 0;
-        };
 
     public:
         class ExecutorAdapter {
@@ -72,8 +78,13 @@ namespace uranus::actor::async {
 
         ExecutorAdapter get_executor();
 
-        int64_t RegisterAsyncObject(AsyncObject *obj, uint32_t count = 1);
-        AsyncObject *TakeAsyncObject(int64_t id, uint32_t sub = 1);
+        template<class Operate, class ... Args>
+        requires std::derived_from<Operate, detail::AsyncOperate>
+        int64_t CreateOpearte(Args &&... args);
+
+        detail::AsyncOperate *FindOpearte(int64_t id);
+
+        void ReleaseOpearte(int64_t id);
 
     protected:
         void HandleExecutable(Envelope &&evl) override;
@@ -81,7 +92,7 @@ namespace uranus::actor::async {
 
     private:
         IdentAllocator<int64_t, false> id_alloc_;
-        flat_hash_map<int64_t, PendingNode> obj_map_;
+        flat_hash_map<int64_t, unique_ptr<detail::AsyncOperate>> obj_map_;
     };
 
     template<class Func>
@@ -96,6 +107,18 @@ namespace uranus::actor::async {
         }
 
         shell->PushRunnable(Runnable(std::forward<Func>(func)));
+    }
+
+    template<class Operate, class ... Args>
+    requires std::derived_from<Operate, detail::AsyncOperate>
+    int64_t AsyncActorShell::CreateOpearte(Args &&...args) {
+        auto op = make_unique<Operate>(std::forward<Args>(args)...);
+        auto *ptr = op.get();
+
+        const auto id = id_alloc_.AcquireID();
+        const auto [_, res] = obj_map_.try_emplace(id, std::move(op));
+
+        return res ? id : -1;
     }
 
     class ACTOR_API AsyncActorShellErrorCategory : public std::error_category {

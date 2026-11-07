@@ -51,6 +51,7 @@ namespace uranus::actor {
             int32_t flag,
             int64_t src,
             int64_t sess,
+            uint32_t tick,
             PackageUnique &&pkg
         );
 
@@ -58,6 +59,7 @@ namespace uranus::actor {
             int32_t flag,
             int64_t src,
             int64_t session,
+            uint32_t tick,
             PackageUnique &&pkg
         );
 
