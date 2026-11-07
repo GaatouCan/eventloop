@@ -8,13 +8,14 @@
 namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
+    using Runnable = absl::AnyInvocable<void()>;
 
     enum class EnvelopeType : uint16_t {
         kInvalid    = 0,
         kPackage    = 1,
         kRequest    = 2,
         kResponse   = 3,
-        kFunctor    = 4,
+        kRunnable   = 4,
         kTimer      = 5,
     };
 
@@ -60,6 +61,6 @@ namespace uranus::actor {
 
         static Envelope FromTimer(int64_t id, uint32_t tick);
 
-        static Envelope FromFunctor(absl::AnyInvocable<void()> &&func);
+        static Envelope FromRunnable(Runnable &&func);
     };
 }

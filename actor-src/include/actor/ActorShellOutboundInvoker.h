@@ -7,8 +7,8 @@
 namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
+    using Runnable = absl::AnyInvocable<void()>;
     using std::string;
-    using absl::AnyInvocable;
 
     class GameWorld;
     class ServerModule;
@@ -30,7 +30,7 @@ namespace uranus::actor {
         virtual void SendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) = 0;
         virtual void SendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) = 0;
 
-        virtual void PushFunctor(AnyInvocable<void()> &&func) = 0;
+        virtual void PushRunnable(Runnable &&func) = 0;
     };
 
     template<class T>

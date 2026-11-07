@@ -25,7 +25,7 @@ namespace uranus::actor::async {
                 }
             }
             break;
-            case EnvelopeType::kFunctor: {
+            case EnvelopeType::kRunnable: {
                 if (auto *func = std::get_if<AnyInvocable<void()>>(&evl.payload)) {
                     std::invoke(std::move(*func));
                 }

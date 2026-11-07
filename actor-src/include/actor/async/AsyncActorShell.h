@@ -91,8 +91,7 @@ namespace uranus::actor::async {
             return;
         }
 
-        auto evl = Envelope::FromFunctor(absl::AnyInvocable<void()>(std::forward<Func>(func)));
-        shell_->PushEnvelope(std::move(evl));
+        shell_->PushRunnable(Runnable(std::forward<Func>(func)));
     }
 
     class ACTOR_API AsyncActorShellErrorCategory : public std::error_category {

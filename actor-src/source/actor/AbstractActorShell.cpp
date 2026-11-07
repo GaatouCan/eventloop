@@ -50,8 +50,8 @@ namespace uranus::actor {
         pipeline_->SendResponse(flag, target, sess, std::move(pkg));
     }
 
-    void AbstractActorShell::PushFunctor(AnyInvocable<void()> &&func) {
-        auto evl = Envelope::FromFunctor(std::move(func));
+    void AbstractActorShell::PushRunnable(Runnable &&func) {
+        auto evl = Envelope::FromRunnable(std::move(func));
         PushEnvelope(std::move(evl));
     }
 

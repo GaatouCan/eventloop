@@ -266,7 +266,7 @@ namespace uranus::actor {
         handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 
-    void DefaultServiceShellHandlerContext::PushFunctor(AnyInvocable<void()> &&func) {
-        GetServiceShell()->PushFunctor(std::move(func));
+    void DefaultServiceShellHandlerContext::PushRunnable(Runnable &&func) {
+        GetServiceShell()->PushRunnable(std::move(func));
     }
 };

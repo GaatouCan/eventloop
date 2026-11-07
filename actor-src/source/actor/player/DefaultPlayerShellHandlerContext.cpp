@@ -256,8 +256,8 @@ namespace uranus::actor {
         handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
     }
 
-    void DefaultPlayerShellHandlerContext::PushFunctor(AnyInvocable<void()> &&func) {
-        GetPlayerShell()->PushFunctor(std::move(func));
+    void DefaultPlayerShellHandlerContext::PushRunnable(Runnable &&func) {
+        GetPlayerShell()->PushRunnable(std::move(func));
     }
 
     AbstractActorShell *DefaultPlayerShellHandlerContext::GetActorShell() const {

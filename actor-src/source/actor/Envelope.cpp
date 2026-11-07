@@ -23,10 +23,10 @@ namespace uranus::actor {
         return evl;
     }
 
-    Envelope Envelope::FromFunctor(absl::AnyInvocable<void()> &&func) {
+    Envelope Envelope::FromRunnable(absl::AnyInvocable<void()> &&func) {
         Envelope evl;
 
-        evl.type = EnvelopeType::kFunctor;
+        evl.type = EnvelopeType::kRunnable;
         evl.payload = std::move(func);
 
         return evl;
