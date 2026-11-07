@@ -149,7 +149,7 @@ namespace uranus::actor::async {
     void AsyncActorShell::Dispose() {
         for (const auto &obj: oper_map_ | std::views::values) {
             if (obj != nullptr) {
-                obj->Cancel();
+                obj->Cancel(AsyncErrorCode::kShellShutdown);
             }
         }
         oper_map_.clear();
@@ -157,12 +157,14 @@ namespace uranus::actor::async {
     }
 
     std::string AsyncActorShellErrorCategory::message(int val) const {
-        switch (static_cast<AsyncActorShell::ErrorCode>(val)) {
-            case AsyncActorShell::ErrorCode::kIdentAllocateFailed:
+        switch (static_cast<AsyncErrorCode>(val)) {
+            case AsyncErrorCode::kIdentAllocateFailed:
                 return "Shell failed to allocate identify";
-            case AsyncActorShell::ErrorCode::kOperationCanceled:
+            case AsyncErrorCode::kOperationCanceled:
                 return "Operation canceled";
-            case AsyncActorShell::ErrorCode::kTimeout:
+            case AsyncErrorCode::kShellShutdown:
+                return "Actor shell has shutdown";
+            case AsyncErrorCode::kTimeout:
                 return "Timeout";
         }
         return "";

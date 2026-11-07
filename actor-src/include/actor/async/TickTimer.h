@@ -35,7 +35,7 @@ namespace uranus::actor::async {
             explicit BaseTickTimerOperate(BaseTickTimer *timer);
             ~BaseTickTimerOperate() override;
 
-            virtual void Dispatch(uint32_t tick, std::error_code ec) = 0;
+            virtual void Dispatch(uint32_t tick, error_code ec) = 0;
 
         protected:
             BaseTickTimer *timer_;
@@ -50,8 +50,8 @@ namespace uranus::actor::async {
             TickTimerOperate(BaseTickTimer *timer, Handler &&handler);
             ~TickTimerOperate() override;
 
-            void Cancel() override;
-            void Dispatch(uint32_t tick, std::error_code ec) override;
+            void Cancel(error_code ec) override;
+            void Dispatch(uint32_t tick, error_code ec) override;
 
         private:
             Handler handler_;
@@ -71,12 +71,12 @@ namespace uranus::actor::async {
         }
 
         template<class Handler>
-        void TickTimerOperate<Handler>::Cancel() {
-            this->Dispatch(0, AsyncActorShell::ErrorCode::kOperationCanceled);
+        void TickTimerOperate<Handler>::Cancel(const error_code ec) {
+            this->Dispatch(0, ec ? ec : AsyncErrorCode::kOperationCanceled);
         }
 
         template<class Handler>
-        void TickTimerOperate<Handler>::Dispatch(uint32_t tick, std::error_code ec) {
+        void TickTimerOperate<Handler>::Dispatch(uint32_t tick, error_code ec) {
             if (std::exchange(completed_, true))
                 return;
 
@@ -88,7 +88,6 @@ namespace uranus::actor::async {
         }
     }
 
-    using std::error_code;
     using asio::completion_token_for;
     using asio::completion_handler_for;
 

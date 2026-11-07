@@ -39,7 +39,7 @@ namespace uranus::actor::async {
             explicit BaseRemoteSessionOperate(BaseRemoteSession *sess);
             ~BaseRemoteSessionOperate() override;
 
-            virtual void Dispatch(PackageUnique &&pkg, std::error_code ec) = 0;
+            virtual void Dispatch(PackageUnique &&pkg, error_code ec) = 0;
 
         protected:
             BaseRemoteSession *sess_;
@@ -52,8 +52,8 @@ namespace uranus::actor::async {
             RemoteSessionOperate(BaseRemoteSession *sess, Handler &&handler);
             ~RemoteSessionOperate() override;
 
-            void Cancel() override;
-            void Dispatch(PackageUnique &&pkg, std::error_code ec) override;
+            void Cancel(error_code ec) override;
+            void Dispatch(PackageUnique &&pkg, error_code ec) override;
 
         private:
             Handler handler_;
@@ -72,12 +72,12 @@ namespace uranus::actor::async {
         }
 
         template<class Handler>
-        void RemoteSessionOperate<Handler>::Cancel() {
-            this->Dispatch(nullptr, AsyncActorShell::ErrorCode::kOperationCanceled);
+        void RemoteSessionOperate<Handler>::Cancel(const error_code ec) {
+            this->Dispatch(nullptr, ec ? ec: AsyncActorShell::ErrorCode::kOperationCanceled);
         }
 
         template<class Handler>
-        void RemoteSessionOperate<Handler>::Dispatch(PackageUnique &&pkg, std::error_code ec) {
+        void RemoteSessionOperate<Handler>::Dispatch(PackageUnique &&pkg, error_code ec) {
             if (std::exchange(completed_, true))
                 return;
 

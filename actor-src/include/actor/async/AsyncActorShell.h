@@ -13,6 +13,39 @@
 
 namespace uranus::actor::async {
 
+    using std::error_code;
+
+    enum class AsyncErrorCode {
+        kIdentAllocateFailed,
+        kOperationCanceled,
+        kShellShutdown,
+        kTimeout,
+    };
+
+    class ACTOR_API AsyncActorShellErrorCategory : public std::error_category {
+    public:
+        [[nodiscard]] constexpr const char *name() const noexcept override {
+            return "AsyncActorShellErrorCategory";
+        }
+
+        [[nodiscard]] std::string message(int val) const override;
+
+        static const std::error_category &category() noexcept {
+            static AsyncActorShellErrorCategory _inst;
+            return _inst;
+        }
+    };
+
+    inline error_code make_error_code(AsyncErrorCode ec) noexcept {
+        return { static_cast<int>(ec), AsyncActorShellErrorCategory::category() };
+    }
+}
+
+template<>
+struct std::is_error_code_enum<uranus::actor::async::AsyncErrorCode> : true_type {};
+
+namespace uranus::actor::async {
+
     using absl::flat_hash_map;
     using asio::execution_context;
     using asio::execution::blocking_t;
@@ -28,7 +61,7 @@ namespace uranus::actor::async {
 
             DISABLE_COPY_MOVE(AsyncOperate);
 
-            virtual void Cancel() = 0;
+            virtual void Cancel(error_code ec = AsyncErrorCode::kOperationCanceled) = 0;
         };
     }
 
@@ -70,12 +103,6 @@ namespace uranus::actor::async {
         explicit AsyncActorShell(GameWorld *world);
         ~AsyncActorShell() override;
 
-        enum class ErrorCode {
-            kIdentAllocateFailed,
-            kOperationCanceled,
-            kTimeout,
-        };
-
         ExecutorAdapter get_executor();
 
         template<class Operate, class ... Args>
@@ -112,6 +139,9 @@ namespace uranus::actor::async {
     template<class Operate, class ... Args>
     requires std::derived_from<Operate, detail::AsyncOperate>
     int64_t AsyncActorShell::CreateOpearte(Args &&...args) {
+        if (!this->IsRunning())
+            return -1;
+
         auto op = make_unique<Operate>(std::forward<Args>(args)...);
         auto *ptr = op.get();
 
@@ -120,25 +150,4 @@ namespace uranus::actor::async {
 
         return res ? id : -1;
     }
-
-    class ACTOR_API AsyncActorShellErrorCategory : public std::error_category {
-    public:
-        [[nodiscard]] constexpr const char *name() const noexcept override {
-            return "AsyncActorShellErrorCategory";
-        }
-
-        [[nodiscard]] std::string message(int val) const override;
-
-        static const std::error_category &category() noexcept {
-            static AsyncActorShellErrorCategory _inst;
-            return _inst;
-        }
-    };
-
-    inline std::error_code make_error_code(AsyncActorShell::ErrorCode ec) noexcept {
-        return { static_cast<int>(ec), AsyncActorShellErrorCategory::category() };
-    }
 }
-
-template<>
-struct std::is_error_code_enum<uranus::actor::async::AsyncActorShell::ErrorCode> : true_type {};

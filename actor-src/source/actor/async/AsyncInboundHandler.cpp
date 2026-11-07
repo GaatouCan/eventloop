@@ -44,7 +44,7 @@ namespace uranus::actor::async {
                         timeout->Dispatch(static_cast<uint32_t>(evl.tick), std::error_code{});
                         shell->ReleaseOpearte(evl.extend);
                     } else if (auto *sess = dynamic_cast<detail::BaseRemoteSessionOperate *>(op)) {
-                        sess->Dispatch(nullptr, AsyncActorShell::ErrorCode::kTimeout);
+                        sess->Dispatch(nullptr, AsyncErrorCode::kTimeout);
                         shell->ReleaseOpearte(evl.extend);
                     }
                 }
