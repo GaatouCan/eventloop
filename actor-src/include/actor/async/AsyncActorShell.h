@@ -92,7 +92,7 @@ namespace uranus::actor::async {
 
     private:
         IdentAllocator<int64_t, false> id_alloc_;
-        flat_hash_map<int64_t, unique_ptr<detail::AsyncOperate>> obj_map_;
+        flat_hash_map<int64_t, unique_ptr<detail::AsyncOperate>> oper_map_;
     };
 
     template<class Func>
@@ -116,7 +116,7 @@ namespace uranus::actor::async {
         auto *ptr = op.get();
 
         const auto id = id_alloc_.AcquireID();
-        const auto [_, res] = obj_map_.try_emplace(id, std::move(op));
+        const auto [_, res] = oper_map_.try_emplace(id, std::move(op));
 
         return res ? id : -1;
     }

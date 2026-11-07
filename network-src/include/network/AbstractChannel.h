@@ -183,7 +183,7 @@ namespace uranus::network {
             return;
 
         if (this->IsRunning()) {
-            output_.try_send_via_dispatch(error_code{}, std::move(msg));
+            const auto res = output_.try_send_via_dispatch(error_code{}, std::move(msg));
         }
     }
 

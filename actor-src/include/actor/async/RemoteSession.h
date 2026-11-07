@@ -63,7 +63,7 @@ namespace uranus::actor::async {
         template<class Handler>
         RemoteSessionOperate<Handler>::RemoteSessionOperate(BaseRemoteSession *sess, Handler &&handler)
             : BaseRemoteSessionOperate(sess),
-              handler_(handler),
+              handler_(std::move(handler)),
               completed_(false) {
         }
 

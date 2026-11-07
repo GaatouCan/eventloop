@@ -20,8 +20,11 @@ namespace uranus::actor::async {
                 if (sess == nullptr)
                     return;
 
+                if (evl.tick < 0)
+                    return;
+
                 const auto cur = shell->GetCurrentTick();
-                if (std::abs(cur - evl.tick) >= detail::kRemoteSessionTimeoutTick)
+                if (cur - static_cast<uint32_t>(evl.tick) >= detail::kRemoteSessionTimeoutTick)
                     return;
 
                 if (auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {

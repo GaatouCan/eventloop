@@ -132,12 +132,12 @@ namespace uranus::actor::async {
     // }
 
     detail::AsyncOperate *AsyncActorShell::FindOpearte(const int64_t id) {
-        const auto it = obj_map_.find(id);
-        return it != obj_map_.end() ? it->second.get() : nullptr;
+        const auto it = oper_map_.find(id);
+        return it != oper_map_.end() ? it->second.get() : nullptr;
     }
 
     void AsyncActorShell::ReleaseOpearte(const int64_t id) {
-        if (obj_map_.erase(id) > 0) {
+        if (oper_map_.erase(id) > 0) {
             id_alloc_.RecycleID(id);
         }
     }
@@ -147,11 +147,12 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::Dispose() {
-        // for (const auto &[obj, _]: obj_map_ | std::views::values) {
-        //     if (obj != nullptr) {
-        //         obj->Cancel();
-        //     }
-        // }
+        for (const auto &obj: oper_map_ | std::views::values) {
+            if (obj != nullptr) {
+                obj->Cancel();
+            }
+        }
+        oper_map_.clear();
         AbstractActorShell::Dispose();
     }
 
