@@ -2,11 +2,8 @@
 
 #include "actor/Package.h"
 #include "actor/async/AsyncActorShell.h"
-#include "actor/async/AsyncObject.h"
 
-#include <asio/any_completion_handler.hpp>
 #include <asio/any_io_executor.hpp>
-
 
 namespace uranus::actor::async {
 
@@ -15,28 +12,81 @@ namespace uranus::actor::async {
 
     namespace detail {
 
-        using asio::any_completion_handler;
+        constexpr static unsigned int kRemoteSessionTimeoutTick = 30 * 100; // 30 seconds
 
-        class ACTOR_API BaseRemoteSession : public AsyncObject {
+        template<class Handler>
+        class RemoteSessionOperate;
+
+        class ACTOR_API BaseRemoteSession {
+
+            template<class>
+            friend class RemoteSessionOperate;
 
         public:
-            BaseRemoteSession() = delete;
-
             explicit BaseRemoteSession(AsyncActorShell *shell);
-            ~BaseRemoteSession() override;
+            virtual ~BaseRemoteSession();
 
             DISABLE_COPY_MOVE(BaseRemoteSession)
 
-            void Cancel() override;
-            void Dispatch(PackageUnique &&pkg, error_code ec = {});
+        protected:
+            AsyncActorShell *const shell_;
+            int64_t id_;
+        };
+
+        class ACTOR_API BaseRemoteSessionOperate : public AsyncOperate {
+
+        public:
+            explicit BaseRemoteSessionOperate(BaseRemoteSession *sess);
+            ~BaseRemoteSessionOperate() override;
+
+            virtual void Dispatch(PackageUnique &&pkg, std::error_code ec) = 0;
 
         protected:
-            AsyncActorShell * const shell_;
+            BaseRemoteSession *sess_;
+        };
 
-            int64_t id_;
-            any_completion_handler<void(PackageUnique, error_code)> handler_;
+        template<class Handler>
+        class RemoteSessionOperate final : public BaseRemoteSessionOperate {
+
+        public:
+            RemoteSessionOperate(BaseRemoteSession *sess, Handler &&handler);
+            ~RemoteSessionOperate() override;
+
+            void Cancel() override;
+            void Dispatch(PackageUnique &&pkg, std::error_code ec) override;
+
+        private:
+            Handler handler_;
             bool completed_;
         };
+
+        template<class Handler>
+        RemoteSessionOperate<Handler>::RemoteSessionOperate(BaseRemoteSession *sess, Handler &&handler)
+            : BaseRemoteSessionOperate(sess),
+              handler_(handler),
+              completed_(false) {
+        }
+
+        template<class Handler>
+        RemoteSessionOperate<Handler>::~RemoteSessionOperate() {
+        }
+
+        template<class Handler>
+        void RemoteSessionOperate<Handler>::Cancel() {
+            this->Dispatch(nullptr, AsyncActorShell::ErrorCode::kOperationCanceled);
+        }
+
+        template<class Handler>
+        void RemoteSessionOperate<Handler>::Dispatch(PackageUnique &&pkg, std::error_code ec) {
+            if (std::exchange(completed_, true))
+                return;
+
+            if (auto *sess = std::exchange(sess_, nullptr); sess != nullptr) {
+                sess->id_ = -1;
+            }
+
+            std::invoke(std::move(handler_), std::move(pkg), ec);
+        }
     }
 
     using asio::completion_token_for;
@@ -54,8 +104,11 @@ namespace uranus::actor::async {
         };
 
         explicit RemoteSession(AsyncActorShell *shell);
+        ~RemoteSession() override;
 
         [[nodiscard]] executor_type get_executor() const noexcept;
+
+        void Cancel();
 
         template<completion_token_for<void(PackageUnique, error_code)> CompleteToken = asio::default_completion_token_t<executor_type>>
         auto AsyncRemoteCall(int32_t flag, int64_t target, PackageUnique &&req, CompleteToken &&token = asio::default_completion_token_t<executor_type>{});
@@ -64,6 +117,20 @@ namespace uranus::actor::async {
     template<class Executor>
     RemoteSession<Executor>::RemoteSession(AsyncActorShell *shell)
         : BaseRemoteSession(shell) {
+    }
+
+    template<class Executor>
+    RemoteSession<Executor>::~RemoteSession() {
+        this->Cancel();
+    }
+
+    template<class Executor>
+    void RemoteSession<Executor>::Cancel() {
+        if (id_ > 0) {
+            if (auto *op = shell_->FindOpearte(id_)) {
+                op->Cancel();
+            }
+        }
     }
 
     template<class Executor>
@@ -79,23 +146,16 @@ namespace uranus::actor::async {
         PackageUnique &&req,
         CompleteToken &&token
     ) {
+        assert(id_ <= 0);
         auto init = [this](
             completion_handler_for<void(PackageUnique, error_code)> auto handle,
             const int32_t f,
             const int64_t t,
             PackageUnique &&r
         ) mutable {
-            completed_ = false;
-            handler_ = std::move(handle);
-            id_ = shell_->RegisterAsyncObject(this, 2);
-
-            if (id_ <= -1) {
-                this->Dispatch(nullptr, AsyncActorShell::ErrorCode::kIdentAllocateFailed);
-                return;
-            }
-
+            id_ = shell_->CreateOpearte<detail::RemoteSessionOperate<decltype(handle)>>(this, std::move(handle));
             shell_->SendRequest(f, t, id_, std::move(r));
-            shell_->ExpiresAfter(5 * 100, id_);
+            shell_->ExpiresAfter(detail::kRemoteSessionTimeoutTick, id_);
         };
 
         return asio::async_initiate<CompleteToken, void(PackageUnique, error_code)>(init, token, flag, target, std::move(req));

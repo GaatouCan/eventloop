@@ -12,11 +12,25 @@ namespace uranus::actor::async {
 
         switch (evl.type) {
             case EnvelopeType::kResponse: {
-                // TODO:
+                auto *op = shell->FindOpearte(evl.extend);
+                if (op == nullptr)
+                    return;
+
+                auto *sess = dynamic_cast<detail::BaseRemoteSessionOperate *>(op);
+                if (sess == nullptr)
+                    return;
+
+                const auto cur = shell->GetCurrentTick();
+                if (std::abs(cur - evl.tick) >= detail::kRemoteSessionTimeoutTick)
+                    return;
+
+                if (auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {
+                    sess->Dispatch(std::move(*pkg), std::error_code{});
+                }
             }
             break;
             case EnvelopeType::kRunnable: {
-                if (auto *func = std::get_if<AnyInvocable<void()>>(&evl.payload)) {
+                if (auto *func = std::get_if<Runnable>(&evl.payload)) {
                     std::invoke(std::move(*func));
                 }
             }
@@ -25,6 +39,9 @@ namespace uranus::actor::async {
                 if (auto *op = shell->FindOpearte(evl.extend)) {
                     if (auto *timeout = dynamic_cast<detail::BaseTickTimerOperate *>(op)) {
                         timeout->Dispatch(static_cast<uint32_t>(evl.tick), std::error_code{});
+                        shell->ReleaseOpearte(evl.extend);
+                    } else if (auto *sess = dynamic_cast<detail::BaseRemoteSessionOperate *>(op)) {
+                        sess->Dispatch(nullptr, AsyncActorShell::ErrorCode::kTimeout);
                         shell->ReleaseOpearte(evl.extend);
                     }
                 }

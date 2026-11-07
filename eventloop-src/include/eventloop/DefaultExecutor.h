@@ -79,6 +79,8 @@ namespace uranus::eventloop {
         void ExpiresAfter(int64_t tick, int64_t id) override;
         void ExpiresAt(int64_t tick, int64_t id) override;
 
+        uint32_t GetCurrentTick() const override;
+
     protected:
         [[nodiscard]] DefaultEventLoop<Ex> *GetDefaultEventLoop() const;
 

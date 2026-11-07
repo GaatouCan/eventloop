@@ -40,6 +40,8 @@ namespace uranus::eventloop {
         virtual void ExpiresAfter(int64_t tick, int64_t id) = 0;
         virtual void ExpiresAt(int64_t tick, int64_t id) = 0;
 
+        virtual uint32_t GetCurrentTick() const = 0;
+
     protected:
         virtual void OnTimeout(TimeoutCallback &&func) = 0;
 

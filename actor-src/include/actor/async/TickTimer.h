@@ -4,7 +4,6 @@
 
 #include <system_error>
 #include <utility>
-#include <asio/any_completion_handler.hpp>
 #include <asio/any_io_executor.hpp>
 
 
@@ -43,7 +42,7 @@ namespace uranus::actor::async {
         };
 
         template<class Handler>
-        class TickTimerOperate : public BaseTickTimerOperate {
+        class TickTimerOperate final : public BaseTickTimerOperate {
 
         public:
             using handler_type = Handler;
