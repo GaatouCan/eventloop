@@ -13,10 +13,10 @@ namespace uranus::actor {
         return evl;
     }
 
-    Envelope Envelope::FromTimer(const int64_t id, const uint32_t tick) {
+    Envelope Envelope::FromTimeout(const int64_t id, const uint32_t tick) {
         Envelope evl;
 
-        evl.type = EnvelopeType::kTimer;
+        evl.type = EnvelopeType::kTimeout;
         evl.source = tick;
         evl.extend = id;
 

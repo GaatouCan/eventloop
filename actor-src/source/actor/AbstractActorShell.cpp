@@ -4,7 +4,7 @@
 namespace uranus::actor {
     AbstractActorShell::AbstractActorShell(GameWorld *world)
         : DefaultExecutor(world) {
-        DefaultExecutor::OnTimeout(Envelope::FromTimer);
+        DefaultExecutor::OnTimeout(Envelope::FromTimeout);
     }
 
     AbstractActorShell::~AbstractActorShell() = default;

@@ -8,7 +8,6 @@
 #include <array>
 #include <atomic>
 #include <cassert>
-#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <functional>
@@ -22,8 +21,9 @@
 #include <thread>
 #include <utility>
 #include <vector>
-#include <absl/container/flat_hash_map.h>
+
 #include <absl/cleanup/cleanup.h>
+#include <absl/container/flat_hash_map.h>
 #include <spdlog/fmt/std.h>
 
 
@@ -88,12 +88,11 @@ namespace uranus::eventloop {
     public:
         using ExecutableType = kClearType<Ex>;
         using ExecutorType = DefaultExecutor<ExecutableType>;
-        using TimePoint = std::chrono::steady_clock::time_point;
 
     private:
         struct TimerNode final {
-            weak_ptr<ExecutorType> executor;
-            int64_t timer_id = -1;
+            weak_ptr<ExecutorType> exec;
+            int64_t tid = -1;
             uint32_t expired = 0;
         };
 
@@ -111,8 +110,8 @@ namespace uranus::eventloop {
         void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
 
         uint32_t GetCurrentTick() const override;
-        void ExpireAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
-        void ExpiredAt(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
+        void ExpiresAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
+        void ExpiresAt(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
 
         void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
 
@@ -359,7 +358,11 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpireAfter(const shared_ptr<Executor<ExecutableType>> &exec, const int64_t tick, const int64_t tid) {
+    void DefaultEventLoop<Ex>::ExpiresAfter(
+        const shared_ptr<Executor<ExecutableType>> &exec,
+        const int64_t tick,
+        const int64_t tid
+    ) {
         using namespace detail;
 
         // Non-positive ticks are dispatched directly by DefaultExecutor::Timeout.
@@ -377,8 +380,8 @@ namespace uranus::eventloop {
         lock_guard lock{timer_mtx_};
 
         TimerNode timer{
-            .executor = target,
-            .timer_id = tid,
+            .exec = target,
+            .tid = tid,
             .expired = cur_time_ + delta
         };
 
@@ -401,7 +404,11 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpiredAt(const shared_ptr<Executor<ExecutableType>> &exec, const int64_t tick, const int64_t tid) {
+    void DefaultEventLoop<Ex>::ExpiresAt(
+        const shared_ptr<Executor<ExecutableType>> &exec,
+        const int64_t tick,
+        const int64_t tid
+    ) {
         using namespace detail;
 
         if (tick <= 0 || stop_source_.stop_requested())
@@ -425,8 +432,8 @@ namespace uranus::eventloop {
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
 
         TimerNode timer{
-            .executor = target,
-            .timer_id = tid,
+            .exec = target,
+            .tid = tid,
             .expired = cur_time_ + delta
         };
 
@@ -723,12 +730,12 @@ namespace uranus::eventloop {
                 // Promote each original executor outside timer_mtx_; expired timers never keep it alive.
                 if (!expired.empty()) {
                     for (const auto &timer : expired) {
-                        const auto exec = timer.executor.lock();
+                        const auto exec = timer.exec.lock();
 
                         if (exec == nullptr || !exec->IsRunning() || !exec->timeout_cb_)
                             continue;
 
-                        ExecutableType elem = std::invoke(exec->timeout_cb_, timer.timer_id, timer.expired);
+                        ExecutableType elem = std::invoke(exec->timeout_cb_, timer.tid, timer.expired);
                         exec->Execute(std::move(elem));
                     }
 

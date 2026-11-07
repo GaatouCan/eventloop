@@ -76,8 +76,8 @@ namespace uranus::eventloop {
          */
         void Execute(ExecutableType &&elem) override;
 
-        void ExpireAfter(int64_t tick, int64_t id) override;
-        void ExpireAt(int64_t tick, int64_t id) override;
+        void ExpiresAfter(int64_t tick, int64_t id) override;
+        void ExpiresAt(int64_t tick, int64_t id) override;
 
     protected:
         [[nodiscard]] DefaultEventLoop<Ex> *GetDefaultEventLoop() const;

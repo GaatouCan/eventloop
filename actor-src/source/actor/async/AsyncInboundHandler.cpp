@@ -31,7 +31,7 @@ namespace uranus::actor::async {
                 }
             }
             break;
-            case EnvelopeType::kTimer: {
+            case EnvelopeType::kTimeout: {
                 auto *obj = shell->TakeAsyncObject(evl.extend);
                 if (obj == nullptr)
                     return;

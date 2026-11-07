@@ -88,7 +88,7 @@ namespace uranus::actor::async {
                 return;
             }
 
-            shell_->ExpireAfter(t, id_);
+            shell_->ExpiresAfter(t, id_);
         };
 
         return asio::async_initiate<CompleteToken, void(uint32_t, error_code)>(init, token, tick);
@@ -106,7 +106,7 @@ namespace uranus::actor::async {
                 return;
             }
 
-            shell_->ExpireAt(t, id_);
+            shell_->ExpiresAt(t, id_);
         };
 
         return asio::async_initiate<CompleteToken, void(uint32_t, error_code)>(init, token, tick);

@@ -42,7 +42,7 @@ namespace uranus::eventloop {
     protected:
         [[nodiscard]] virtual uint32_t GetCurrentTick() const = 0;
 
-        virtual void ExpireAfter(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
-        virtual void ExpiredAt(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
+        virtual void ExpiresAfter(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
+        virtual void ExpiresAt(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
     };
 }

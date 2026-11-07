@@ -73,18 +73,19 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::ExpireAfter(int64_t tick, int64_t id) {
+    void DefaultExecutor<Ex>::ExpiresAfter(int64_t tick, int64_t id) {
         auto *loop = this->GetDefaultEventLoop();
         if (tick <= 0) {
             ExecutableType elem = std::invoke(timeout_cb_, id, loop->GetCurrentTick());
             this->Execute(std::move(elem));
-        } else {
-            loop->ExpireAfter(this->shared_from_this(), tick, id);
+            return;
         }
+
+        loop->ExpiresAfter(this->shared_from_this(), tick, id);
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::ExpireAt(const int64_t tick, const int64_t id) {
+    void DefaultExecutor<Ex>::ExpiresAt(const int64_t tick, const int64_t id) {
         auto *loop = this->GetDefaultEventLoop();
 
         if (const uint32_t cur = loop->GetCurrentTick(); tick <= static_cast<int64_t>(cur)) {
@@ -93,7 +94,7 @@ namespace uranus::eventloop {
             return;
         }
 
-        loop->ExpiredAt(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()), tick, id);
+        loop->ExpiresAt(this->shared_from_this(), tick, id);
     }
 
     template<class Ex>

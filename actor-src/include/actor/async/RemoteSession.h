@@ -95,7 +95,7 @@ namespace uranus::actor::async {
             }
 
             shell_->SendRequest(f, t, id_, std::move(r));
-            shell_->ExpireAfter(5 * 100, id_);
+            shell_->ExpiresAfter(5 * 100, id_);
         };
 
         return asio::async_initiate<CompleteToken, void(PackageUnique, error_code)>(init, token, flag, target, std::move(req));
