@@ -45,9 +45,10 @@ namespace uranus::actor {
         const int flag,
         const int64_t target,
         const int64_t sess,
+        const uint32_t tick,
         PackageUnique &&pkg
     ) {
-        pipeline_->SendResponse(flag, target, sess, std::move(pkg));
+        pipeline_->SendResponse(flag, target, sess, tick, std::move(pkg));
     }
 
     void AbstractActorShell::PushRunnable(Runnable &&func) {

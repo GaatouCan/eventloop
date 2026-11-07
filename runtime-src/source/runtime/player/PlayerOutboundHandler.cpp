@@ -68,7 +68,7 @@ namespace uranus::runtime {
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
             const auto *ser_mgr = GET_MODULE(shell, ServiceManager);
             if (const auto ser = ser_mgr->Find(target)) {
-                auto evl = Envelope::FromRequest((static_cast<int>(EnvelopeFlag::kFromPlayer) | flag), pid, sess, std::move(pkg));
+                auto evl = Envelope::FromRequest((static_cast<int>(EnvelopeFlag::kFromPlayer) | flag), pid, sess, shell->GetCurrentTick(), std::move(pkg));
                 ser->PushEnvelope(std::move(evl));
             }
         }
@@ -79,6 +79,7 @@ namespace uranus::runtime {
         const int flag,
         const int64_t target,
         const int64_t sess,
+        const uint32_t tick,
         PackageUnique &&pkg
     ) {
         const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->GetPlayerShell();
@@ -92,7 +93,7 @@ namespace uranus::runtime {
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
             if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
                 if (const auto ser = mgr->Find(target)) {
-                    auto evl = Envelope::FromResponse((flag | static_cast<int>(EnvelopeFlag::kFromService)), pid, sess, std::move(pkg));
+                    auto evl = Envelope::FromResponse((flag | static_cast<int>(EnvelopeFlag::kFromService)), pid, sess, tick, std::move(pkg));
                     ser->PushEnvelope(std::move(evl));
                 }
             }

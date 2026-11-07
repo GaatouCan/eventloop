@@ -193,6 +193,7 @@ namespace uranus::actor {
         const int flag,
         const int64_t target,
         const int64_t sess,
+        const uint32_t tick,
         PackageUnique &&pkg
     ) {
         auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendResponse), nullptr);
@@ -208,11 +209,11 @@ namespace uranus::actor {
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->GetHandler());
         if (handler == nullptr) {
             SPDLOG_WARN("Service[{}] Cast outbound handler failed", shell_->GetServiceID());
-            ctx->SendResponse(flag, target, sess, std::move(pkg));
+            ctx->SendResponse(flag, target, sess, tick, std::move(pkg));
             return;
         }
 
-        handler->SendResponse(ctx, flag, target, sess, std::move(pkg));
+        handler->SendResponse(ctx, flag, target, sess, tick, std::move(pkg));
     }
 
     void DefaultServiceShellPipeline::PushRunnable(Runnable &&func) {

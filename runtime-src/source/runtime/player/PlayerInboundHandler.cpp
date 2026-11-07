@@ -100,9 +100,10 @@ namespace uranus::runtime {
                     static constexpr auto kFlag = static_cast<int>(EnvelopeFlag::kToService);
                     const auto from = evl.source;
                     const auto sess = evl.extend;
+                    const auto tick = static_cast<uint32_t>(evl.tick);
 
                     auto res = plr->OnRequest(evl.flag, evl.source, pkg->get());
-                    shell->SendResponse(kFlag, from, sess,  std::move(res));
+                    shell->SendResponse(kFlag, from, sess, tick, std::move(res));
                 }
             }
             break;
