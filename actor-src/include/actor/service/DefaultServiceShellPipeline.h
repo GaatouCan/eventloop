@@ -16,7 +16,7 @@ namespace uranus::actor {
         explicit DefaultServiceShellPipeline(ServiceShell *shell);
         ~DefaultServiceShellPipeline() override;
 
-        void FireShellInitial(DataAsset *data) override;
+        void FireShellInitial(const DataAsset *data) override;
         void FireShellActive() override;
         void FireShellInactive() override;
 

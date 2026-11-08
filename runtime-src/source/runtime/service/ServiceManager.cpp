@@ -130,7 +130,7 @@ namespace uranus::runtime {
         const ServiceID sid{ cfg->GetServerID(), id_alloc_.AcquireID() };
         SPDLOG_INFO("Created service instance[{} - {}]", sid, path);
 
-        shell->InitialService(sid, std::move(handle));
+        shell->InitialService(sid, std::move(handle), data);
 
         {
             unique_lock lock{mtx_};

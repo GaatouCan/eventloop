@@ -28,7 +28,7 @@ namespace uranus::actor {
         return *this;
     }
 
-    void DefaultServiceShellHandlerContext::FireShellInitial(DataAsset *data) {
+    void DefaultServiceShellHandlerContext::FireShellInitial(const DataAsset *data) {
         auto *raw = this->FindNextPipelineContext(static_cast<int>(ServiceShellHandlerMask::kInitial));
         if (raw == nullptr)
             return;

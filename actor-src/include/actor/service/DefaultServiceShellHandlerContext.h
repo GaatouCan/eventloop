@@ -22,7 +22,7 @@ namespace uranus::actor {
         DefaultServiceShellHandlerContext(DefaultServiceShellHandlerContext &&rhs) noexcept;
         DefaultServiceShellHandlerContext &operator=(DefaultServiceShellHandlerContext &&rhs) noexcept;
 
-        void FireShellInitial(DataAsset *data) override;
+        void FireShellInitial(const DataAsset *data) override;
 
         void FireShellActive() override;
         void FireShellInactive() override;

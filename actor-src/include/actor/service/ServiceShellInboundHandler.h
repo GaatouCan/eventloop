@@ -16,6 +16,6 @@ namespace uranus::actor {
 
         [[nodiscard]] int GetOutboundMask() const override { return 0; }
 
-        virtual void OnServiceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) = 0;
+        virtual void OnServiceInitial(ServiceShellHandlerContext *ctx, const DataAsset *data) = 0;
     };
 }

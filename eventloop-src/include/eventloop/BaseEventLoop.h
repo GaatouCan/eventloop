@@ -25,6 +25,6 @@ namespace uranus::eventloop {
         [[nodiscard]] virtual bool IsRunning() const = 0;
 
     protected:
-        virtual void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) = 0;
+        virtual void OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) = 0;
     };
 }

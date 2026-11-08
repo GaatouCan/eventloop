@@ -14,7 +14,6 @@
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <ranges>
 #include <set>
 #include <stdexcept>
 #include <stop_token>
@@ -113,7 +112,7 @@ namespace uranus::eventloop {
         void ExpiresAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
         void ExpiresAt(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
 
-        void OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) override;
+        void OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) override;
 
     private:
         bool EnqueueExecutor(const shared_ptr<ExecutorType> &exec);
@@ -144,9 +143,9 @@ namespace uranus::eventloop {
         array<array<vector<TimerNode>, detail::kTimerLevelSize>, 4> levels_;
 #pragma endregion
 
-        flat_hash_map<PendingSignal, size_t> signal_map_;
+        flat_hash_map<int, size_t> signal_map_;
         vector<ConsolSignalHandler> ctrl_cb_;
-        PendingSignal last_signal_;
+        int last_signal_;
     };
 }
 
@@ -157,7 +156,7 @@ namespace uranus::eventloop {
     template<class Ex>
     DefaultEventLoop<Ex>::DefaultEventLoop()
         : cur_time_(0),
-          last_signal_(PendingSignal::kNone) {
+          last_signal_(0) {
 
     }
 
@@ -178,10 +177,7 @@ namespace uranus::eventloop {
         }
 
 #if defined(_WIN32) || defined(_WIN64)
-        if (signal_map_.contains(PendingSignal::kCtrlClose) ||
-            signal_map_.contains(PendingSignal::kCtrlLogoff) ||
-            signal_map_.contains(PendingSignal::kCtrlShutdown)
-        ) {
+        if (!signal_map_.empty()) {
             SignalWatcher::Instance()->CleanCurrentSignal();
         }
 #endif
@@ -456,7 +452,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<PendingSignal> &signals, ConsolSignalHandler &&handler) {
+    void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) {
         if (initialed_.test(std::memory_order_acquire)) {
             assert(false && "Signal handler must be registered before the event loop starts.");
             SPDLOG_WARN("EventLoop[{:p}] ignore signal handler registered after startup", static_cast<const void *>(this));
@@ -474,8 +470,9 @@ namespace uranus::eventloop {
         for (const auto &sig : signals) {
             if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {
                 // 重复注册：路由到最新 handler，旧的保留在 ctrl_cb_ 中不回收。
-                SPDLOG_WARN("EventLoop[{:p}] listen signal[{}] repeated, handler[{}] replaces handler[{}]",
-                    static_cast<const void *>(this), static_cast<int>(sig), idx, it->second);
+                SPDLOG_WARN(
+                    "EventLoop[{:p}] listen signal[{}] repeated, handler[{}] replaces handler[{}]",
+                    static_cast<const void *>(this), sig, idx, it->second);
                 it->second = idx;
                 continue;
             }
@@ -637,9 +634,9 @@ namespace uranus::eventloop {
                 break;
 
             const auto sig = SignalWatcher::Instance()->GetCurrentSignal();
-            if (sig == PendingSignal::kNone) {
+            if (sig == 0) {
                 // 粘滞信号已被 CleanCurrentSignal 清除，重新武装，允许同一信号再次触发。
-                last_signal_ = PendingSignal::kNone;
+                last_signal_ = 0;
             } else if (sig != last_signal_) {
                 last_signal_ = sig;
                 if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {

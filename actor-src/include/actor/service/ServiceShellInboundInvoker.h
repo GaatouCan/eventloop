@@ -12,6 +12,6 @@ namespace uranus::actor {
         ServiceShellInboundInvoker();
         ~ServiceShellInboundInvoker() override;
 
-        virtual void FireShellInitial(DataAsset *data) = 0;
+        virtual void FireShellInitial(const DataAsset *data) = 0;
     };
 }

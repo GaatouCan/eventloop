@@ -11,7 +11,7 @@ namespace uranus::actor {
 
     ServiceShell::~ServiceShell() = default;
 
-    void ServiceShell::InitialService(const ServiceID &sid, ActorHandle &&handle, DataAsset *data) {
+    void ServiceShell::InitialService(const ServiceID &sid, ActorHandle &&handle, const DataAsset *data) {
         SetServiceID(sid);
         InitialActor(std::move(handle));
 
