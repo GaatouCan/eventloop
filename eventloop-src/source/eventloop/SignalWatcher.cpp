@@ -37,8 +37,14 @@ namespace uranus::eventloop {
                 case CTRL_C_EVENT: return SIGINT;
 #ifdef SIGBREAK
                 case CTRL_BREAK_EVENT: return SIGBREAK;
+#else
+                case CTRL_BREAK_EVENT: return 0;
 #endif
-                default: return 0;
+                case CTRL_CLOSE_EVENT:
+                case CTRL_LOGOFF_EVENT:
+                case CTRL_SHUTDOWN_EVENT:
+                    return 0;
+                default: return -1;
             }
         }
 
@@ -61,6 +67,9 @@ namespace uranus::eventloop {
 
     namespace detail {
         bool StorePendingSignal(const int signo) noexcept {
+            if (signo < 0)
+                return false;
+
             auto *watcher = SignalWatcher::Instance();
             if ((watcher->listening_.load(std::memory_order_acquire) & Mask(signo)) == 0) {
                 return false;

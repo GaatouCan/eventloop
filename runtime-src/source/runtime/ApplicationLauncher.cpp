@@ -29,7 +29,7 @@ namespace uranus::runtime {
         Instance()->_Run(argc, argv, std::move(cb));
     }
 
-    void ApplicationLauncher::_Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) const {
+    void ApplicationLauncher::_Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) {
         // 解析命令行参数,必须在回调之前,保证业务代码读取 flag 时已生效
         absl::ParseCommandLine(argc, argv);
 
@@ -48,6 +48,7 @@ namespace uranus::runtime {
 
         SignalWatcher::Instance()->Install();
         world_->Run(num);
+        world_.reset();
     }
 
 }

@@ -31,7 +31,7 @@ namespace uranus::runtime {
         static void Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb);
 
     private:
-        void _Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) const;
+        void _Run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb);
 
     private:
         unique_ptr<GameWorld> world_;

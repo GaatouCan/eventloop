@@ -17,7 +17,7 @@ namespace uranus::eventloop {
     namespace detail {
         // 平台回调写入 SIG* 信号值；未监听或越界的信号返回 false。
         // Windows 回调记录信号后等待 CleanCurrentSignal，最长 4 秒。
-        bool StorePendingSignal(int signal) noexcept;
+        bool StorePendingSignal(int signo) noexcept;
     }
 
 
@@ -38,7 +38,7 @@ namespace uranus::eventloop {
      */
     class EVENTLOOP_API SignalWatcher final {
 
-        friend bool detail::StorePendingSignal(int signal) noexcept;
+        friend bool detail::StorePendingSignal(int signo) noexcept;
 
         SignalWatcher();
         ~SignalWatcher();
