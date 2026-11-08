@@ -33,6 +33,7 @@ namespace uranus::eventloop {
         virtual void Shutdown() = 0;
 
         [[nodiscard]] virtual bool IsRunning() const = 0;
+        [[nodiscard]] virtual bool IsTerminated() const = 0;
         [[nodiscard]] virtual bool RunInThread() const = 0;
 
         virtual void Execute(ExecutableType &&) = 0;

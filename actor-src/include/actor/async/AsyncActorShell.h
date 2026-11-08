@@ -139,7 +139,7 @@ namespace uranus::actor::async {
     template<class Operate, class ... Args>
     requires std::derived_from<Operate, detail::AsyncOperate>
     int64_t AsyncActorShell::CreateOpearte(Args &&...args) {
-        if (!this->IsRunning())
+        if (this->IsTerminated())
             return -1;
 
         auto op = make_unique<Operate>(std::forward<Args>(args)...);

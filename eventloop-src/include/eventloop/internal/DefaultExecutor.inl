@@ -207,6 +207,11 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
+    bool DefaultExecutor<Ex>::IsTerminated() const {
+        return (state_.load(std::memory_order_acquire) & static_cast<unsigned>(detail::DefaultExecutorFlag::kTerminated)) != 0;
+    }
+
+    template<class Ex>
     bool DefaultExecutor<Ex>::RunInThread() const {
         return DefaultEventLoop<Ex>::kCurrentExecutor == this;
     }

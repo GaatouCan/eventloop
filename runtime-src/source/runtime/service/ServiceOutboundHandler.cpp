@@ -90,8 +90,8 @@ namespace uranus::runtime {
         } else if ((flag & static_cast<int>(EnvelopeFlag::kToPlayer)) != 0) {
             if (const auto *mgr = GET_MODULE(shell, PlayerManager)) {
                 if (const auto plr = mgr->Find(target)) {
-                    // auto evl = Envelope::FromRequest((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
-                    // plr->PushEnvelope(std::move(evl));
+                    auto evl = Envelope::FromRequest((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, shell->GetCurrentTick(), std::move(pkg));
+                    plr->PushEnvelope(std::move(evl));
                 }
             }
         }
