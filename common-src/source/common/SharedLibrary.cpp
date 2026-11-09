@@ -27,6 +27,8 @@ namespace uranus {
 #endif
 
         if (!ctrl_->handle) {
+            delete ctrl_;
+            ctrl_ = nullptr;
             throw std::runtime_error("dlopen failed");
         }
 
