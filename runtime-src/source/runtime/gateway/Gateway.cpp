@@ -75,7 +75,7 @@ namespace uranus::runtime {
         shared_ptr<PlayerChannel> old;
 
         do {
-            unique_lock lock{mtx_};
+            std::lock_guard lock{mtx_};
 
             if (const auto it = channel_map_.find(pid); it != channel_map_.end()) {
                 old = it->second;
@@ -106,7 +106,7 @@ namespace uranus::runtime {
         if (!GetWorld()->IsRunning())
             return;
 
-        unique_lock lock{mtx_};
+        std::lock_guard lock{mtx_};
         channel_map_.erase(pid);
     }
 

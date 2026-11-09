@@ -25,7 +25,7 @@ namespace uranus::runtime {
     }
 
     void ClientLoginHandler::ChannelInactive(ChannelHandlerContext<Package> *ctx) {
-        const auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
+        auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
 
         if (ch->HasAttribute(kChannelRepeatedKey) || ch->HasAttribute(kChannelLogoutKey))
             return;

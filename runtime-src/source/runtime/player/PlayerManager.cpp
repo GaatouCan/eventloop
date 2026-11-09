@@ -105,14 +105,16 @@ namespace uranus::runtime {
             }
         }
 
-        {
-            lock_guard lock{mtx_};
-            if (const auto it = plrs_.find(pid); it != plrs_.end()) {
-                if (const auto shell = it->second; shell != nullptr && shell->IsRunning()) {
-                    shell->RebindChannel(ch);
-                    return;
-                }
-                plrs_.erase(it);
+        unique_lock lock{mtx_};
+
+        if (const auto it = plrs_.find(pid); it != plrs_.end()) {
+            if (const auto shell = it->second; shell != nullptr && !shell->IsTerminated()) {
+                lock.unlock();
+
+                shell->RebindChannel(ch);
+                SPDLOG_INFO("Player[{}] rebind to client[{}:{}]", pid, ch->GetRemoteAddress().to_string(), ch->GetRemotePort());
+
+                return;
             }
         }
 
@@ -135,13 +137,13 @@ namespace uranus::runtime {
         // Bind player instance to PlayerShell
         shell->InitialPlayer(ch, pid, std::move(plr), data);
 
-        {
-            unique_lock lock{mtx_};
-            plrs_.insert_or_assign(pid, shell);
-        }
+        plrs_.insert_or_assign(pid, shell);
         SPDLOG_INFO("Add player[{}] to PlayerManager", pid);
 
+        lock.unlock();
+
         shell->Start();
+        SPDLOG_INFO("Player[{}] instance started", pid);
     }
 
     void PlayerManager::RemovePlayer(const PlayerID &pid) {
