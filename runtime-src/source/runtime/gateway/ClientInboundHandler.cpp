@@ -64,12 +64,15 @@ namespace uranus::runtime {
             return;
         }
 
-        if (ec == asio::error::eof ||
-            ec == asio::error::connection_reset ||
-            ec == asio::error::connection_aborted ||
-            ec == asio::error::broken_pipe ||
-            ec == asio::error::timed_out ||
-            ec == asio::error::not_connected
+        if (ec == asio::error::eof
+            || ec == asio::error::connection_reset
+            || ec == asio::error::connection_aborted
+            || ec == asio::error::broken_pipe
+            || ec == asio::error::timed_out
+            || ec == asio::error::not_connected
+#ifdef URANUS_SSL
+            || ec == asio::ssl::error::stream_truncated
+#endif
         ) {
             SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->GetChannel()), ec.message(), ec.value());
             ctx->Disconnect();
