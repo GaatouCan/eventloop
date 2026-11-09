@@ -174,10 +174,9 @@ namespace uranus::runtime {
             const auto it = extend_to_id_.find(name);
 
             // Can not terminate core service
-            if (it == extend_to_id_.end())
-                return;
-
-            extend_to_id_.erase(it);
+            if (it != extend_to_id_.end() && it->second == sid) {
+                extend_to_id_.erase(it);
+            }
         }
 
         ser->RemoveAttribute(kServiceIDKey);
