@@ -49,7 +49,7 @@ namespace uranus::runtime {
         void OnTerminate() override;
 
         pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel>> OnClientLogin(PlayerID pid, const shared_ptr<PlayerChannel> &ch);
-        void OnClientLogout(PlayerID pid);
+        void OnClientLogout(const shared_ptr<PlayerChannel> &ch);
 
         [[nodiscard]] shared_ptr<PlayerChannel> FindChannel(PlayerID pid) const;
 

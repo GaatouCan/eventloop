@@ -41,7 +41,7 @@ namespace uranus::actor {
                 pipeline->FireChannelRebind(ch);
             }
 
-            if (auto *plr = self->GetPlayer()) {
+            if (auto *plr = self->GetPlayer(); plr != nullptr && ch != nullptr) {
                 plr->OnReconnect();
             }
         });

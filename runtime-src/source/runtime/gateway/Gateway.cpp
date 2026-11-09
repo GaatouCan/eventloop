@@ -102,12 +102,28 @@ namespace uranus::runtime {
         return result;
     }
 
-    void Gateway::OnClientLogout(const PlayerID pid) {
+    void Gateway::OnClientLogout(const shared_ptr<PlayerChannel> &ch) {
         if (!GetWorld()->IsRunning())
             return;
 
+        if (ch == nullptr)
+            return;
+
         std::lock_guard lock{mtx_};
-        channel_map_.erase(pid);
+        const auto pid_op = ch->Attribute(kPlayerIDKey);
+        if (!pid_op.has_value())
+            return;
+
+        const auto pid = pid_op.value();
+        const auto it = channel_map_.find(pid);
+        if (it == channel_map_.end())
+            return;
+
+        if (it->second.get() != ch.get())
+            return;
+
+        ch->RemoveAttribute(kPlayerIDKey);
+        channel_map_.erase(it);
     }
 
     shared_ptr<PlayerChannel> Gateway::FindChannel(const PlayerID pid) const {
