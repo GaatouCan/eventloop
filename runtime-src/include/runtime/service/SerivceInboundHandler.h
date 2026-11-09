@@ -18,7 +18,7 @@ namespace uranus::runtime {
     public:
         [[nodiscard]] int GetInboundMask() const override;
 
-        void OnServiceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) override;
+        void OnServiceInitial(ServiceShellHandlerContext *ctx, const DataAsset *data) override;
 
         void OnShellActive(ActorShellHandlerContext *ctx) override;
         void OnShellInactive(ActorShellHandlerContext *ctx) override;

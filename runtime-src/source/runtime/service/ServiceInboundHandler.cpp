@@ -18,7 +18,7 @@ namespace uranus::runtime {
                static_cast<int>(ServiceShellHandlerMask::kException);
     }
 
-    void ServiceInboundHandler::OnServiceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) {
+    void ServiceInboundHandler::OnServiceInitial(ServiceShellHandlerContext *ctx, const DataAsset *data) {
         if (auto *ser = ctx->GetService()) {
             ser->OnInitial(data);
         }
