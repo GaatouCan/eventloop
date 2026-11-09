@@ -134,14 +134,13 @@ namespace uranus::runtime {
         }
         SPDLOG_INFO("Player[{}] instance created", pid);
 
-        // Bind player instance to PlayerShell
-        shell->InitialPlayer(ch, pid, std::move(plr), data);
-
         plrs_.insert_or_assign(pid, shell);
         SPDLOG_INFO("Add player[{}] to PlayerManager", pid);
 
         lock.unlock();
 
+        // Bind player instance to PlayerShell
+        shell->InitialPlayer(ch, pid, std::move(plr), data);
         shell->Start();
         SPDLOG_INFO("Player[{}] instance started", pid);
     }
