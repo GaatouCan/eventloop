@@ -1,6 +1,6 @@
 #include "SharedLibrary.h"
 
-// #include <spdlog/spdlog.h>
+#include <format>
 
 namespace uranus {
     SharedLibrary::SharedLibrary()
@@ -17,7 +17,8 @@ namespace uranus {
 
     }
 
-    SharedLibrary::SharedLibrary(const std::filesystem::path &path) {
+    SharedLibrary::SharedLibrary(const std::filesystem::path &path)
+        : handle_(nullptr) {
         ctrl_ = new SharedControl();
 
 #if defined(_WIN32) || defined(_WIN64)
@@ -29,14 +30,14 @@ namespace uranus {
         if (!ctrl_->handle) {
             delete ctrl_;
             ctrl_ = nullptr;
-            throw std::runtime_error("dlopen failed");
+
+            throw std::runtime_error(std::format("failed to open library: {}", path.string()));
         }
 
         ctrl_->count.store(1, std::memory_order_relaxed);
         ctrl_->path = path;
 
         handle_ = ctrl_->handle;
-        // SPDLOG_DEBUG("Load library[{}] success", path.string().c_str());
     }
 
     SharedLibrary::SharedLibrary(const std::string &str)
@@ -151,8 +152,6 @@ namespace uranus {
             dlclose(ctrl_->handle);
 #endif
             delete ctrl_;
-
-            // SPDLOG_DEBUG("Release library[{}] success", ctrl_->path_.string().c_str());
         }
 
         ctrl_ = nullptr;

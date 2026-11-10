@@ -120,10 +120,10 @@ namespace uranus::runtime {
             .PushBack("inbound", new ServiceInboundHandler())
             .PushBack("outbound", new ServiceOutboundHandler());
 
-        const auto real_name = std::string("extend.") + path;
-        auto handle = CreateInstance(real_name, shell.get());
+        const auto full_path = std::string("extend.") + path;
+        auto handle = CreateInstance(full_path, shell.get());
         if (handle == nullptr) {
-            SPDLOG_INFO("Create service instance failed: {}", real_name);
+            SPDLOG_INFO("Create service instance failed: {}", full_path);
             return;
         }
 
@@ -267,27 +267,28 @@ namespace uranus::runtime {
                     continue;
                 }
 
-                SharedLibrary lib(path);
-                if (!lib) {
-                    SPDLOG_WARN("Failed to load service library: {}", name);
-                    continue;
+                try {
+                    SharedLibrary lib(path);
+
+                    const auto ctor = lib.GetSymbol<CreatorPointer>("CreateInstance");
+                    const auto dtor = lib.GetSymbol<DeleterPointer>("DestroyInstance");
+
+                    if (ctor == nullptr || dtor == nullptr) {
+                        SPDLOG_CRITICAL("Failed to load service library creator or deleter: {}", name);
+                        exit(-1);
+                    }
+
+                    auto &node = core_map_[name];
+
+                    node.lib = lib;
+                    node.ctor = ctor;
+                    node.del = dtor;
+
+                    SPDLOG_INFO("Load service library: core.{}", name);
+                } catch (const std::exception &e) {
+                    SPDLOG_CRITICAL("Failed to load core service library: {}", e.what());
+                    exit(-1);
                 }
-
-                const auto ctor = lib.GetSymbol<CreatorPointer>("CreateInstance");
-                const auto dtor = lib.GetSymbol<DeleterPointer>("DestroyInstance");
-
-                if (ctor == nullptr || dtor == nullptr) {
-                    SPDLOG_WARN("Failed to load service library creator or deleter: {}", name);
-                    continue;
-                }
-
-                auto &node = core_map_[name];
-
-                node.lib = lib;
-                node.ctor = ctor;
-                node.del = dtor;
-
-                SPDLOG_INFO("Load service library: core.{}", name);
             }
         }
 
@@ -307,27 +308,27 @@ namespace uranus::runtime {
                     continue;
                 }
 
-                SharedLibrary lib(path);
-                if (!lib) {
-                    SPDLOG_WARN("Failed to load service library: {}", name);
-                    continue;
+                try {
+                    SharedLibrary lib(path);
+
+                    const auto ctor = lib.GetSymbol<CreatorPointer>("CreateInstance");
+                    const auto dtor = lib.GetSymbol<DeleterPointer>("DestroyInstance");
+
+                    if (ctor == nullptr || dtor == nullptr) {
+                        SPDLOG_WARN("Failed to load service library creator or deleter: {}", name);
+                        continue;
+                    }
+
+                    auto &node = extend_map_[name];
+
+                    node.lib = lib;
+                    node.ctor = ctor;
+                    node.del = dtor;
+
+                    SPDLOG_INFO("Load service library: extend.{}", name);
+                } catch (std::exception &e) {
+                    SPDLOG_ERROR("Failed to load extend service library: {}", e.what());
                 }
-
-                const auto ctor = lib.GetSymbol<CreatorPointer>("CreateInstance");
-                const auto dtor = lib.GetSymbol<DeleterPointer>("DestroyInstance");
-
-                if (ctor == nullptr || dtor == nullptr) {
-                    SPDLOG_WARN("Failed to load service library creator or deleter: {}", name);
-                    continue;
-                }
-
-                auto &node = extend_map_[name];
-
-                node.lib = lib;
-                node.ctor = ctor;
-                node.del = dtor;
-
-                SPDLOG_INFO("Load service library: extend.{}", name);
             }
         }
 
@@ -359,13 +360,17 @@ namespace uranus::runtime {
             SPDLOG_INFO("Created service instance[{} - {}]", sid, filename);
         }
 
-        for (const auto &[sid, ctx] : core_services_) {
-            ctx->Start();
+        for (const auto &[sid, ser] : core_services_) {
+            ser->Start();
 
-            const auto name = ctx->GetService()->GetServiceName();
+            const auto name = ser->GetService()->GetServiceName();
             SPDLOG_INFO("Started service [{} - {}]", sid, name);
 
-            core_to_id_[name] = sid;
+            const auto [_, inserted] = core_to_id_.try_emplace(name, sid);
+            if (!inserted) {
+                SPDLOG_CRITICAL("Core service[{}] name repeated", name);
+                exit(-1);
+            }
         }
     }
 

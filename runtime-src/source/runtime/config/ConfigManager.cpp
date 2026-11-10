@@ -41,7 +41,7 @@ namespace uranus::runtime {
             return;
 
         if (logic_configs_.contains(config->GetConfigPath())) {
-            SPDLOG_ERROR("Logic config already registered: {}", config->GetConfigPath());
+            SPDLOG_CRITICAL("Logic config already registered: {}", config->GetConfigPath());
             exit(-1);
         }
 
@@ -56,7 +56,7 @@ namespace uranus::runtime {
     void ConfigManager::OnStart() {
         for (const auto &[path, logic]: logic_configs_) {
             if (const int res = logic->Load(); res != 0) {
-                SPDLOG_ERROR("Failed to reload config file: {}, result = {}", path, res);
+                SPDLOG_CRITICAL("Failed to reload config file: {}, result = {}", path, res);
                 exit(-1);
             }
         }

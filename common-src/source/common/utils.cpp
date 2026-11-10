@@ -1,12 +1,15 @@
 #include "common/utils.h"
+#include <bit>
 #include <random>
+#include <system_error>
 
 
 #if defined(_WIN32) || defined(_WIN64)
 #include <windows.h>
 #elif defined(__APPLE__) || defined(__MACH__)
+#include <mach-o/dyld.h>
+#elif defined(__linux__)
 #include <unistd.h>
-#include <bit>
 #endif
 
 namespace uranus::utils {
@@ -127,7 +130,21 @@ namespace uranus::utils {
         char buf[MAX_PATH];
         GetModuleFileName(nullptr, buf, MAX_PATH);
         return std::filesystem::path(buf).parent_path();
-#elif defined(__APPLE__) || defined(__linux__)
+#elif defined(__APPLE__) || defined(__MACH__)
+        uint32_t size = 0;
+        _NSGetExecutablePath(nullptr, &size);
+        if (size == 0)
+            return {};
+
+        std::string buffer(size, '\0');
+        if (_NSGetExecutablePath(buffer.data(), &size) != 0)
+            return {};
+
+        const std::filesystem::path path(buffer.c_str());
+        std::error_code ec;
+        const auto resolved = std::filesystem::canonical(path, ec);
+        return (ec ? path : resolved).parent_path();
+#elif defined(__linux__)
         char buffer[1024];
         ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer));
         return std::filesystem::path(std::string(buffer, (len > 0) ? len : 0)).parent_path();

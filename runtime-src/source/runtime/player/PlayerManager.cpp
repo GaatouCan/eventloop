@@ -1,11 +1,11 @@
 #include "runtime/player/PlayerManager.h"
 #include "runtime/GameWorldEngine.h"
+#include "runtime/config/ConfigManager.h"
 #include "runtime/player/PlayerInboundHandler.h"
 #include "runtime/player/PlayerOutboundHandler.h"
-#include "runtime/config/ConfigManager.h"
 
-#include <actor/player/PlayerChannel.h>
 #include <actor/async/AsyncInboundHandler.h>
+#include <actor/player/PlayerChannel.h>
 
 #include <common/utils.h>
 #include <spdlog/spdlog.h>
@@ -40,23 +40,25 @@ namespace uranus::runtime {
 
             // Like: xxx/player/player.dll
             const auto path = dir / (std::string("player") + utils::kDynamicLibraryExtension);
-            lib_ = SharedLibrary(path);
-            if (!lib_) {
-                SPDLOG_ERROR("Could not found player library, dir:{}", path.string());
+            try {
+                lib_ = SharedLibrary(path);
+
+                auto ctor = lib_.GetSymbol<CreatorPointer>("CreatePlayer");
+                auto dtor = lib_.GetSymbol<DeleterPointer>("DestroyPlayer");
+
+                if (ctor == nullptr || dtor == nullptr) {
+                    SPDLOG_CRITICAL("Could not find player creator, dir:{}", path.string());
+                    exit(-1);
+                }
+
+                creator_ = ctor;
+                deleter_ = dtor;
+
+                SPDLOG_INFO("Load player library from path: {}", path.string());
+            } catch (std::exception &e) {
+                SPDLOG_CRITICAL("Failed to load player library : {}", e.what());
                 exit(-1);
             }
-            auto ctor = lib_.GetSymbol<CreatorPointer>("CreatePlayer");
-            auto dtor = lib_.GetSymbol<DeleterPointer>("DestroyPlayer");
-
-            if (ctor == nullptr || dtor == nullptr) {
-                SPDLOG_ERROR("Could not find player creator, dir:{}", path.string());
-                exit(-1);
-            }
-
-            creator_ = ctor;
-            deleter_ = dtor;
-
-            SPDLOG_INFO("Load player library from path: {}", path.string());
         }
     }
 
