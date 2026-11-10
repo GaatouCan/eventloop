@@ -23,7 +23,7 @@ BEGIN
             VALUE "InternalName", "@URANUS_MODULE_NAME@\0"
             VALUE "LegalCopyright", "@URANUS_COPYRIGHT@\0"
             VALUE "OriginalFilename", "@CMAKE_SHARED_LIBRARY_PREFIX@@URANUS_MODULE_NAME@@CMAKE_SHARED_LIBRARY_SUFFIX@\0"
-            VALUE "ProductName", "@PROJECT_NAME@\0"
+            VALUE "ProductName", "@PROJECT_NAME@-@URANUS_MODULE_NAME@\0"
             VALUE "ProductVersion", "@PROJECT_VERSION@\0"
         END
     END
