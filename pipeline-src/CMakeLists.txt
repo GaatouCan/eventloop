@@ -18,5 +18,13 @@ add_library(uranus::pipeline ALIAS pipeline)
 target_compile_features(pipeline INTERFACE cxx_std_20)
 target_include_directories(pipeline
         INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        INTERFACE $<INSTALL_INTERFACE:include>
+        INTERFACE $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+install(TARGETS pipeline
+        EXPORT uranusTargets
+)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        FILES_MATCHING PATTERN "*.h" PATTERN "*.inl"
 )

@@ -17,6 +17,21 @@ endif ()
 add_library(network SHARED ${NETWORK_SOURCE_FILES})
 add_library(uranus::network ALIAS network)
 
+set_target_properties(network PROPERTIES
+        VERSION ${PROJECT_VERSION}
+        SOVERSION ${PROJECT_VERSION_MAJOR}
+)
+
+if (WIN32)
+    set(URANUS_MODULE_NAME network)
+    configure_file(
+            ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/uranus-version.rc.in
+            ${CMAKE_CURRENT_BINARY_DIR}/network-version.rc
+            @ONLY
+    )
+    target_sources(network PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/network-version.rc)
+endif ()
+
 generate_export_header(network
         EXPORT_MACRO_NAME NETWORK_API
         EXPORT_FILE_NAME ${CMAKE_CURRENT_SOURCE_DIR}/include/network/network.export.h
@@ -32,7 +47,7 @@ target_compile_definitions(network PRIVATE network_EXPORTS)
 target_include_directories(network
         PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include/network
         PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        PUBLIC $<INSTALL_INTERFACE:include>
+        PUBLIC $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
 if (APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
@@ -48,3 +63,14 @@ target_link_libraries(network PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 set_target_properties(network PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(network PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(network PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output/lib)
+
+install(TARGETS network
+        EXPORT uranusTargets
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        FILES_MATCHING PATTERN "*.h" PATTERN "*.inl"
+)
