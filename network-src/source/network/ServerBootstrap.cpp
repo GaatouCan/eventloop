@@ -44,7 +44,7 @@ namespace uranus::network {
         );
 #endif
         if (pool_.empty()) {
-            for (auto i = 0; i < threads; i++) {
+            for (auto i = 1; i < threads; i++) {
                 pool_.emplace_back([this] {
                     ctx_.run();
                 });
