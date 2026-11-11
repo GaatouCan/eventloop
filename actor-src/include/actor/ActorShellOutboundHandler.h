@@ -15,10 +15,10 @@ namespace uranus::actor {
         ActorShellOutboundHandler();
         ~ActorShellOutboundHandler() override;
 
-        [[nodiscard]] int GetInboundMask() const override { return 0; }
+        [[nodiscard]] int getInboundMask() const override { return 0; }
 
-        virtual void SendPackage(ActorShellHandlerContext *ctx, int flag, int64_t target, PackageUnique &&pkg) = 0;
-        virtual void SendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique&& pkg) = 0;
-        virtual void SendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, uint32_t tick, PackageUnique&& pkg) = 0;
+        virtual void sendPackage(ActorShellHandlerContext *ctx, int flag, int64_t target, PackageUnique &&pkg) = 0;
+        virtual void sendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique&& pkg) = 0;
+        virtual void sendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique&& pkg) = 0;
     };
 }

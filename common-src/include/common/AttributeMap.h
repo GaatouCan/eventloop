@@ -7,7 +7,7 @@
 #include <optional>
 
 
-namespace uranus {
+namespace uranus::common {
 
     class COMMON_API AttributeMap {
 
@@ -16,27 +16,27 @@ namespace uranus {
         virtual ~AttributeMap();
 
         template<class T>
-        [[nodiscard]] std::optional<T> Attribute(const AttributeKey<T>& key) const;
+        [[nodiscard]] std::optional<T> attr(const AttributeKey<T>& key) const;
 
         template<class T>
-        [[nodiscard]] bool HasAttribute(const AttributeKey<T>& key) const;
+        [[nodiscard]] bool hasAttr(const AttributeKey<T>& key) const;
 
         template<class T>
-        void SetAttribute(const AttributeKey<T>& key, const T &val);
+        void setAttr(const AttributeKey<T>& key, const T &val);
 
         template<class T>
-        void RemoveAttribute(const AttributeKey<T> &key);
+        void removeAttr(const AttributeKey<T> &key);
 
     protected:
-        [[nodiscard]] virtual std::optional<std::any> FindAttribute(int id) const = 0;
-        [[nodiscard]] virtual bool CheckAttribute(int id) const = 0;
-        virtual void AssignAttribute(int id, const std::any &val) = 0;
-        virtual bool EraseAttribute(int id) = 0;
+        [[nodiscard]] virtual std::optional<std::any> findAttr(int id) const = 0;
+        [[nodiscard]] virtual bool checkAttr(int id) const = 0;
+        virtual void assignAttr(int id, const std::any &val) = 0;
+        virtual bool eraseAttr(int id) = 0;
     };
 
     template<class T>
-    std::optional<T> AttributeMap::Attribute(const AttributeKey<T> &key) const {
-        auto ret = this->FindAttribute(key.id_);
+    std::optional<T> AttributeMap::attr(const AttributeKey<T> &key) const {
+        auto ret = this->findAttr(key.id_);
         if (!ret.has_value())
             return std::nullopt;
 
@@ -44,17 +44,17 @@ namespace uranus {
     }
 
     template<class T>
-    void AttributeMap::SetAttribute(const AttributeKey<T> &key, const T &val) {
-        this->AssignAttribute(key.id_, std::any(val));
+    void AttributeMap::setAttr(const AttributeKey<T> &key, const T &val) {
+        this->assignAttr(key.id_, std::any(val));
     }
 
     template<class T>
-    bool AttributeMap::HasAttribute(const AttributeKey<T> &key) const {
-        return this->CheckAttribute(key.id_);
+    bool AttributeMap::hasAttr(const AttributeKey<T> &key) const {
+        return this->checkAttr(key.id_);
     }
 
     template<class T>
-    void AttributeMap::RemoveAttribute(const AttributeKey<T> &key) {
-        this->EraseAttribute(key.id_);
+    void AttributeMap::removeAttr(const AttributeKey<T> &key) {
+        this->eraseAttr(key.id_);
     }
 }

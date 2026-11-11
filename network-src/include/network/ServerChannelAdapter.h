@@ -12,7 +12,7 @@ namespace uranus::network {
 
     protected:
 #ifdef URANUS_SSL
-        awaitable<error_code> Handshake() override;
+        awaitable<error_code> handshake() override;
 #endif
     };
 
@@ -27,8 +27,8 @@ namespace uranus::network {
     ServerChannelAdapter<T>::~ServerChannelAdapter() = default;
 
     template<MessageType T>
-    awaitable<error_code> ServerChannelAdapter<T>::Handshake() {
-        const auto [ec] = co_await this->GetSocket()->async_handshake(asio::ssl::stream_base::server);
+    awaitable<error_code> ServerChannelAdapter<T>::handshake() {
+        const auto [ec] = co_await this->socket()->async_handshake(asio::ssl::stream_base::server);
         co_return ec;
     }
 #endif

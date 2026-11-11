@@ -2,21 +2,31 @@
 
 #include "GameWorld.h"
 
-#include <eventloop/DefaultEventLoop.h>
+#include <memory>
+#include <asio/io_context.hpp>
+#include <asio/thread_pool.hpp>
+
 
 namespace uranus::actor {
 
-    using eventloop::DefaultEventLoop;
+    using asio::io_context;
+    using asio::thread_pool;
+    using std::unique_ptr;
+    using std::make_unique;
 
-    class ACTOR_API DefaultGameWorld : public GameWorld, public DefaultEventLoop<Envelope> {
+    class ACTOR_API DefaultGameWorld : public virtual GameWorld {
 
     public:
         DefaultGameWorld();
         ~DefaultGameWorld() override;
 
-        void Run(int num) override;
-        void Start(int num) override;
+        DISABLE_COPY_MOVE(DefaultGameWorld)
 
-        void ShutdownGracefully() override;
+        any_io_executor executor() override;
+        strand<any_io_executor> getActorStrand() override;
+
+    private:
+        io_context ctx_;
+        unique_ptr<thread_pool> pool_;
     };
 }

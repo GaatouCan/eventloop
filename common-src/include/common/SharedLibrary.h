@@ -8,13 +8,17 @@
 
 #if defined(_WIN32) || defined(_WIN64)
 #include <WinSock2.h>
-using ModuleHandle = HMODULE;
 #else
 #include <dlfcn.h>
-using ModuleHandle = void *;
 #endif
 
-namespace uranus {
+namespace uranus::common {
+
+#if defined(_WIN32) || defined(_WIN64)
+    using ModuleHandle = HMODULE;
+#else
+    using ModuleHandle = void *;
+#endif
 
     using std::atomic;
     using std::string;
@@ -46,25 +50,25 @@ namespace uranus {
         SharedLibrary &operator=(SharedLibrary &&rhs) noexcept;
 
         template<typename Func>
-        Func GetSymbol(std::string_view sv) const;
+        Func getSymbol(std::string_view sv) const;
 
         /// 获取当前引用计数
-        [[nodiscard]] size_t RefCount() const;
+        [[nodiscard]] size_t refCount() const;
 
-        [[nodiscard]] std::filesystem::path GetPath() const;
+        [[nodiscard]] std::filesystem::path path() const;
 
-        void Swap(SharedLibrary &rhs) noexcept;
-        void Reset();
+        void swap(SharedLibrary &rhs) noexcept;
+        void reset();
 
-        bool TryRelease();
+        bool tryRelease();
 
-        [[nodiscard]] bool IsAvailable() const;
+        [[nodiscard]] bool available() const;
         explicit operator bool() const;
 
         bool operator==(const SharedLibrary &rhs) const;
 
     private:
-        void Release();
+        void release();
 
     private:
         /** 引用计数控制块 **/
@@ -75,8 +79,8 @@ namespace uranus {
     };
 
     template<typename Func>
-    Func SharedLibrary::GetSymbol(std::string_view sv) const {
-        if (!IsAvailable())
+    Func SharedLibrary::getSymbol(std::string_view sv) const {
+        if (!available())
             return nullptr;
 
 #if defined(_WIN32) || defined(_WIN64)

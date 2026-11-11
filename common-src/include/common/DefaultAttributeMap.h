@@ -6,18 +6,18 @@
 #include <absl/container/flat_hash_map.h>
 
 
-namespace uranus {
+namespace uranus::common {
 
     class COMMON_API DefaultAttributeMap : public virtual AttributeMap {
 
     protected:
-        [[nodiscard]] std::optional<std::any> FindAttribute(int id) const override;
-        [[nodiscard]] bool CheckAttribute(int id) const override;
-        void AssignAttribute(int id, const std::any &val) override;
-        bool EraseAttribute(int id) override;
+        [[nodiscard]] std::optional<std::any> findAttr(int id) const override;
+        [[nodiscard]] bool checkAttr(int id) const override;
+        void assignAttr(int id, const std::any &val) override;
+        bool eraseAttr(int id) override;
 
     private:
-        mutable std::shared_mutex attr_mtx_;
+        mutable std::shared_mutex attrMutex_;
         absl::flat_hash_map<int, std::any> attrs_;
     };
 }

@@ -1,5 +1,6 @@
 file(GLOB_RECURSE COMMON_SOURCE_FILES
         ${CMAKE_CURRENT_SOURCE_DIR}/*.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/*.inl
         ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 
 if (MSVC)
@@ -45,6 +46,7 @@ target_include_directories(common
 target_link_libraries(common PUBLIC mimalloc)
 target_link_libraries(common PUBLIC spdlog::spdlog)
 target_link_libraries(common PUBLIC absl::flat_hash_map)
+target_link_libraries(common PUBLIC absl::cleanup)
 
 target_compile_definitions(common PUBLIC RECYCLER_SPDLOG_ACTIVE=1)
 

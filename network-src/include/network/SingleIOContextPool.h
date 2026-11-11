@@ -17,14 +17,14 @@ namespace uranus::network {
         SingleIOContextPool();
         ~SingleIOContextPool() override;
 
-        void Start(size_t threadNum) override;
-        void Stop() override;
+        void start(size_t threadNum) override;
+        void stop() override;
 
-        IOContext &GetIOContext() override;
+        io_context &getIOContext() override;
 
     private:
-        IOContext ctx_;
-        IOContextWorkGuard guard_;
+        io_context ctx_;
+        asio::executor_work_guard<io_context::executor_type> guard_;
 
         vector<thread> pool_;
     };

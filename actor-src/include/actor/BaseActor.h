@@ -25,14 +25,14 @@ namespace uranus::actor {
 
         DISABLE_COPY_MOVE(BaseActor)
 
-        [[nodiscard]] ActorContext *GetActorContext() const { return ctx_; }
+        [[nodiscard]] ActorContext *getContext() const { return ctx_; }
 
-        virtual void OnInitial(const DataAsset *data);
-        virtual void OnStart();
-        virtual void OnTerminate();
+        virtual void onInitial(const DataAsset *data);
+        virtual void onStart();
+        virtual void onTerminate();
 
-        virtual void OnPackage(int32_t flag, int64_t src, Package *pkg) = 0;
-        virtual PackageUnique OnRequest(int32_t flag, int64_t src, Package *pkg) = 0;
+        virtual void onPackage(int32_t flag, int64_t src, Package *pkg) = 0;
+        virtual PackageUnique onRequest(int32_t flag, int64_t src, Package *pkg) = 0;
 
     private:
         ActorContext * const ctx_;

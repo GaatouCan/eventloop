@@ -1,76 +1,232 @@
 #include "actor/AbstractActorShell.h"
+#include "actor/BaseActor.h"
 #include "actor/GameWorld.h"
 
+#include <format>
+#include <spdlog/spdlog.h>
+#include <asio/awaitable.hpp>
+
 namespace uranus::actor {
+    using std::memory_order_relaxed;
+    using std::memory_order_acquire;
+    using std::memory_order_release;
+    using std::memory_order_acq_rel;
+    using asio::awaitable;
+
+    constexpr static auto kActorShellMailboxCapacity = 1024;
+    constexpr static auto kActorShellBulkSize = 16;
+
     AbstractActorShell::AbstractActorShell(GameWorld *world)
-        : DefaultExecutor(world) {
-        DefaultExecutor::OnTimeout(Envelope::FromTimeout);
+        : state_(State::kCreated),
+          world_(world),
+          strand_(world->getActorStrand()),
+          mailbox_(strand_, kActorShellMailboxCapacity) {
     }
 
-    AbstractActorShell::~AbstractActorShell() = default;
+    AbstractActorShell::~AbstractActorShell() {
+    }
 
-    BaseActor *AbstractActorShell::GetActor() const {
+    bool AbstractActorShell::isInitial() const {
+        return state_.load(memory_order_relaxed) == State::kInitial;
+    }
+
+    bool AbstractActorShell::isRunning() const {
+        const auto state = state_.load(memory_order_relaxed);
+        return state == State::kRunning || state == State::kStarting;
+    }
+
+    bool AbstractActorShell::isTerminated() const {
+        return state_.load(memory_order_relaxed) == State::kTerminated;
+    }
+
+    void AbstractActorShell::initial(ActorHandle &&handle) {
+        if (auto expected = State::kCreated; !state_.compare_exchange_strong(
+            expected,
+            State::kInitial,
+            memory_order_relaxed,
+            memory_order_relaxed
+        )) {
+            return;
+        }
+
+        assert(pipeline_ != nullptr);
+        handle_ = std::move(handle);
+    }
+
+    void AbstractActorShell::start() {
+        if (auto expected = State::kInitial; !state_.compare_exchange_strong(
+            expected,
+            State::kStarting,
+            memory_order_relaxed,
+            memory_order_relaxed
+        )) {
+            return;
+        }
+
+        assert(pipeline_ != nullptr);
+        assert(handle_ != nullptr);
+
+        try {
+            pipeline_->fireShellActive();
+            co_spawn(strand_, [self = std::dynamic_pointer_cast<AbstractActorShell>(shared_from_this())] mutable -> awaitable<void> {
+                co_await self->process();
+            }, detached);
+        } catch (std::exception &e) {
+            // TODO: log
+            shutdown();
+        }
+    }
+
+    void AbstractActorShell::shutdown() {
+        if (state_.load(memory_order_acquire) == State::kTerminated)
+            return;
+
+        if (auto expected = State::kRunning; state_.compare_exchange_strong(expected, State::kStopping, memory_order_acq_rel)) {
+            // SPDLOG_INFO("Actor shutting down");
+        }
+
+        asio::post(strand_, [self = std::dynamic_pointer_cast<AbstractActorShell>(shared_from_this())] {
+            self->terminate();
+        });
+    }
+
+    void AbstractActorShell::terminate() {
+        if (const auto prev = state_.exchange(State::kTerminated, memory_order_acq_rel); prev == State::kTerminated) {
+            return;
+        }
+
+        mailbox_.cancel();
+        mailbox_.close();
+    }
+
+    GameWorld *AbstractActorShell::getWorld() const {
+        return world_;
+    }
+
+    ServerModule *AbstractActorShell::getModule(const string &name) const {
+        return world_->getModule(name);
+    }
+
+    BaseActor *AbstractActorShell::getActor() const {
         return handle_.get();
     }
 
-    ActorShellPipeline *AbstractActorShell::GetPipeline() const {
+    ActorShellPipeline *AbstractActorShell::pipeline() const {
         return pipeline_.get();
     }
 
-    GameWorld *AbstractActorShell::GetWorld() const {
-        return dynamic_cast<GameWorld *>(this->GetEventLoop());
+    any_io_executor AbstractActorShell::executor() const {
+        return strand_;
     }
 
-    ServerModule *AbstractActorShell::GetModule(const string &name) const {
-        if (const auto *world = dynamic_cast<GameWorld *>(this->GetEventLoop())) {
-            return world->GetModule(name);
+    void AbstractActorShell::pushEnvelope(Envelope &&evl) {
+        if (!isRunning())
+            return;
+
+        if (!mailbox_.try_send(std::error_code{}, std::move(evl))) {
+            // TODO: log
         }
-        return nullptr;
     }
 
-    void AbstractActorShell::SendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
-        pipeline_->SendPackage(flag, target, std::move(pkg));
-    }
+    awaitable<void> AbstractActorShell::process() {
+        if (auto expected = State::kStarting; !state_.compare_exchange_strong(
+            expected,
+            State::kRunning,
+            memory_order_relaxed,
+            memory_order_relaxed
+        )) {
+            co_return;
+        }
 
-    void AbstractActorShell::SendRequest(
-        const int flag,
-        const int64_t target,
-        const int64_t sess,
-        PackageUnique &&pkg
-    ) {
-        pipeline_->SendRequest(flag, target, sess, std::move(pkg));
-    }
+        try {
+            while (state_.load(memory_order_acquire) != State::kTerminated && mailbox_.is_open()) {
+                {
+                    auto [ec, evl] = co_await mailbox_.async_receive();
 
-    void AbstractActorShell::SendResponse(
-        const int flag,
-        const int64_t target,
-        const int64_t sess,
-        const uint32_t tick,
-        PackageUnique &&pkg
-    ) {
-        pipeline_->SendResponse(flag, target, sess, tick, std::move(pkg));
-    }
+                    if (state_.load(memory_order_acquire) == State::kTerminated)
+                        break;
 
-    void AbstractActorShell::PushRunnable(Runnable &&func) {
-        auto evl = Envelope::FromRunnable(std::move(func));
-        PushEnvelope(std::move(evl));
-    }
+                    if (ec == asio::error::operation_aborted || ec == asio::experimental::error::channel_closed) {
+                        break;
+                    }
 
-    void AbstractActorShell::InitialActor(ActorHandle &&actor) {
-        handle_ = std::move(actor);
-    }
+                    if (ec) {
+                        try {
+                            pipeline_->fireErrorCode(ec);
+                        } catch (std::exception &e) {
+                            SPDLOG_ERROR("Actor pipeline caught exception: {}", e.what());
+                        } catch (...) {
+                            SPDLOG_CRITICAL("Actor pipeline caught unknown exception");
+                        }
+                        break;
+                    }
 
-    void AbstractActorShell::Start() {
-        pipeline_->FireShellActive();
-        DefaultExecutor::Start();
-    }
+                    if (state_.load(memory_order_acquire) == State::kRunning) {
+                        try {
+                            pipeline_->fireEnvelope(std::move(evl));
+                        } catch (std::exception &e) {
+                            pipeline_->fireException(e);
+                        } catch (...) {
+                            SPDLOG_CRITICAL("Actor pipeline caught unknown exception");
+                        }
+                    }
+                }
 
-    void AbstractActorShell::Dispose() {
-        DefaultExecutor::Dispose();
-        pipeline_->FireShellInactive();
-    }
+                bool stop = false;
 
-    void AbstractActorShell::HandleExecutable(Envelope &&evl) {
-        pipeline_->FireEnvelope(std::move(evl));
+                for (size_t count = 1; count < kActorShellBulkSize; ++count) {
+                    mailbox_.try_receive([&](std::error_code ec, Envelope &&evl) {
+                        if (state_.load(memory_order_acquire) == State::kTerminated) {
+                            stop = true;
+                            return;
+                        }
+
+                        if (ec == asio::error::operation_aborted || ec == asio::experimental::error::channel_closed) {
+                            stop = true;
+                            return;
+                        }
+
+                        if (ec) {
+                            try {
+                                pipeline_->fireErrorCode(ec);
+                            } catch (std::exception &e) {
+                                SPDLOG_ERROR("Actor pipeline caught exception: {}", e.what());
+                            } catch (...) {
+                                SPDLOG_CRITICAL("Actor pipeline caught unknown exception");
+                            }
+                            stop = true;
+                            return;
+                        }
+
+                        if (state_.load(memory_order_acquire) == State::kRunning) {
+                            try {
+                                pipeline_->fireEnvelope(std::move(evl));
+                            } catch (std::exception &e) {
+                                pipeline_->fireException(e);
+                            } catch (...) {
+                                SPDLOG_CRITICAL("Actor pipeline caught unknown exception");
+                            }
+                        }
+                    });
+                    if (stop) break;
+                }
+                if (stop) break;
+            }
+        } catch (const std::exception &e) {
+            try {
+                pipeline_->fireException(e);
+            } catch (...) {
+                SPDLOG_ERROR("Actor pipeline caught exception in catchException: {}", e.what());
+            }
+        }
+
+        try {
+            pipeline_->fireShellInactive();
+        } catch (std::exception &e) {
+            // pipeline_->fireException(e);
+            SPDLOG_ERROR("Run pipeline terminated failed: {}", e.what());
+        } catch (...) {
+            SPDLOG_CRITICAL("Run pipeline terminated caught unknown exception");
+        }
     }
 }

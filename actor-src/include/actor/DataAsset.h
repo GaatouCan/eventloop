@@ -10,7 +10,7 @@ namespace uranus::actor {
         DataAsset();
         virtual ~DataAsset();
 
-        [[nodiscard]] virtual DataAsset *Clone() const = 0;
+        [[nodiscard]] virtual DataAsset *clone() const = 0;
     };
 }
 

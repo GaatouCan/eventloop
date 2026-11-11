@@ -1,9 +1,10 @@
 #pragma once
 
 #include "network.export.h"
-#include "common.h"
 
+#include <asio/ip/address.hpp>
 #include <common/noncopy.h>
+
 
 namespace uranus::network {
 
@@ -17,10 +18,10 @@ namespace uranus::network {
 
         DISABLE_COPY_MOVE(BaseChannel)
 
-        [[nodiscard]] virtual IPAddress GetRemoteAddress() const = 0;
-        [[nodiscard]] virtual uint16_t GetRemotePort() const = 0;
+        [[nodiscard]] virtual asio::ip::address getRemoteAddress() const = 0;
+        [[nodiscard]] virtual uint16_t getRemotePort() const = 0;
 
     private:
-        virtual void Connect() = 0;
+        virtual void connect() = 0;
     };
 }

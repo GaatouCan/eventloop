@@ -12,8 +12,8 @@
 #include <unistd.h>
 #endif
 
-namespace uranus::utils {
-    std::array<uint8_t, 20> SHA1Calculate(const std::string_view sv) {
+namespace uranus::common::utils {
+    std::array<uint8_t, 20> sha1Calculate(const std::string_view sv) {
         // Initial hash values
         uint32_t h0 = 0x67452301u;
         uint32_t h1 = 0xEFCDAB89u;
@@ -125,7 +125,7 @@ namespace uranus::utils {
         return out;
     }
 
-    std::filesystem::path GetExecutableDirectory() {
+    std::filesystem::path getExecutableDirectory() {
 #if defined(_WIN32) || defined(_WIN64)
         char buf[MAX_PATH];
         GetModuleFileName(nullptr, buf, MAX_PATH);
@@ -151,21 +151,21 @@ namespace uranus::utils {
 #endif
     }
 
-    std::string_view FileExtension(const std::string_view path) {
+    std::string_view fileExtension(const std::string_view path) {
         const auto pos = path.rfind('.');
         if (pos == std::string_view::npos || pos + 1 == path.size())
             return {};
         return path.substr(pos + 1);
     }
 
-    std::string_view TrimDoubleQuotes(const std::string_view sv) {
+    std::string_view trimDoubleQuotes(const std::string_view sv) {
         if (sv.length() >= 2 && sv.front() == '"' && sv.back() == '"') {
             return sv.substr(1, sv.size() - 2);
         }
         return {sv.data(), sv.size()};
     }
 
-    std::string_view TrimString(const std::string_view sv) {
+    std::string_view trimString(const std::string_view sv) {
         auto is_space = [](const unsigned char c) { return std::isspace(c); };
 
         size_t start = 0;

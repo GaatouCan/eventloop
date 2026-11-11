@@ -22,6 +22,6 @@ namespace uranus::actor {
         ActorShellPipeline();
         ~ActorShellPipeline() override;
 
-        [[nodiscard]] virtual AbstractActorShell *GetActorShell() const = 0;
+        [[nodiscard]] virtual AbstractActorShell *shell() const = 0;
     };
 }

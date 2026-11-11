@@ -6,7 +6,7 @@
 #include <new>
 
 
-namespace uranus {
+namespace uranus::common {
 
     class COMMON_API BufferHeap final {
 

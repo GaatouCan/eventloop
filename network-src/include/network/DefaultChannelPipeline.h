@@ -1,9 +1,9 @@
 #pragma once
 
 #include "AbstractChannel.h"
-#include "DefaultChannelHandlerContext.h"
 #include "ChannelInboundHandler.h"
 #include "ChannelOutboundHandler.h"
+#include "DefaultChannelHandlerContext.h"
 
 #include <pipeline/DefaultFixedPipeline.h>
 
@@ -22,21 +22,21 @@ namespace uranus::network {
         explicit DefaultChannelPipeline(AbstractChannel<T> *channel);
         ~DefaultChannelPipeline() override;
 
-        void FireChannelActive() override;
-        void FireChannelInactive() override;
+        void fireChannelActive() override;
+        void fireChannelInactive() override;
 
-        void FireErrorCode(std::error_code ec) override;
-        void FireExceptionCaught(const exception &e) override;
+        void fireErrorCode(std::error_code ec) override;
+        void fireException(const exception &e) override;
 
-        awaitable<void> FireChannelRead(Wrapper &&msg) override;
+        awaitable<void> fireChannelRead(Wrapper &&msg) override;
 
-        void Disconnect() override;
-        [[nodiscard]] bool IsRunning() const override;
+        void disconnect() override;
+        [[nodiscard]] bool isRunning() const override;
 
-        awaitable<void> WriteImmediately(Type *msg) override;
-        awaitable<void> WriteImmediately(Wrapper &&msg) override;
+        awaitable<void> writeImmediately(Type *msg) override;
+        awaitable<void> writeImmediately(Wrapper &&msg) override;
 
-        [[nodiscard]] AbstractChannel<T> *GetChannel() const override;
+        [[nodiscard]] AbstractChannel<T> *channel() const override;
 
     private:
         AbstractChannel<T> * const channel_;
@@ -51,66 +51,66 @@ namespace uranus::network {
     DefaultChannelPipeline<T>::~DefaultChannelPipeline() = default;
 
     template<MessageType T>
-    void DefaultChannelPipeline<T>::FireChannelActive() {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ChannelHandlerMask::kActive), nullptr);
+    void DefaultChannelPipeline<T>::fireChannelActive() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ChannelHandlerMask::kActive), nullptr);
         if (raw == nullptr)
             return;
 
         if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
-            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->GetHandler())) {
-                handler->ChannelActive(ctx);
+            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->handler())) {
+                handler->channelActive(ctx);
             }
         }
     }
 
     template<MessageType T>
-    void DefaultChannelPipeline<T>::FireChannelInactive() {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ChannelHandlerMask::kInactive), nullptr);
+    void DefaultChannelPipeline<T>::fireChannelInactive() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ChannelHandlerMask::kInactive), nullptr);
         if (raw == nullptr)
             return;
 
         if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
-            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->GetHandler())) {
-                handler->ChannelInactive(ctx);
+            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->handler())) {
+                handler->channelInactive(ctx);
             }
         }
     }
 
     template<MessageType T>
-    void DefaultChannelPipeline<T>::FireErrorCode(std::error_code ec) {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ChannelHandlerMask::kErrorCode), nullptr);
+    void DefaultChannelPipeline<T>::fireErrorCode(std::error_code ec) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ChannelHandlerMask::kErrorCode), nullptr);
         if (raw == nullptr)
             return;
 
         if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
-            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->GetHandler())) {
-                handler->HandleErrorCode(ctx, ec);
+            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->handler())) {
+                handler->handleErrorCode(ctx, ec);
             }
         }
     }
 
     template<MessageType T>
-    void DefaultChannelPipeline<T>::FireExceptionCaught(const exception &e) {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ChannelHandlerMask::kException), nullptr);
+    void DefaultChannelPipeline<T>::fireException(const exception &e) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ChannelHandlerMask::kException), nullptr);
         if (raw == nullptr)
             return;
 
         if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
-            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->GetHandler())) {
-                handler->CaughtException(ctx, e);
+            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->handler())) {
+                handler->caughtException(ctx, e);
             }
         }
     }
 
     template<MessageType T>
-    awaitable<void> DefaultChannelPipeline<T>::FireChannelRead(Wrapper &&msg) {
-        auto *raw = this->FindNextInboundContext(static_cast<int>(ChannelHandlerMask::kRead), nullptr);
+    awaitable<void> DefaultChannelPipeline<T>::fireChannelRead(Wrapper &&msg) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ChannelHandlerMask::kRead), nullptr);
         if (raw == nullptr)
             co_return;
 
         if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
-            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->GetHandler())) {
-                co_await handler->ChannelRead(ctx, (msg == nullptr) ? nullptr : std::move(msg));
+            if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(ctx->handler())) {
+                co_await handler->channelRead(ctx, (msg == nullptr) ? nullptr : std::move(msg));
             }
         }
 
@@ -118,39 +118,39 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    void DefaultChannelPipeline<T>::Disconnect() {
-        channel_->Disconnect();
+    void DefaultChannelPipeline<T>::disconnect() {
+        channel_->disconnect();
     }
 
     template<MessageType T>
-    bool DefaultChannelPipeline<T>::IsRunning() const {
-        return channel_->IsRunning();
+    bool DefaultChannelPipeline<T>::isRunning() const {
+        return channel_->isRunning();
     }
 
     template<MessageType T>
-    awaitable<void> DefaultChannelPipeline<T>::WriteImmediately(Type *msg) {
+    awaitable<void> DefaultChannelPipeline<T>::writeImmediately(Type *msg) {
         if (msg == nullptr)
             co_return;
 
         Wrapper wrapper(msg);
-        co_await this->WriteImmediately(std::move(wrapper));
+        co_await this->writeImmediately(std::move(wrapper));
     }
 
     template<MessageType T>
-    awaitable<void> DefaultChannelPipeline<T>::WriteImmediately(Wrapper &&msg) {
-        auto *raw = this->FindPreviousOutboundContext(static_cast<int>(ChannelHandlerMask::kWrite), nullptr);
+    awaitable<void> DefaultChannelPipeline<T>::writeImmediately(Wrapper &&msg) {
+        auto *raw = this->findPreviousOutboundContext(static_cast<int>(ChannelHandlerMask::kWrite), nullptr);
         if (raw == nullptr)
             co_return;
 
         if (auto *ctx = dynamic_cast<DefaultChannelHandlerContext<T> *>(raw)) {
-            if (auto *handler = dynamic_cast<ChannelOutboundHandler<T> *>(ctx->GetHandler())) {
-                co_await handler->Write(ctx, std::move(msg));
+            if (auto *handler = dynamic_cast<ChannelOutboundHandler<T> *>(ctx->handler())) {
+                co_await handler->write(ctx, std::move(msg));
             }
         }
     }
 
     template<MessageType T>
-    AbstractChannel<T> *DefaultChannelPipeline<T>::GetChannel() const {
+    AbstractChannel<T> *DefaultChannelPipeline<T>::channel() const {
         return channel_;
     }
 }

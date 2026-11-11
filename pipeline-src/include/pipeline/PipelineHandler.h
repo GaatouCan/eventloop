@@ -21,8 +21,8 @@ namespace uranus::pipeline {
         PipelineHandler(PipelineHandler &&) noexcept = delete;
         PipelineHandler &operator=(PipelineHandler &&) noexcept = delete;
 
-        [[nodiscard]] virtual int GetInboundMask() const { return 0; }
-        [[nodiscard]] virtual int GetOutboundMask() const { return 0; }
+        [[nodiscard]] virtual int getInboundMask() const { return 0; }
+        [[nodiscard]] virtual int getOutboundMask() const { return 0; }
     };
 
     template<class T>

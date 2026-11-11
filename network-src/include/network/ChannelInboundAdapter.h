@@ -8,36 +8,36 @@ namespace uranus::network {
     class ChannelInboundAdapter : public ChannelInboundHandler<T> {
 
     public:
-        [[nodiscard]] int GetInboundMask() const override;
+        [[nodiscard]] int getInboundMask() const override;
 
-        void ChannelActive(ChannelHandlerContext<T> *ctx) override;
-        void ChannelInactive(ChannelHandlerContext<T> *ctx) override;
-        void HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
-        void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
+        void channelActive(ChannelHandlerContext<T> *ctx) override;
+        void channelInactive(ChannelHandlerContext<T> *ctx) override;
+        void handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
+        void caughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
     };
 
     template<MessageType T>
-    int ChannelInboundAdapter<T>::GetInboundMask() const {
+    int ChannelInboundAdapter<T>::getInboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kRead);
     }
 
     template<MessageType T>
-    void ChannelInboundAdapter<T>::ChannelActive(ChannelHandlerContext<T> *ctx) {
+    void ChannelInboundAdapter<T>::channelActive(ChannelHandlerContext<T> *ctx) {
 
     }
 
     template<MessageType T>
-    void ChannelInboundAdapter<T>::ChannelInactive(ChannelHandlerContext<T> *ctx) {
+    void ChannelInboundAdapter<T>::channelInactive(ChannelHandlerContext<T> *ctx) {
 
     }
 
     template<MessageType T>
-    void ChannelInboundAdapter<T>::HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) {
+    void ChannelInboundAdapter<T>::handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) {
 
     }
 
     template<MessageType T>
-    void ChannelInboundAdapter<T>::CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) {
+    void ChannelInboundAdapter<T>::caughtException(ChannelHandlerContext<T> *ctx, const exception &e) {
 
     }
 }

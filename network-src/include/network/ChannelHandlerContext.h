@@ -1,10 +1,11 @@
 #pragma once
 
+#include "Channel.h"
 #include "ChannelHandler.h"
 #include "ChannelInboundInvoker.h"
-#include "ChannelOutboundInvoker.h"
 
 #include <pipeline/PipelineHandlerContext.h>
+
 
 namespace uranus::network {
 
@@ -18,7 +19,7 @@ namespace uranus::network {
                                   public virtual ChannelInboundInvoker<T>,
                                   public virtual ChannelOutboundInvoker<T> {
     public:
-        [[nodiscard]] virtual AbstractChannel<T> *GetChannel() const = 0;
-        [[nodiscard]] virtual TcpSocket *GetSocket() const = 0;
+        [[nodiscard]] virtual AbstractChannel<T> *channel() const = 0;
+        [[nodiscard]] virtual TcpSocket *socket() const = 0;
     };
 }

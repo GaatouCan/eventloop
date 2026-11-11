@@ -23,15 +23,15 @@ namespace uranus::network {
         ChannelInboundHandler();
         ~ChannelInboundHandler() override;
 
-        [[nodiscard]] int GetOutboundMask() const override { return 0; }
+        [[nodiscard]] int getOutboundMask() const override { return 0; }
 
-        virtual void ChannelActive(ChannelHandlerContext<T> *ctx) = 0;
-        virtual void ChannelInactive(ChannelHandlerContext<T> *ctx) = 0;
+        virtual void channelActive(ChannelHandlerContext<T> *ctx) = 0;
+        virtual void channelInactive(ChannelHandlerContext<T> *ctx) = 0;
 
-        virtual awaitable<void> ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
+        virtual awaitable<void> channelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
 
-        virtual void HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) = 0;
-        virtual void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) = 0;
+        virtual void handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) = 0;
+        virtual void caughtException(ChannelHandlerContext<T> *ctx, const exception &e) = 0;
     };
 
     template<MessageType T>

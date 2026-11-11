@@ -18,18 +18,14 @@ namespace uranus::actor {
 
         DISABLE_COPY_MOVE(ServerModule)
 
-        [[nodiscard]] virtual const char *GetModuleName() const noexcept = 0;
+        virtual const char *name() const = 0;
 
-        [[nodiscard]] GameWorld *GetWorld() const { return world_; }
+        virtual void onStart() = 0;
+        virtual void onStop() = 0;
 
-        virtual void OnStart() = 0;
-        virtual void OnTerminate() = 0;
+        [[nodiscard]] GameWorld *getWorld() const;
 
     private:
         GameWorld * const world_;
     };
 }
-
-#define GAMEWORLD_MODULE(module) \
-    DISABLE_COPY_MOVE(module) \
-    [[nodiscard]] constexpr const char *GetModuleName() const noexcept override { return #module; }

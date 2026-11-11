@@ -26,8 +26,8 @@ namespace uranus::actor {
     static constexpr auto kPackageHeaderSize = sizeof(PackageHeader);
     static constexpr int kMaxPayloadLength = 1024 * 1024;
 
-    awaitable<tuple<error_code, PackageUnique>> PackageCodec::Decode(ChannelHandlerContext<Package> *ctx) {
-        auto *socket = ctx->GetSocket();
+    awaitable<tuple<error_code, PackageUnique>> PackageCodec::decode(ChannelHandlerContext<Package> *ctx) {
+        auto *socket = ctx->socket();
         PackageHeader header;
 
         auto exec = co_await asio::this_coro::executor;
@@ -47,7 +47,7 @@ namespace uranus::actor {
 #endif
         }
 
-        auto pkg = Package::GetUnique();
+        auto pkg = Package::getUnique();
 
         pkg->id_ = header.id;
 
@@ -71,8 +71,8 @@ namespace uranus::actor {
         co_return make_tuple(error_code{}, std::move(pkg));
     }
 
-    awaitable<tuple<error_code>> PackageCodec::Encode(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
-        auto *socket = ctx->GetSocket();
+    awaitable<tuple<error_code>> PackageCodec::encode(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
+        auto *socket = ctx->socket();
 
         if (pkg == nullptr)
             co_return make_tuple(error_code{});

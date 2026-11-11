@@ -3,7 +3,7 @@
 #include "common.export.h"
 #include "common/IdentFactory.h"
 
-namespace uranus {
+namespace uranus::common {
 
     namespace detail {
         class COMMON_API AttributeKeyIdentFactory final : public IdentFactory<int> {
@@ -12,7 +12,7 @@ namespace uranus {
             ~AttributeKeyIdentFactory() override;
 
         public:
-            static AttributeKeyIdentFactory *Instance();
+            static AttributeKeyIdentFactory *instance();
         };
     }
 
@@ -34,6 +34,6 @@ namespace uranus {
 
     template<class T>
     AttributeKey<T>::AttributeKey()
-        : id_(detail::AttributeKeyIdentFactory::Instance()->AcquireID()) {
+        : id_(detail::AttributeKeyIdentFactory::instance()->acquireID()) {
     }
 }

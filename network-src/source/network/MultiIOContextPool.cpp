@@ -4,7 +4,7 @@ namespace uranus::network {
     MultiIOContextPool::MultiIOContextPool() = default;
 
     MultiIOContextPool::~MultiIOContextPool() {
-        Stop();
+        stop();
 
         for (auto &[th, ctx, guard]: pool_) {
             if (th.joinable()) {
@@ -13,7 +13,7 @@ namespace uranus::network {
         }
     }
 
-    void MultiIOContextPool::Start(const size_t threadNum) {
+    void MultiIOContextPool::start(const size_t threadNum) {
         if (threadNum == 0)
             throw std::invalid_argument("Thread num cannot be zero");
 
@@ -25,7 +25,7 @@ namespace uranus::network {
         }
     }
 
-    void MultiIOContextPool::Stop() {
+    void MultiIOContextPool::stop() {
         for (auto &[th, ctx, guard]: pool_) {
             if (!ctx.stopped()) {
                 guard.reset();
@@ -34,7 +34,7 @@ namespace uranus::network {
         }
     }
 
-    asio::io_context &MultiIOContextPool::GetIOContext() {
+    io_context &MultiIOContextPool::getIOContext() {
         if (pool_.empty()) {
             throw std::runtime_error("MultiIOContextPool::getIOContext(): pool is empty");
         }

@@ -23,20 +23,20 @@ namespace uranus::network {
         MessageCodec();
         ~MessageCodec() override;
 
-        [[nodiscard]] int GetOutboundMask() const override;
-        [[nodiscard]] int GetInboundMask() const override;
+        [[nodiscard]] int getOutboundMask() const override;
+        [[nodiscard]] int getInboundMask() const override;
 
-        void ChannelActive(ChannelHandlerContext<T> *ctx) override;
-        void ChannelInactive(ChannelHandlerContext<T> *ctx) override;
-        void HandleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
-        void CaughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
+        void channelActive(ChannelHandlerContext<T> *ctx) override;
+        void channelInactive(ChannelHandlerContext<T> *ctx) override;
+        void handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
+        void caughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
 
-        awaitable<void> ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) override;
-        awaitable<void> Write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) override;
+        awaitable<void> channelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) override;
+        awaitable<void> write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) override;
 
     protected:
-        virtual awaitable<tuple<error_code, Wrapper>> Decode(ChannelHandlerContext<T> *ctx) = 0;
-        virtual awaitable<tuple<error_code>> Encode(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
+        virtual awaitable<tuple<error_code, Wrapper>> decode(ChannelHandlerContext<T> *ctx) = 0;
+        virtual awaitable<tuple<error_code>> encode(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
     };
 
     template<MessageType T>
@@ -46,34 +46,34 @@ namespace uranus::network {
     MessageCodec<T>::~MessageCodec() = default;
 
     template<MessageType T>
-    int MessageCodec<T>::GetOutboundMask() const {
+    int MessageCodec<T>::getOutboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kWrite);
     }
 
     template<MessageType T>
-    int MessageCodec<T>::GetInboundMask() const {
+    int MessageCodec<T>::getInboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kRead);
     }
 
     template<MessageType T>
-    void MessageCodec<T>::ChannelActive(ChannelHandlerContext<T> *) {
+    void MessageCodec<T>::channelActive(ChannelHandlerContext<T> *) {
     }
 
     template<MessageType T>
-    void MessageCodec<T>::ChannelInactive(ChannelHandlerContext<T> *) {
+    void MessageCodec<T>::channelInactive(ChannelHandlerContext<T> *) {
     }
 
     template<MessageType T>
-    void MessageCodec<T>::HandleErrorCode(ChannelHandlerContext<T> *, std::error_code) {
+    void MessageCodec<T>::handleErrorCode(ChannelHandlerContext<T> *, std::error_code) {
     }
 
     template<MessageType T>
-    void MessageCodec<T>::CaughtException(ChannelHandlerContext<T> *, const exception &) {
+    void MessageCodec<T>::caughtException(ChannelHandlerContext<T> *, const exception &) {
     }
 
     template<MessageType T>
-    awaitable<void> MessageCodec<T>::ChannelRead(ChannelHandlerContext<T> *ctx, Wrapper &&) {
-        auto [ec, msg] = co_await this->Decode(ctx);
+    awaitable<void> MessageCodec<T>::channelRead(ChannelHandlerContext<T> *ctx, Wrapper &&) {
+        auto [ec, msg] = co_await this->decode(ctx);
         if (ec) {
             // auto *ch = ctx->GetChannel();
             // SPDLOG_ERROR(
@@ -82,16 +82,16 @@ namespace uranus::network {
             //     ch->GetRemotePort(),
             //     ec.message().c_str()
             // );
-            ctx->FireErrorCode(ec);
+            ctx->fireErrorCode(ec);
             co_return;
         }
 
-        co_await ctx->FireChannelRead(std::move(msg));
+        co_await ctx->fireChannelRead(std::move(msg));
     }
 
     template<MessageType T>
-    awaitable<void> MessageCodec<T>::Write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) {
-        const auto [ec] = co_await this->Encode(ctx, std::move(msg));
+    awaitable<void> MessageCodec<T>::write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) {
+        const auto [ec] = co_await this->encode(ctx, std::move(msg));
         if (ec) {
             // auto *ch = ctx->GetChannel();
             // SPDLOG_ERROR(
@@ -100,7 +100,7 @@ namespace uranus::network {
             //     ch->GetRemotePort(),
             //     ec.message().c_str()
             // );
-            ctx->FireErrorCode(ec);
+            ctx->fireErrorCode(ec);
             co_return;
         }
     }

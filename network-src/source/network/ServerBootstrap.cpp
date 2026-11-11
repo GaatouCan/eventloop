@@ -1,18 +1,18 @@
 #include "network/ServerBootstrap.h"
 
-// #include <asio/signal_set.hpp>
+#include <asio/strand.hpp>
 
 namespace uranus::network {
     ServerBootstrap::ServerBootstrap()
         : guard_(asio::make_work_guard(ctx_)),
 #ifdef URANUS_SSL
-          ssl_ctx_(asio::ssl::context::tlsv13_server),
+          sslContext_(asio::ssl::context::tlsv13_server),
 #endif
           acceptor_(ctx_) {
     }
 
     ServerBootstrap::~ServerBootstrap() {
-        this->ShutdownGracefully();
+        this->shutdownGracefully();
 
         for (auto &val: pool_) {
             if (val.joinable()) {
@@ -22,21 +22,21 @@ namespace uranus::network {
     }
 
 #ifdef URANUS_SSL
-    void ServerBootstrap::UseCertificateChainFile(const string &filename) {
-        ssl_ctx_.use_certificate_chain_file(filename);
+    void ServerBootstrap::useCertificateChainFile(const string &filename) {
+        sslContext_.use_certificate_chain_file(filename);
     }
 
-    void ServerBootstrap::UsePrivateKeyFile(const string &filename) {
-        ssl_ctx_.use_private_key_file(filename, asio::ssl::context::pem);
+    void ServerBootstrap::usePrivateKeyFile(const string &filename) {
+        sslContext_.use_private_key_file(filename, asio::ssl::context::pem);
     }
 #endif
 
-    void ServerBootstrap::Run(const uint16_t port, const unsigned int threads) {
+    void ServerBootstrap::run(const uint16_t port, const unsigned int threads) {
         if (threads <= 0)
             throw std::invalid_argument("Thread num must be greater than zero");
 
 #ifdef URANUS_SSL
-        ssl_ctx_.set_options(
+        sslContext_.set_options(
             asio::ssl::context::no_sslv2 |
             asio::ssl::context::no_sslv3 |
             asio::ssl::context::default_workarounds |
@@ -61,9 +61,9 @@ namespace uranus::network {
         ctx_.run();
     }
 
-    void ServerBootstrap::Start(const uint16_t port, const unsigned int threads) {
+    void ServerBootstrap::start(const uint16_t port, const unsigned int threads) {
 #ifdef URANUS_SSL
-        ssl_ctx_.set_options(
+        sslContext_.set_options(
             asio::ssl::context::no_sslv2 |
             asio::ssl::context::no_sslv3 |
             asio::ssl::context::default_workarounds |
@@ -82,7 +82,7 @@ namespace uranus::network {
         co_spawn(ctx_, WaitForChannel(port), detached);
     }
 
-    void ServerBootstrap::ShutdownGracefully() {
+    void ServerBootstrap::shutdownGracefully() {
         if (ctx_.stopped())
             return;
 
@@ -106,8 +106,8 @@ namespace uranus::network {
                 auto [ec] = co_await acceptor_.async_accept(socket);
 
                 if (ec && ec != asio::error::operation_aborted) {
-                    if (error_code_cb_) {
-                        std::invoke(error_code_cb_, ec);
+                    if (errorCodeCallback_) {
+                        std::invoke(errorCodeCallback_, ec);
                     }
                     continue;
                 }
@@ -117,19 +117,19 @@ namespace uranus::network {
                 }
 
 #ifdef URANUS_SSL
-                const auto ch = std::invoke(accept_cb_, TcpSocket(std::move(socket), ssl_ctx_));
+                const auto ch = std::invoke(acceptCallback_, TcpSocket(std::move(socket), sslContext_));
 #else
-                const auto ch = std::invoke(accept_cb_, std::move(socket));
+                const auto ch = std::invoke(acceptCallback_, std::move(socket));
 #endif
 
                 if (!ch)
                     continue;
 
-                ch->Connect();
+                ch->connect();
             }
         } catch (std::exception &e) {
-            if (exception_cb_) {
-                std::invoke(exception_cb_, e);
+            if (exceptionCallback_) {
+                std::invoke(exceptionCallback_, e);
             }
         }
     }

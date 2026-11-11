@@ -1,11 +1,13 @@
 #pragma once
 
-#include "common.h"
 #include "network.export.h"
 
+#include <asio/io_context.hpp>
 #include <common/noncopy.h>
 
 namespace uranus::network {
+
+    using asio::io_context;
 
     class NETWORK_API IOContextPool {
 
@@ -15,9 +17,9 @@ namespace uranus::network {
 
         DISABLE_COPY_MOVE(IOContextPool);
 
-        virtual void Start(size_t threadNum) = 0;
-        virtual void Stop() = 0;
+        virtual void start(size_t threadNum) = 0;
+        virtual void stop() = 0;
 
-        virtual IOContext &GetIOContext() = 0;
+        virtual io_context &getIOContext() = 0;
     };
 }

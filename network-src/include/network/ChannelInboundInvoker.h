@@ -2,9 +2,9 @@
 
 #include "Message.h"
 
-#include <asio/awaitable.hpp>
 #include <exception>
 #include <system_error>
+#include <asio/awaitable.hpp>
 
 
 namespace uranus::network {
@@ -21,13 +21,13 @@ namespace uranus::network {
         ChannelInboundInvoker();
         virtual ~ChannelInboundInvoker();
 
-        virtual void FireChannelActive() = 0;
-        virtual void FireChannelInactive() = 0;
+        virtual void fireChannelActive() = 0;
+        virtual void fireChannelInactive() = 0;
 
-        virtual awaitable<void> FireChannelRead(Wrapper &&) = 0;
+        virtual awaitable<void> fireChannelRead(Wrapper &&) = 0;
 
-        virtual void FireErrorCode(std::error_code ec) = 0;
-        virtual void FireExceptionCaught(const exception &) = 0;
+        virtual void fireErrorCode(std::error_code ec) = 0;
+        virtual void fireException(const exception &) = 0;
     };
 
     template<MessageType T>

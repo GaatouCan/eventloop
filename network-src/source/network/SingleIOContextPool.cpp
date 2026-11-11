@@ -3,11 +3,10 @@
 namespace uranus::network {
     SingleIOContextPool::SingleIOContextPool()
         : guard_(asio::make_work_guard(ctx_)) {
-
     }
 
     SingleIOContextPool::~SingleIOContextPool() {
-        Stop();
+        stop();
 
         for (auto &th: pool_) {
             if (th.joinable()) {
@@ -16,7 +15,7 @@ namespace uranus::network {
         }
     }
 
-    void SingleIOContextPool::Start(const size_t threadNum) {
+    void SingleIOContextPool::start(const size_t threadNum) {
         if (threadNum == 0)
             throw std::invalid_argument("Thread num cannot be zero");
 
@@ -28,7 +27,7 @@ namespace uranus::network {
         }
     }
 
-    void SingleIOContextPool::Stop() {
+    void SingleIOContextPool::stop() {
         if (ctx_.stopped())
             return;
 
@@ -36,7 +35,7 @@ namespace uranus::network {
         ctx_.stop();
     }
 
-    IOContext &SingleIOContextPool::GetIOContext() {
+    io_context &SingleIOContextPool::getIOContext() {
         return ctx_;
     }
 }

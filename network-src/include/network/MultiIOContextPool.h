@@ -18,17 +18,17 @@ namespace uranus::network {
         MultiIOContextPool();
         ~MultiIOContextPool() override;
 
-        void Start(size_t threadNum) override;
-        void Stop() override;
+        void start(size_t threadNum) override;
+        void stop() override;
 
-        IOContext &GetIOContext() override;
+        io_context &getIOContext() override;
 
     private:
         struct alignas(std::hardware_destructive_interference_size) PoolNode {
             thread th;
 
-            IOContext ctx{1};
-            IOContextWorkGuard guard;
+            io_context ctx{1};
+            asio::executor_work_guard<io_context::executor_type> guard;
 
             PoolNode();
         };

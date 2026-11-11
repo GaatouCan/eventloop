@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Channel.h"
 #include "ChannelHandler.h"
 #include "ChannelInboundInvoker.h"
-#include "ChannelOutboundInvoker.h"
 
 #include <pipeline/Pipeline.h>
 
@@ -18,6 +18,6 @@ namespace uranus::network {
                             public virtual ChannelInboundInvoker<T>,
                             public virtual ChannelOutboundInvoker<T> {
     public:
-        [[nodiscard]] virtual AbstractChannel<T> *GetChannel() const = 0;
+        [[nodiscard]] virtual AbstractChannel<T> *channel() const = 0;
     };
 }

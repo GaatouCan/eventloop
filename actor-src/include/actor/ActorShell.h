@@ -3,18 +3,24 @@
 #include "ActorContext.h"
 #include "Envelope.h"
 
-#include <eventloop/Executor.h>
-
+#include <memory>
 
 namespace uranus::actor {
-    
-    using eventloop::Executor;
 
-    class ACTOR_API ActorShell : public ActorContext, public virtual Executor<Envelope> {
+    using std::shared_ptr;
+    using std::make_shared;
+    using std::enable_shared_from_this;
+
+    class BaseActor;
+
+    class ACTOR_API ActorShell : public ActorContext, public enable_shared_from_this<ActorShell> {
+
     public:
         ActorShell();
         ~ActorShell() override;
 
-        void PushEnvelope(Envelope &&evl);
+        virtual void pushEnvelope(Envelope &&) = 0;
+
+        [[nodiscard]] virtual BaseActor *getActor() const = 0;
     };
 }

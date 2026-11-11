@@ -26,8 +26,8 @@ namespace uranus::actor {
         };
 
     protected:
-        awaitable<tuple<error_code, PackageUnique>> Decode(ChannelHandlerContext<Package> *ctx) override;
-        awaitable<tuple<error_code>> Encode(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
+        awaitable<tuple<error_code, PackageUnique>> decode(ChannelHandlerContext<Package> *ctx) override;
+        awaitable<tuple<error_code>> encode(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
     };
 
     class ACTOR_API PackageCodecErrorCategory : public std::error_category {

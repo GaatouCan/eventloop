@@ -20,9 +20,9 @@ namespace uranus::network {
         ChannelOutboundHandler();
         ~ChannelOutboundHandler() override;
 
-        [[nodiscard]] int GetInboundMask() const override { return 0; }
+        [[nodiscard]] int getInboundMask() const override { return 0; }
 
-        virtual awaitable<void> Write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
+        virtual awaitable<void> write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
     };
 
     template<MessageType T>

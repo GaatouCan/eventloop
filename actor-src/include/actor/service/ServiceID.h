@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <spdlog/fmt/fmt.h>
 
-namespace uranus::actor {
+namespace uranus::actor::service {
     struct ServiceID {
         int32_t server_id = 0;
         int32_t unique_id = 0;
@@ -40,16 +40,16 @@ namespace uranus::actor {
 }
 
 template <>
-struct std::hash<uranus::actor::ServiceID> {
-    size_t operator()(const uranus::actor::ServiceID &sid) const noexcept {
+struct std::hash<uranus::actor::service::ServiceID> {
+    size_t operator()(const uranus::actor::service::ServiceID &sid) const noexcept {
         return std::hash<int64_t>{}(sid);
     }
 };
 
 template <>
-struct fmt::formatter<uranus::actor::ServiceID> : formatter<int64_t> {
+struct fmt::formatter<uranus::actor::service::ServiceID> : formatter<int64_t> {
     template <typename FormatContext>
-    auto format(const uranus::actor::ServiceID& sid, FormatContext& ctx) const {
+    auto format(const uranus::actor::service::ServiceID& sid, FormatContext& ctx) const {
         return formatter<int64_t>::format(static_cast<int64_t>(sid), ctx);
     }
 };

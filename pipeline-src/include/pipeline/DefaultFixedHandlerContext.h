@@ -16,7 +16,7 @@ namespace uranus::pipeline {
     template<PipelineHandlerType T>
     class DefaultFixedHandlerContext : public AbstractHandlerContext<T> {
 
-        template<PipelineContextType Ctx>
+        template<PipelineContextType>
         friend class DefaultFixedPipeline;
 
     public:
@@ -28,14 +28,14 @@ namespace uranus::pipeline {
         DefaultFixedHandlerContext(DefaultFixedHandlerContext &&rhs) noexcept;
         DefaultFixedHandlerContext &operator=(DefaultFixedHandlerContext &&rhs) noexcept;
 
-        [[nodiscard]] HandlerType *GetHandler() const override;
+        [[nodiscard]] HandlerType *handler() const override;
 
     private:
         size_t index_;
-        string name;
+        string name_;
 
-        int inbound_mask_;
-        int outbound_mask_;
+        int inboundMask_;
+        int outboundMask_;
 
         unique_ptr<T> handler_;
     };
@@ -48,10 +48,10 @@ namespace uranus::pipeline {
         HandlerType *handle
     ) : AbstractHandlerContext<T>(pipeline),
         index_(index),
-        name(std::move(name)),
+        name_(std::move(name)),
         handler_(handle) {
-        inbound_mask_ = handler_->GetInboundMask();
-        outbound_mask_ = handler_->GetOutboundMask();
+        inboundMask_ = handler_->getInboundMask();
+        outboundMask_ = handler_->getOutboundMask();
     }
 
     template<PipelineHandlerType T>
@@ -61,9 +61,9 @@ namespace uranus::pipeline {
     DefaultFixedHandlerContext<T>::DefaultFixedHandlerContext(DefaultFixedHandlerContext &&rhs) noexcept
         : AbstractHandlerContext<T>(std::move(rhs)),
           index_(rhs.index_),
-          name(std::move(rhs.name)),
-          inbound_mask_(rhs.inbound_mask_),
-          outbound_mask_(rhs.outbound_mask_),
+          name_(std::move(rhs.name_)),
+          inboundMask_(rhs.inboundMask_),
+          outboundMask_(rhs.outboundMask_),
           handler_(std::move(rhs.handler_)) {
     }
 
@@ -71,9 +71,9 @@ namespace uranus::pipeline {
     DefaultFixedHandlerContext<T> &DefaultFixedHandlerContext<T>::operator=(DefaultFixedHandlerContext &&rhs) noexcept {
         if (this != &rhs) {
             index_ = rhs.index_;
-            name = std::move(rhs.name);
-            inbound_mask_ = rhs.inbound_mask_;
-            outbound_mask_ = rhs.outbound_mask_;
+            name_ = std::move(rhs.name_);
+            inboundMask_ = rhs.inboundMask_;
+            outboundMask_ = rhs.outboundMask_;
             handler_ = std::move(rhs.handler_);
         }
 
@@ -81,7 +81,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    DefaultFixedHandlerContext<T>::HandlerType *DefaultFixedHandlerContext<T>::GetHandler() const {
+    DefaultFixedHandlerContext<T>::HandlerType *DefaultFixedHandlerContext<T>::handler() const {
         return handler_.get();
     }
 }

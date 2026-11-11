@@ -17,8 +17,8 @@ namespace uranus::pipeline {
         PipelineHandlerContext() = default;
         virtual ~PipelineHandlerContext() = default;
 
-        [[nodiscard]] virtual Pipeline<HandlerType> *GetPipeline() const = 0;
-        [[nodiscard]] virtual HandlerType *GetHandler() const = 0;
+        [[nodiscard]] virtual Pipeline<HandlerType> *pipeline() const = 0;
+        [[nodiscard]] virtual HandlerType *handler() const = 0;
     };
 
     template<class T>

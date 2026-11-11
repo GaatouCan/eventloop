@@ -22,26 +22,26 @@ namespace uranus::pipeline {
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
 
-        Pipeline<HandlerType> &PushFront(HandlerType *handler) override;
-        Pipeline<HandlerType> &PushBack(HandlerType *handler) override;
+        Pipeline<HandlerType> &pushFront(HandlerType *handler) override;
+        Pipeline<HandlerType> &pushBack(HandlerType *handler) override;
 
-        Pipeline<HandlerType> &PushFront(const string &name, HandlerType *handler) override;
-        Pipeline<HandlerType> &PushBack(const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &pushFront(const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &pushBack(const string &name, HandlerType *handler) override;
 
-        Pipeline<HandlerType> &RemoveFirst(HandlerType *) override;
-        Pipeline<HandlerType> &RemoveLast(HandlerType *) override;
+        Pipeline<HandlerType> &removeFirst(HandlerType *) override;
+        Pipeline<HandlerType> &removeLast(HandlerType *) override;
 
-        Pipeline<HandlerType> &InsertBefore(const string &target, HandlerType *handler) override;
-        Pipeline<HandlerType> &InsertAfter(const string &target, HandlerType *handler) override;
+        Pipeline<HandlerType> &insertBefore(const string &target, HandlerType *handler) override;
+        Pipeline<HandlerType> &insertAfter(const string &target, HandlerType *handler) override;
 
-        Pipeline<HandlerType> &InsertBefore(const string &target, const string &name, HandlerType *handler) override;
-        Pipeline<HandlerType> &InsertAfter(const string &target, const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &insertBefore(const string &target, const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &insertAfter(const string &target, const string &name, HandlerType *handler) override;
 
-        Pipeline<HandlerType> &Remove(const string &name) override;
+        Pipeline<HandlerType> &remove(const string &name) override;
 
     protected:
-        AbstractHandlerContext<HandlerType> *FindNextInboundContext(int mask, const AbstractHandlerContext<HandlerType> *cur) override;
-        AbstractHandlerContext<HandlerType> *FindPreviousOutboundContext(int mask, const AbstractHandlerContext<HandlerType> *cur) override;
+        AbstractHandlerContext<HandlerType> *findNextInboundContext(int mask, const AbstractHandlerContext<HandlerType> *cur) override;
+        AbstractHandlerContext<HandlerType> *findPreviousOutboundContext(int mask, const AbstractHandlerContext<HandlerType> *cur) override;
 
     private:
         vector<ContextType> list_;
@@ -57,7 +57,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::PushFront(HandlerType *handler) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::pushFront(HandlerType *handler) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
@@ -72,7 +72,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::PushBack(HandlerType *handler) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::pushBack(HandlerType *handler) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
@@ -84,7 +84,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> & DefaultFixedPipeline<T>::PushFront(
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> & DefaultFixedPipeline<T>::pushFront(
         const string &name,
         HandlerType *handler
     ) {
@@ -102,7 +102,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> & DefaultFixedPipeline<T>::PushBack(
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> & DefaultFixedPipeline<T>::pushBack(
         const string &name,
         HandlerType *handler
     ) {
@@ -117,7 +117,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveFirst(HandlerType *handler) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::removeFirst(HandlerType *handler) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
@@ -136,7 +136,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::RemoveLast(HandlerType *handler) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::removeLast(HandlerType *handler) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
@@ -155,7 +155,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::InsertBefore(
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::insertBefore(
         const string &target,
         HandlerType *handler
     ) {
@@ -164,7 +164,7 @@ namespace uranus::pipeline {
         }
 
         if (target.empty()) {
-            this->PushFront(handler);
+            this->pushFront(handler);
             return *this;
         }
 
@@ -173,7 +173,7 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->PushFront(handler);
+            this->pushFront(handler);
             return *this;
         }
 
@@ -187,7 +187,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::InsertAfter(
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::insertAfter(
         const string &target,
         HandlerType *handler
     ) {
@@ -196,7 +196,7 @@ namespace uranus::pipeline {
         }
 
         if (target.empty()) {
-            this->PushBack(handler);
+            this->pushBack(handler);
             return *this;
         }
 
@@ -205,7 +205,7 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->PushBack(handler);
+            this->pushBack(handler);
             return *this;
         }
 
@@ -219,7 +219,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::InsertBefore(
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::insertBefore(
         const string &target,
         const string &name,
         HandlerType *handler
@@ -229,7 +229,7 @@ namespace uranus::pipeline {
         }
 
         if (target.empty()) {
-            this->PushFront(name, handler);
+            this->pushFront(name, handler);
             return *this;
         }
 
@@ -238,7 +238,7 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->PushFront(name, handler);
+            this->pushFront(name, handler);
             return *this;
         }
 
@@ -252,7 +252,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType T>
-    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::InsertAfter(
+    Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::insertAfter(
         const string &target,
         const string &name,
         HandlerType *handler
@@ -262,7 +262,7 @@ namespace uranus::pipeline {
         }
 
         if (target.empty()) {
-            this->PushBack(name, handler);
+            this->pushBack(name, handler);
             return *this;
         }
 
@@ -271,7 +271,7 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->PushBack(name, handler);
+            this->pushBack(name, handler);
             return *this;
         }
 
@@ -285,7 +285,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::Remove(const string &name) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::remove(const string &name) {
         if (name.empty())
             return *this;
 
@@ -302,7 +302,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    AbstractHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindNextInboundContext(
+    AbstractHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::findNextInboundContext(
         const int mask,
         const AbstractHandlerContext<HandlerType> *cur
     ) {
@@ -319,7 +319,7 @@ namespace uranus::pipeline {
         while (index < list_.size()) {
             auto &ctx = list_[index++];
 
-            if ((ctx.inbound_mask_ & mask) != 0) {
+            if ((ctx.inboundMask_ & mask) != 0) {
                 return &ctx;
             }
         }
@@ -328,7 +328,7 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    AbstractHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::FindPreviousOutboundContext(
+    AbstractHandlerContext<typename DefaultFixedPipeline<Ctx>::HandlerType> *DefaultFixedPipeline<Ctx>::findPreviousOutboundContext(
         const int mask,
         const AbstractHandlerContext<HandlerType> *cur
     ) {
@@ -345,7 +345,7 @@ namespace uranus::pipeline {
         while (index > 0) {
             auto &ctx = list_[--index];
 
-            if ((ctx.outbound_mask_ & mask) != 0) {
+            if ((ctx.outboundMask_ & mask) != 0) {
                 return &ctx;
             }
         }

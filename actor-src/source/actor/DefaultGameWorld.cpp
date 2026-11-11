@@ -1,23 +1,19 @@
 #include "actor/DefaultGameWorld.h"
 
+#include <asio/strand.hpp>
+
 namespace uranus::actor {
-
     DefaultGameWorld::DefaultGameWorld() {
-
     }
 
     DefaultGameWorld::~DefaultGameWorld() {
     }
 
-    void DefaultGameWorld::Run(const int num) {
-        DefaultEventLoop::Run(num);
+    any_io_executor DefaultGameWorld::executor() {
+        return ctx_.get_executor();
     }
 
-    void DefaultGameWorld::Start(const int num) {
-        DefaultEventLoop::Start(num);
-    }
-
-    void DefaultGameWorld::ShutdownGracefully() {
-        DefaultEventLoop::ShutdownGracefully();
+    strand<any_io_executor> DefaultGameWorld::getActorStrand() {
+        return asio::make_strand(*pool_);
     }
 }

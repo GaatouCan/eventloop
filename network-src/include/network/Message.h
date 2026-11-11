@@ -4,6 +4,7 @@
 
 #include <memory>
 
+
 namespace uranus::network {
 
     template<class T>
@@ -15,11 +16,11 @@ namespace uranus::network {
         Message();
         virtual ~Message();
 
-        virtual void CopyFrom(const Message *) = 0;
-        virtual void TakeFrom(Message *) noexcept = 0;
+        virtual void copyFrom(const Message *) = 0;
+        virtual void takeFrom(Message *) noexcept = 0;
 
-        void CopyTo(Message *) const;
-        void MoveTo(Message *);
+        void copyTo(Message *) const;
+        void moveTo(Message *);
     };
 
     template<class T>

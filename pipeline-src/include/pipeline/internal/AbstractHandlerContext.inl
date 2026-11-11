@@ -12,7 +12,7 @@ namespace uranus::pipeline {
     AbstractHandlerContext<T>::~AbstractHandlerContext() = default;
 
     template<PipelineHandlerType T>
-    Pipeline<T> *AbstractHandlerContext<T>::GetPipeline() const {
+    Pipeline<T> *AbstractHandlerContext<T>::pipeline() const {
         return pipeline_;
     }
 
@@ -27,12 +27,12 @@ namespace uranus::pipeline {
     }
 
     template<PipelineHandlerType T>
-    AbstractHandlerContext<T> *AbstractHandlerContext<T>::FindNextPipelineContext(const int mask) {
-        return pipeline_->FindNextInboundContext(mask, this);
+    AbstractHandlerContext<T> *AbstractHandlerContext<T>::findNextInboundContext(const int mask) {
+        return pipeline_->findNextInboundContext(mask, this);
     }
 
     template<PipelineHandlerType T>
-    AbstractHandlerContext<T> *AbstractHandlerContext<T>::FindPreviousOutboundContext(const int mask) {
-        return pipeline_->FindPreviousOutboundContext(mask, this);
+    AbstractHandlerContext<T> *AbstractHandlerContext<T>::findPreviousOutboundContext(const int mask) {
+        return pipeline_->findPreviousOutboundContext(mask, this);
     }
 }

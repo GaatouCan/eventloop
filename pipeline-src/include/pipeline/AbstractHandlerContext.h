@@ -10,14 +10,14 @@ namespace uranus::pipeline {
     template<PipelineHandlerType T>
     class AbstractHandlerContext : public virtual PipelineHandlerContext<T> {
 
-        template<PipelineHandlerType U>
+        template<PipelineHandlerType>
         friend class AbstractPipeline;
 
     public:
         explicit AbstractHandlerContext(AbstractPipeline<T> *pipeline);
         ~AbstractHandlerContext() override;
 
-        [[nodiscard]] Pipeline<T> *GetPipeline() const override;
+        [[nodiscard]] Pipeline<T> *pipeline() const override;
 
         AbstractHandlerContext(const AbstractHandlerContext &) = delete;
         AbstractHandlerContext &operator=(const AbstractHandlerContext &) = delete;
@@ -26,8 +26,8 @@ namespace uranus::pipeline {
         AbstractHandlerContext &operator=(AbstractHandlerContext &&rhs) noexcept;
 
     protected:
-        AbstractHandlerContext *FindNextPipelineContext(int mask);
-        AbstractHandlerContext *FindPreviousOutboundContext(int mask);
+        AbstractHandlerContext *findNextInboundContext(int mask);
+        AbstractHandlerContext *findPreviousOutboundContext(int mask);
 
     protected:
         AbstractPipeline<T> *const pipeline_;

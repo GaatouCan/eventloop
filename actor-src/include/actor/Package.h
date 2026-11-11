@@ -3,9 +3,9 @@
 #include "actor.export.h"
 
 #include <common/BufferHeap.h>
-#include <recycler/Recyclable.h>
-#include <recycler/RecyclerHandle.h>
 #include <network/Message.h>
+#include <common/Recyclable.h>
+#include <common/RecyclerHandle.h>
 
 #include <string>
 #include <vector>
@@ -13,8 +13,9 @@
 namespace uranus::actor {
 
     using network::Message;
-    using recycler::Recyclable;
-    using recycler::RecyclerHandle;
+    using common::BufferAllocator;
+    using common::Recyclable;
+    using common::RecyclerHandle;
 
     class ACTOR_API Package final : public Message, public Recyclable {
 
@@ -32,22 +33,22 @@ namespace uranus::actor {
         Package &operator=(const Package &rhs);
         Package &operator=(Package &&rhs) noexcept;
 
-        void SetID(int64_t id);
-        [[nodiscard]] int64_t GetID() const;
+        void setID(int64_t id);
+        [[nodiscard]] int64_t getID() const;
 
-        void SetPayload(const std::string& data);
-        void SetPayload(const std::vector<std::byte>& bytes);
-        void SetPayload(const uint8_t* data, size_t length);
+        void setPayload(const std::string& data);
+        void setPayload(const std::vector<std::byte>& bytes);
+        void setPayload(const uint8_t* data, size_t length);
 
-        [[nodiscard]] std::string ToString() const;
+        [[nodiscard]] std::string toString() const;
 
-        void Recycle() override;
+        void recycle() override;
 
-        void CopyFrom(const Message *) override;
-        void TakeFrom(Message *) noexcept override;
+        void copyFrom(const Message *) override;
+        void takeFrom(Message *) noexcept override;
 
     protected:
-        void Initial() override;
+        void initial() override;
 
     private:
         PackageRecyclerHandle handle_;

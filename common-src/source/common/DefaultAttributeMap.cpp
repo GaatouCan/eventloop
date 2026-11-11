@@ -1,8 +1,8 @@
 #include "common/DefaultAttributeMap.h"
 
-namespace uranus {
-    std::optional<std::any> DefaultAttributeMap::FindAttribute(const int id) const {
-        std::shared_lock lock{attr_mtx_};
+namespace uranus::common {
+    std::optional<std::any> DefaultAttributeMap::findAttr(const int id) const {
+        std::shared_lock lock{attrMutex_};
         const auto it = attrs_.find(id);
         if (it == attrs_.end()) {
             return std::nullopt;
@@ -10,18 +10,18 @@ namespace uranus {
         return it->second;
     }
 
-    void DefaultAttributeMap::AssignAttribute(const int id, const std::any &val) {
-        std::unique_lock lock{attr_mtx_};
+    void DefaultAttributeMap::assignAttr(const int id, const std::any &val) {
+        std::unique_lock lock{attrMutex_};
         attrs_[id] = val;
     }
 
-    bool DefaultAttributeMap::CheckAttribute(const int id) const {
-        std::shared_lock lock{attr_mtx_};
+    bool DefaultAttributeMap::checkAttr(const int id) const {
+        std::shared_lock lock{attrMutex_};
         return attrs_.find(id) != attrs_.end();
     }
 
-    bool DefaultAttributeMap::EraseAttribute(const int id) {
-        std::unique_lock lock{attr_mtx_};
+    bool DefaultAttributeMap::eraseAttr(const int id) {
+        std::unique_lock lock{attrMutex_};
         return attrs_.erase(id) > 0;
     }
 }

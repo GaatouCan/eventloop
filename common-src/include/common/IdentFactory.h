@@ -5,7 +5,7 @@
 #include <mutex>
 #include <set>
 
-namespace uranus {
+namespace uranus::common {
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
@@ -23,12 +23,12 @@ namespace uranus {
 
         explicit IdentFactory(T start);
 
-        T AcquireID();
-        void RecycleID(T id);
+        T acquireID();
+        void recycleID(T id);
 
     protected:
         const T start_;
-        std::atomic<T> next_id_;
+        std::atomic<T> next_;
         std::mutex mtx_;
         std::set<T> recycled_;
     };
@@ -37,19 +37,19 @@ namespace uranus {
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
     IdentFactory<T>::IdentFactory()
         : start_(0),
-          next_id_(0) {
+          next_(0) {
     }
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
     IdentFactory<T>::IdentFactory(T start)
         : start_(start),
-          next_id_(start) {
+          next_(start) {
     }
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
-    T IdentFactory<T>::AcquireID() {
+    T IdentFactory<T>::acquireID() {
         std::unique_lock lock{mtx_};
         if (!recycled_.empty()) {
             auto it = recycled_.begin();
@@ -59,23 +59,23 @@ namespace uranus {
             return result;
         }
 
-        return next_id_.fetch_add(1);
+        return next_.fetch_add(1);
     }
 
     template<class T>
     requires (std::integral<T> && !std::same_as<std::remove_cv_t<T>, bool>)
-    void IdentFactory<T>::RecycleID(T id) {
+    void IdentFactory<T>::recycleID(T id) {
         std::unique_lock lock{mtx_};
 
-        if (id < start_ || id >= next_id_.load())
+        if (id < start_ || id >= next_.load())
             return;
 
         if (!recycled_.insert(id).second)
             return;
 
-        if (recycled_.size() == static_cast<std::size_t>(next_id_.load() - start_)) {
+        if (recycled_.size() == static_cast<std::size_t>(next_.load() - start_)) {
             recycled_.clear();
-            next_id_ = start_;
+            next_ = start_;
         }
     }
 }

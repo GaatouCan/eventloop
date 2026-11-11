@@ -1,6 +1,6 @@
 #include "actor/Package.h"
 
-#include <recycler/Recycler.h>
+#include <common/Recycler.h>
 
 namespace uranus::actor {
 
@@ -34,52 +34,52 @@ namespace uranus::actor {
         return *this;
     }
 
-    void Package::SetID(const int64_t id) {
+    void Package::setID(const int64_t id) {
         id_ = id;
     }
 
-    int64_t Package::GetID() const {
+    int64_t Package::getID() const {
         return id_;
     }
 
-    void Package::SetPayload(const std::string &data) {
+    void Package::setPayload(const std::string &data) {
         payload_.clear();
         payload_.resize(data.size());
         std::memcpy(payload_.data(), data.data(), data.size());
     }
 
-    void Package::SetPayload(const std::vector<std::byte> &bytes) {
+    void Package::setPayload(const std::vector<std::byte> &bytes) {
         payload_.clear();
         payload_.resize(bytes.size());
         std::memcpy(payload_.data(), bytes.data(), bytes.size());
     }
 
-    void Package::SetPayload(const uint8_t *data, const size_t length) {
+    void Package::setPayload(const uint8_t *data, const size_t length) {
         payload_.clear();
         payload_.resize(length);
         std::memcpy(payload_.data(), data, length);
     }
 
-    std::string Package::ToString() const {
+    std::string Package::toString() const {
         return { reinterpret_cast<const char*>(payload_.data()), payload_.size() };
     }
 
-    void Package::Initial() {
-        handle_.Initial();
+    void Package::initial() {
+        handle_.initial();
     }
 
-    void Package::Recycle() {
+    void Package::recycle() {
         id_ = -1;
         payload_.clear();
-        handle_.Recycle(this);
+        handle_.recycle(this);
     }
 
-    void Package::CopyFrom(const Message *other) {
+    void Package::copyFrom(const Message *other) {
         auto *rhs = dynamic_cast<const Package *>(other);
         *this = *rhs;
     }
 
-    void Package::TakeFrom(Message *other) noexcept {
+    void Package::takeFrom(Message *other) noexcept {
         auto *rhs = dynamic_cast<Package *>(other);
         *this = std::move(*rhs);
     }

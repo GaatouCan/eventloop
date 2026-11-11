@@ -5,6 +5,7 @@
 #include <thread>
 #include <absl/functional/any_invocable.h>
 
+
 namespace uranus::network {
 
     using std::shared_ptr;
@@ -30,47 +31,47 @@ namespace uranus::network {
         DISABLE_COPY_MOVE(ServerBootstrap)
 
 #ifdef URANUS_SSL
-        void UseCertificateChainFile(const string &filename);
-        void UsePrivateKeyFile(const string &filename);
+        void useCertificateChainFile(const string &filename);
+        void usePrivateKeyFile(const string &filename);
 #endif
 
-        IOContext &GetIOContext() { return ctx_; }
+        asio::io_context &getIOContext() { return ctx_; }
 
-        void Run(uint16_t port, unsigned int threads = thread::hardware_concurrency());
-        void Start(uint16_t port, unsigned int threads = thread::hardware_concurrency());
-        void ShutdownGracefully();
+        void run(uint16_t port, unsigned int threads = thread::hardware_concurrency());
+        void start(uint16_t port, unsigned int threads = thread::hardware_concurrency());
+        void shutdownGracefully();
 
-        void OnAcceptSocket(AcceptCallback &&cb) { accept_cb_ = std::move(cb); }
+        void onAccept(AcceptCallback &&cb) { acceptCallback_ = std::move(cb); }
 
         template<class T, class Fn, class ... Args>
         requires std::derived_from<T, ServerChannelAdapter<typename T::Type>> && std::invocable<Fn, T&>
-        void AcceptChannel(Fn &&func, Args &&...args);
+        void acceptChannel(Fn &&func, Args &&...args);
 
-        void HandleErrorCode(ErrorCodeCallback &&cb) { error_code_cb_ = std::move(cb); }
-        void CatchException(ExceptionCallback &&cb) { exception_cb_ = std::move(cb); }
+        void handleErrorCode(ErrorCodeCallback &&cb) { errorCodeCallback_ = std::move(cb); }
+        void handleException(ExceptionCallback &&cb) { exceptionCallback_ = std::move(cb); }
 
     private:
         awaitable<void> WaitForChannel(uint16_t port);
 
     private:
-        IOContext ctx_;
-        IOContextWorkGuard guard_;
+        asio::io_context ctx_;
+        asio::executor_work_guard<asio::io_context::executor_type> guard_;
 #ifdef URANUS_SSL
-        SSLContext ssl_ctx_;
+        asio::ssl::context sslContext_;
 #endif
-        TcpAcceptor acceptor_;
+        default_token::as_default_on_t<asio::ip::tcp::acceptor> acceptor_;
 
         vector<jthread> pool_;
 
-        AcceptCallback accept_cb_;
-        ErrorCodeCallback error_code_cb_;
-        ExceptionCallback exception_cb_;
+        AcceptCallback acceptCallback_;
+        ErrorCodeCallback errorCodeCallback_;
+        ExceptionCallback exceptionCallback_;
     };
 
     template<class T, class Fn, class ... Args>
     requires std::derived_from<T, ServerChannelAdapter<typename T::Type>> && std::invocable<Fn, T &>
-    void ServerBootstrap::AcceptChannel(Fn &&func, Args &&...args) {
-        this->OnAcceptSocket([func = std::forward<Fn>(func), ...args = std::forward<Args>(args)](TcpSocket &&socket) mutable  {
+    void ServerBootstrap::acceptChannel(Fn &&func, Args &&...args) {
+        this->onAccept([func = std::forward<Fn>(func), ...args = std::forward<Args>(args)](TcpSocket &&socket) mutable  {
             auto ch = std::make_shared<T>(std::move(socket), std::forward<Args>(args)...);
             std::invoke(func, *ch);
             return ch;

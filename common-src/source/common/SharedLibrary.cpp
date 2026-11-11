@@ -2,14 +2,14 @@
 
 #include <format>
 
-namespace uranus {
+namespace uranus::common {
     SharedLibrary::SharedLibrary()
         : ctrl_(nullptr),
           handle_(nullptr) {
     }
 
     SharedLibrary::~SharedLibrary() {
-        Release();
+        release();
     }
 
     SharedLibrary::SharedLibrary(const std::string_view sv)
@@ -55,7 +55,7 @@ namespace uranus {
 
     SharedLibrary &SharedLibrary::operator=(const SharedLibrary &rhs) {
         if (this != &rhs) {
-            Release();
+            release();
 
             ctrl_ = rhs.ctrl_;
             handle_ = rhs.handle_;
@@ -78,7 +78,7 @@ namespace uranus {
 
     SharedLibrary &SharedLibrary::operator=(SharedLibrary &&rhs) noexcept {
         if (this != &rhs) {
-            Release();
+            release();
 
             ctrl_ = rhs.ctrl_;
             handle_ = rhs.handle_;
@@ -90,31 +90,31 @@ namespace uranus {
         return *this;
     }
 
-    size_t SharedLibrary::RefCount() const {
+    size_t SharedLibrary::refCount() const {
         return ctrl_ ? ctrl_->count.load() : 0;
     }
 
-    std::filesystem::path SharedLibrary::GetPath() const {
+    std::filesystem::path SharedLibrary::path() const {
         if (ctrl_ != nullptr) {
             return ctrl_->path;
         }
         return {};
     }
 
-    bool SharedLibrary::IsAvailable() const {
+    bool SharedLibrary::available() const {
         return ctrl_ != nullptr && handle_ != nullptr;
     }
 
-    void SharedLibrary::Swap(SharedLibrary &rhs) noexcept {
+    void SharedLibrary::swap(SharedLibrary &rhs) noexcept {
         std::swap(ctrl_, rhs.ctrl_);
         std::swap(handle_, rhs.handle_);
     }
 
-    void SharedLibrary::Reset() {
-        SharedLibrary().Swap(*this);
+    void SharedLibrary::reset() {
+        SharedLibrary().swap(*this);
     }
 
-    bool SharedLibrary::TryRelease() {
+    bool SharedLibrary::tryRelease() {
         if (!ctrl_)
             return true;
 
@@ -137,14 +137,14 @@ namespace uranus {
     }
 
     SharedLibrary::operator bool() const {
-        return IsAvailable();
+        return available();
     }
 
     bool SharedLibrary::operator==(const SharedLibrary &rhs) const {
         return ctrl_ == rhs.ctrl_;
     }
 
-    void SharedLibrary::Release() {
+    void SharedLibrary::release() {
         if (ctrl_ && ctrl_->count.fetch_sub(1, std::memory_order_acq_rel) == 1) {
 #if defined(_WIN32) || defined(_WIN64)
             FreeLibrary(ctrl_->handle);

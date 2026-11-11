@@ -8,7 +8,7 @@ namespace uranus::pipeline {
     template<PipelineHandlerType T>
     class AbstractPipeline : public virtual Pipeline<T> {
 
-        template<PipelineHandlerType U>
+        template<PipelineHandlerType>
         friend class AbstractHandlerContext;
 
     public:
@@ -16,8 +16,8 @@ namespace uranus::pipeline {
         using ContextType = AbstractHandlerContext<T>;
 
     protected:
-        virtual ContextType *FindNextInboundContext(int mask, const ContextType *cur) = 0;
-        virtual ContextType *FindPreviousOutboundContext(int mask, const ContextType *cur) = 0;
+        virtual ContextType *findNextInboundContext(int mask, const ContextType *cur) = 0;
+        virtual ContextType *findPreviousOutboundContext(int mask, const ContextType *cur) = 0;
     };
 }
 

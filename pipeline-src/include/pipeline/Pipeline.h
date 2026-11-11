@@ -21,22 +21,22 @@ namespace uranus::pipeline {
         Pipeline(Pipeline &&) noexcept = delete;
         Pipeline &operator=(Pipeline &&) noexcept = delete;
 
-        virtual Pipeline &PushFront(T *) = 0;
-        virtual Pipeline &PushBack(T *) = 0;
+        virtual Pipeline &pushFront(T *) = 0;
+        virtual Pipeline &pushBack(T *) = 0;
 
-        virtual Pipeline &PushFront(const string &name, T *) = 0;
-        virtual Pipeline &PushBack(const string &name, T *) = 0;
+        virtual Pipeline &pushFront(const string &name, T *) = 0;
+        virtual Pipeline &pushBack(const string &name, T *) = 0;
 
-        virtual Pipeline &RemoveFirst(T *) = 0;
-        virtual Pipeline &RemoveLast(T *) = 0;
+        virtual Pipeline &removeFirst(T *) = 0;
+        virtual Pipeline &removeLast(T *) = 0;
 
-        virtual Pipeline &InsertBefore(const string &target, T *) = 0;
-        virtual Pipeline &InsertAfter(const string &target, T *) = 0;
+        virtual Pipeline &insertBefore(const string &target, T *) = 0;
+        virtual Pipeline &insertAfter(const string &target, T *) = 0;
 
-        virtual Pipeline &InsertBefore(const string &target, const string &name, T *) = 0;
-        virtual Pipeline &InsertAfter(const string &target, const string &name, T *) = 0;
+        virtual Pipeline &insertBefore(const string &target, const string &name, T *) = 0;
+        virtual Pipeline &insertAfter(const string &target, const string &name, T *) = 0;
 
-        virtual Pipeline &Remove(const string &name) = 0;
+        virtual Pipeline &remove(const string &name) = 0;
     };
 
 }

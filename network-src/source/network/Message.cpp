@@ -4,11 +4,11 @@ namespace uranus::network {
     Message::Message() = default;
     Message::~Message() = default;
 
-    void Message::CopyTo(Message *dest) const {
-        dest->CopyFrom(this);
+    void Message::copyTo(Message *dest) const {
+        dest->copyFrom(this);
     }
 
-    void Message::MoveTo(Message *dest) {
-        dest->TakeFrom(this);
+    void Message::moveTo(Message *dest) {
+        dest->takeFrom(this);
     }
 }

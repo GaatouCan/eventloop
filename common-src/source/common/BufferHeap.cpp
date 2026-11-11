@@ -4,7 +4,7 @@
 #include <mimalloc.h>
 
 
-namespace uranus {
+namespace uranus::common {
     namespace {
         struct ThreadHeap {
             mi_heap_t *heap = mi_heap_new();

@@ -17,14 +17,14 @@ namespace uranus::actor {
         ActorShellInboundHandler();
         ~ActorShellInboundHandler() override;
 
-        [[nodiscard]] int GetOutboundMask() const override { return 0; }
+        [[nodiscard]] int getOutboundMask() const override { return 0; }
 
-        virtual void OnShellActive(ActorShellHandlerContext *ctx) = 0;
-        virtual void OnShellInactive(ActorShellHandlerContext *ctx) = 0;
+        virtual void actorShellActive(ActorShellHandlerContext *ctx) = 0;
+        virtual void actorShellInactive(ActorShellHandlerContext *ctx) = 0;
 
-        virtual void OnHandleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) = 0;
+        virtual void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) = 0;
 
-        virtual void OnHandleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec);
-        virtual void OnExceptionCaught(ActorShellHandlerContext *ctx, const exception &e) = 0;
+        virtual void handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) = 0;
+        virtual void caughtException(ActorShellHandlerContext *ctx, const exception &e) = 0;
     };
 }

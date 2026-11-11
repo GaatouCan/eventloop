@@ -4,6 +4,7 @@
 
 #include <asio/awaitable.hpp>
 
+
 namespace uranus::network {
 
     using asio::awaitable;
@@ -18,14 +19,14 @@ namespace uranus::network {
         ChannelOutboundInvoker();
         virtual ~ChannelOutboundInvoker();
 
-        virtual void Disconnect() = 0;
-        [[nodiscard]] virtual bool IsRunning() const = 0;
+        virtual void disconnect() = 0;
+        [[nodiscard]] virtual bool isRunning() const = 0;
 
-        virtual void Write(Type *) {}
-        virtual void Write(Wrapper &&) {}
+        virtual void write(Type *) {}
+        virtual void write(Wrapper &&) {}
 
-        virtual awaitable<void> WriteImmediately(Type *) = 0;
-        virtual awaitable<void> WriteImmediately(Wrapper &&) = 0;
+        virtual awaitable<void> writeImmediately(Type *) = 0;
+        virtual awaitable<void> writeImmediately(Wrapper &&) = 0;
     };
 
     template<MessageType T>

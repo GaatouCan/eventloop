@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Channel.h"
 #include "ChannelPipeline.h"
-#include "common.h"
+
+#include <common/DefaultAttributeMap.h>
 
 #include <asio/co_spawn.hpp>
 #include <asio/detached.hpp>
 #include <asio/experimental/awaitable_operators.hpp>
-#include <common/DefaultAttributeMap.h>
+#include <asio/experimental/concurrent_channel.hpp>
 #include <spdlog/spdlog.h>
 
 namespace uranus::network {
@@ -21,6 +21,7 @@ namespace uranus::network {
     using asio::co_spawn;
     using asio::detached;
     using namespace asio::experimental::awaitable_operators;
+    using common::DefaultAttributeMap;
 
 
     template<MessageType T>
@@ -37,43 +38,43 @@ namespace uranus::network {
 
         DISABLE_COPY_MOVE(AbstractChannel)
 
-        [[nodiscard]] IPAddress GetRemoteAddress() const override;
-        [[nodiscard]] uint16_t GetRemotePort() const override;
+        [[nodiscard]] asio::ip::address getRemoteAddress() const override;
+        [[nodiscard]] uint16_t getRemotePort() const override;
 
-        void Disconnect() override;
+        void disconnect() override;
 
-        [[nodiscard]] bool IsRunning() const override;
+        [[nodiscard]] bool isRunning() const override;
 
-        TcpSocket *GetSocket() noexcept override;
+        TcpSocket *socket() noexcept override;
 
-        [[nodiscard]] ChannelPipeline<T> *GetPipeline() const override;
+        [[nodiscard]] ChannelPipeline<T> *pipeline() const override;
 
         template<class Type, class... Args>
         requires std::derived_from<Type, ChannelPipeline<T>>
-        void SetPipeline(Args&&... args);
+        void setPipeline(Args&&... args);
 
-        void Write(Type *msg) override;
-        void Write(Wrapper &&msg) override;
+        void write(Type *msg) override;
+        void write(Wrapper &&msg) override;
 
-        awaitable<void> WriteImmediately(Type *msg) override;
-        awaitable<void> WriteImmediately(Wrapper &&msg) override;
+        awaitable<void> writeImmediately(Type *msg) override;
+        awaitable<void> writeImmediately(Wrapper &&msg) override;
 
     private:
-        void Connect() override;
+        void connect() override;
 
     protected:
 #ifdef URANUS_SSL
-        virtual awaitable<error_code> Handshake() = 0;
+        virtual awaitable<error_code> handshake() = 0;
 #endif
 
-        awaitable<void> ReadLoop();
-        awaitable<void> WriteLoop();
+        awaitable<void> readLoop();
+        awaitable<void> writeLoop();
 
     private:
         TcpSocket socket_;
         atomic_flag closed_;
 
-        ConcurrentChannel<Wrapper> output_;
+        default_token::as_default_on_t<asio::experimental::concurrent_channel<void(std::error_code, Wrapper)>> output_;
         unique_ptr<ChannelPipeline<T>> pipeline_;
     };
 
@@ -87,7 +88,7 @@ namespace uranus::network {
     AbstractChannel<T>::~AbstractChannel() = default;
 
     template<MessageType T>
-    IPAddress AbstractChannel<T>::GetRemoteAddress() const {
+    asio::ip::address AbstractChannel<T>::getRemoteAddress() const {
 #ifdef URANUS_SSL
         return socket_.next_layer().remote_endpoint().address();
 #else
@@ -96,7 +97,7 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    uint16_t AbstractChannel<T>::GetRemotePort() const {
+    uint16_t AbstractChannel<T>::getRemotePort() const {
 #ifdef URANUS_SSL
         return socket_.next_layer().remote_endpoint().port();
 #else
@@ -105,25 +106,25 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    void AbstractChannel<T>::Connect() {
+    void AbstractChannel<T>::connect() {
         if (pipeline_ == nullptr)
             throw std::runtime_error("Channel pipeline is nullptr");
 
         co_spawn(socket_.get_executor(), [self = this->shared_from_this()]() -> awaitable<void> {
 #ifdef URANUS_SSL
-            if (const auto ec = co_await self->Handshake()) {
-                self->Disconnect();
+            if (const auto ec = co_await self->handshake()) {
+                self->disconnect();
                 co_return;
             }
 #endif
 
-            self->pipeline_->FireChannelActive();
-            co_await (self->ReadLoop() && self->WriteLoop());
+            self->pipeline_->fireChannelActive();
+            co_await (self->readLoop() && self->writeLoop());
         }, detached);
     }
 
     template<MessageType T>
-    void AbstractChannel<T>::Disconnect() {
+    void AbstractChannel<T>::disconnect() {
         if (closed_.test_and_set(std::memory_order_acq_rel))
             return;
 
@@ -138,30 +139,30 @@ namespace uranus::network {
             self->output_.close();
 
             if (self->pipeline_ != nullptr) {
-                self->pipeline_->FireChannelInactive();
+                self->pipeline_->fireChannelInactive();
             }
         });
     }
 
     template<MessageType T>
-    bool AbstractChannel<T>::IsRunning() const {
+    bool AbstractChannel<T>::isRunning() const {
         return !closed_.test(std::memory_order_acquire);
     }
 
     template<MessageType T>
-    TcpSocket *AbstractChannel<T>::GetSocket() noexcept {
+    TcpSocket *AbstractChannel<T>::socket() noexcept {
         return &socket_;
     }
 
     template<MessageType T>
-    ChannelPipeline<T> *AbstractChannel<T>::GetPipeline() const {
+    ChannelPipeline<T> *AbstractChannel<T>::pipeline() const {
         return pipeline_.get();
     }
 
     template<MessageType T>
     template<class Type, class ... Args>
     requires std::derived_from<Type, ChannelPipeline<T>>
-    void AbstractChannel<T>::SetPipeline(Args &&...args) {
+    void AbstractChannel<T>::setPipeline(Args &&...args) {
         if (pipeline_ != nullptr)
             return;
 
@@ -169,72 +170,72 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    void AbstractChannel<T>::Write(Type *msg) {
+    void AbstractChannel<T>::write(Type *msg) {
         if (msg == nullptr)
             return;
 
         Wrapper wrapper(msg);
-        this->Write(std::move(wrapper));
+        this->write(std::move(wrapper));
     }
 
     template<MessageType T>
-    void AbstractChannel<T>::Write(Wrapper &&msg) {
+    void AbstractChannel<T>::write(Wrapper &&msg) {
         if (msg == nullptr)
             return;
 
-        if (this->IsRunning()) {
-            const auto res = output_.try_send_via_dispatch(error_code{}, std::move(msg));
+        if (this->isRunning()) {
+            const auto res = output_.try_send(error_code{}, std::move(msg));
         }
     }
 
     template<MessageType T>
-    awaitable<void> AbstractChannel<T>::WriteImmediately(Type *msg) {
+    awaitable<void> AbstractChannel<T>::writeImmediately(Type *msg) {
         if (msg == nullptr)
             co_return;
 
         Wrapper wrapper(msg);
-        co_await this->WriteImmediately(std::move(wrapper));
+        co_await this->writeImmediately(std::move(wrapper));
     }
 
     template<MessageType T>
-    awaitable<void> AbstractChannel<T>::WriteImmediately(Wrapper &&msg) {
+    awaitable<void> AbstractChannel<T>::writeImmediately(Wrapper &&msg) {
         try {
-            co_await pipeline_->WriteImmediately(std::move(msg));
+            co_await pipeline_->writeImmediately(std::move(msg));
         } catch (exception &e) {
             try {
-                pipeline_->FireExceptionCaught(e);
+                pipeline_->fireException(e);
             } catch (...) {
                 SPDLOG_ERROR(
                     "Channel[{}-{}] pipeline can not handle exception",
-                    this->GetRemoteAddress().to_string(), this->GetRemotePort()
+                    this->getRemoteAddress().to_string(), this->getRemotePort()
                 );
             }
         }
     }
 
     template<MessageType T>
-    awaitable<void> AbstractChannel<T>::ReadLoop() {
+    awaitable<void> AbstractChannel<T>::readLoop() {
         try {
-            while (this->IsRunning()) {
-                co_await pipeline_->FireChannelRead(nullptr);
+            while (this->isRunning()) {
+                co_await pipeline_->fireChannelRead(nullptr);
             }
         } catch (exception &e) {
             try {
-                pipeline_->FireExceptionCaught(e);
+                pipeline_->fireException(e);
             } catch (...) {
                 SPDLOG_ERROR(
                     "Channel[{}-{}] pipeline can not handle exception",
-                    this->GetRemoteAddress().to_string(), this->GetRemotePort()
+                    this->getRemoteAddress().to_string(), this->getRemotePort()
                 );
             }
-            this->Disconnect();
+            this->disconnect();
         }
     }
 
     template<MessageType T>
-    awaitable<void> AbstractChannel<T>::WriteLoop() {
+    awaitable<void> AbstractChannel<T>::writeLoop() {
         try {
-            while (this->IsRunning()) {
+            while (this->isRunning()) {
                 auto [ec, handle] = co_await output_.async_receive();
 
                 if (ec == asio::error::operation_aborted ||
@@ -244,25 +245,25 @@ namespace uranus::network {
                 }
 
                 if (ec) {
-                    this->Disconnect();
+                    this->disconnect();
                     break;
                 }
 
                 if (handle == nullptr)
                     continue;
 
-                co_await pipeline_->WriteImmediately(std::move(handle));
+                co_await pipeline_->writeImmediately(std::move(handle));
             }
         } catch (exception &e) {
             try {
-                pipeline_->FireExceptionCaught(e);
+                pipeline_->fireException(e);
             } catch (...) {
                 SPDLOG_ERROR(
                     "Channel[{}-{}] pipeline can not handle exception",
-                    this->GetRemoteAddress().to_string(), this->GetRemotePort()
+                    this->getRemoteAddress().to_string(), this->getRemotePort()
                 );
             }
-            this->Disconnect();
+            this->disconnect();
         }
     }
 }

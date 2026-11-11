@@ -4,8 +4,7 @@
 
 This C++23 project builds the Uranus libraries with CMake. Modules keep public headers in `<module>-src/include/<module>/` and implementations in `<module>-src/source/<module>/`:
 
-- `common-src`: shared utilities, buffers, attributes, and containers.
-- `recycler-src`: object recycling and allocation support.
+- `common-src`: shared utilities, buffers, attributes, containers, and object recycling in `uranus::common`.
 - `pipeline-src`: header-only pipeline abstractions.
 - `eventloop-src`: executors, event loops, and signal handling.
 - `network-src`: Asio networking and SSL support.

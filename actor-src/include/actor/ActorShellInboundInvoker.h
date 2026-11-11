@@ -15,12 +15,12 @@ namespace uranus::actor {
         ActorShellInboundInvoker();
         virtual ~ActorShellInboundInvoker();
 
-        virtual void FireShellActive() = 0;
-        virtual void FireShellInactive() = 0;
+        virtual void fireShellActive() = 0;
+        virtual void fireShellInactive() = 0;
 
-        virtual void FireEnvelope(Envelope &&evl) = 0;
+        virtual void fireEnvelope(Envelope &&evl) = 0;
 
-        virtual void FireErrorCode(std::error_code ec) = 0;
-        virtual void FireExceptionCaught(const exception &e) = 0;
+        virtual void fireErrorCode(std::error_code ec) = 0;
+        virtual void fireException(const exception &e) = 0;
     };
 }

@@ -1,6 +1,6 @@
 #include "common/AttributeMap.h"
 
-namespace uranus {
+namespace uranus::common {
     AttributeMap::AttributeMap() = default;
     AttributeMap::~AttributeMap() = default;
 }

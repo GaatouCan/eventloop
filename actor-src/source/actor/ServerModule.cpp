@@ -5,5 +5,10 @@ namespace uranus::actor {
         : world_(world) {
     }
 
-    ServerModule::~ServerModule() = default;
+    ServerModule::~ServerModule() {
+    }
+
+    GameWorld *ServerModule::getWorld() const {
+        return world_;
+    }
 }
