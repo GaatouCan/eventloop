@@ -1,0 +1,241 @@
+#include "actor/service/DefaultServiceShellPipeline.h"
+#include "actor/service/ServiceShell.h"
+#include "actor/service/ServiceShellInboundHandler.h"
+#include "actor/service/ServiceShellOutboundHandler.h"
+
+#include <spdlog/spdlog.h>
+
+namespace uranus::actor::service {
+    DefaultServiceShellPipeline::DefaultServiceShellPipeline(ServiceShell *shell)
+        : shell_(shell) {
+    }
+
+    DefaultServiceShellPipeline::~DefaultServiceShellPipeline() = default;
+
+    void DefaultServiceShellPipeline::fireServiceInitial(DataAsset *data) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ServiceShellHandlerMask::kInitial), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultServiceShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ServiceShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireServiceInitial(data);
+            return;
+        }
+
+        handler->serviceInitial(ctx, data);
+    }
+
+    void DefaultServiceShellPipeline::fireShellActive() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kActive), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireShellActive();
+            return;
+        }
+
+        handler->actorShellActive(ctx);
+    }
+
+    void DefaultServiceShellPipeline::fireShellInactive() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kInactive), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireShellInactive();
+            return;
+        }
+
+        handler->actorShellInactive(ctx);
+    }
+
+    void DefaultServiceShellPipeline::fireEnvelope(Envelope &&evl) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kReceived), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireEnvelope(std::move(evl));
+            return;
+        }
+
+        handler->handleEnvelope(ctx, std::move(evl));
+    }
+
+    void DefaultServiceShellPipeline::fireErrorCode(std::error_code ec) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireErrorCode(ec);
+            return;
+        }
+
+        handler->handleErrorCode(ctx, ec);
+    }
+
+    void DefaultServiceShellPipeline::fireException(const exception &e) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kException), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireException(e);
+            return;
+        }
+
+        handler->caughtException(ctx, e);
+    }
+
+    void DefaultServiceShellPipeline::sendPackage(
+        const int flag,
+        const int64_t target,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendPackage), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast outbound handler failed", shell_->getServiceID());
+            ctx->sendPackage(flag, target, std::move(pkg));
+            return;
+        }
+
+        handler->sendPackage(ctx, flag, target, std::move(pkg));
+    }
+
+    void DefaultServiceShellPipeline::sendRequest(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendRequest), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast outbound handler failed", shell_->getServiceID());
+            ctx->sendRequest(flag, target, sess, std::move(pkg));
+            return;
+        }
+
+        handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
+    }
+
+    void DefaultServiceShellPipeline::sendResponse(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendResponse), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast outbound handler failed", shell_->getServiceID());
+            ctx->sendResponse(flag, target, sess, std::move(pkg));
+            return;
+        }
+
+        handler->sendResponse(ctx, flag, target, sess, std::move(pkg));
+    }
+
+    // void DefaultServiceShellPipeline::PushRunnable(Runnable &&func) {
+    //     shell_->PushRunnable(std::move(func));
+    // }
+
+    ServiceShell *DefaultServiceShellPipeline::getServiceShell() const {
+        return shell_;
+    }
+
+    AbstractActorShell *DefaultServiceShellPipeline::shell() const {
+        return shell_;
+    }
+
+    BaseService *DefaultServiceShellPipeline::getService() const {
+        return shell_->getService();
+    }
+
+    GameWorld *DefaultServiceShellPipeline::getWorld() const {
+        return shell_->getWorld();
+    }
+
+    ServerModule *DefaultServiceShellPipeline::getModule(const string &name) const {
+        return shell_->getModule(name);
+    }
+};

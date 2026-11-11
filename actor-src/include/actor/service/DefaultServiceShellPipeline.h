@@ -1,0 +1,44 @@
+#pragma once
+
+#include "actor/service/DefaultServiceShellHandlerContext.h"
+#include "actor/service/ServiceShellPipeline.h"
+
+#include <pipeline/DefaultFixedPipeline.h>
+
+namespace uranus::actor::service {
+
+    using pipeline::DefaultFixedPipeline;
+
+    class ACTOR_API DefaultServiceShellPipeline final : public ServiceShellPipeline,
+                                                        public DefaultFixedPipeline<DefaultServiceShellHandlerContext> {
+
+    public:
+        explicit DefaultServiceShellPipeline(ServiceShell *shell);
+        ~DefaultServiceShellPipeline() override;
+
+        void fireServiceInitial(DataAsset *data) override;
+        void fireShellActive() override;
+        void fireShellInactive() override;
+
+        void fireEnvelope(Envelope &&evl) override;
+
+        void fireErrorCode(std::error_code ec) override;
+        void fireException(const exception &e) override;
+
+        void sendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
+        void sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        void sendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+
+        // void PushRunnable(Runnable &&func) override;
+
+        [[nodiscard]] ServiceShell *getServiceShell() const override;
+        [[nodiscard]] AbstractActorShell *shell() const override;
+        [[nodiscard]] BaseService *getService() const override;
+
+        [[nodiscard]] GameWorld *getWorld() const override;
+        [[nodiscard]] ServerModule *getModule(const string &name) const override;
+
+    private:
+        ServiceShell * const shell_;
+    };
+}
