@@ -51,7 +51,7 @@ namespace uranus::network {
             }
         }
 
-        co_spawn(ctx_, WaitForChannel(port), detached);
+        co_spawn(ctx_, waitForChannel(port), detached);
 
         // asio::signal_set signals(ctx_, SIGINT, SIGTERM);
         // signals.async_wait([this](auto, auto) {
@@ -79,7 +79,7 @@ namespace uranus::network {
             }
         }
 
-        co_spawn(ctx_, WaitForChannel(port), detached);
+        co_spawn(ctx_, waitForChannel(port), detached);
     }
 
     void ServerBootstrap::shutdownGracefully() {
@@ -95,7 +95,7 @@ namespace uranus::network {
         }
     }
 
-    awaitable<void> ServerBootstrap::WaitForChannel(uint16_t port) {
+    awaitable<void> ServerBootstrap::waitForChannel(uint16_t port) {
         try {
             acceptor_.open(asio::ip::tcp::v4());
             acceptor_.bind({asio::ip::tcp::v4(), port});

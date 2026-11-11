@@ -51,7 +51,7 @@ namespace uranus::network {
         void handleException(ExceptionCallback &&cb) { exceptionCallback_ = std::move(cb); }
 
     private:
-        awaitable<void> WaitForChannel(uint16_t port);
+        awaitable<void> waitForChannel(uint16_t port);
 
     private:
         asio::io_context ctx_;
