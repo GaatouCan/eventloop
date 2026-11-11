@@ -169,7 +169,7 @@ namespace uranus::pipeline {
         }
 
         auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
-            return ctx.name == target;
+            return ctx.name_ == target;
         });
 
         if (it == list_.end()) {
@@ -201,7 +201,7 @@ namespace uranus::pipeline {
         }
 
         auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
-            return ctx.name == target;
+            return ctx.name_ == target;
         });
 
         if (it == list_.end()) {
@@ -234,7 +234,7 @@ namespace uranus::pipeline {
         }
 
         auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
-            return ctx.name == target;
+            return ctx.name_ == target;
         });
 
         if (it == list_.end()) {
@@ -267,7 +267,7 @@ namespace uranus::pipeline {
         }
 
         auto it = std::find_if(list_.begin(), list_.end(), [&target](const ContextType &ctx) {
-            return ctx.name == target;
+            return ctx.name_ == target;
         });
 
         if (it == list_.end()) {
@@ -290,7 +290,7 @@ namespace uranus::pipeline {
             return *this;
 
         auto it = std::find_if(list_.begin(), list_.end(), [&name](const ContextType &ctx) {
-            return ctx.name == name;
+            return ctx.name_ == name;
         });
         if (it != list_.end()) {
             for (it = list_.erase(it); it != list_.end(); ++it) {

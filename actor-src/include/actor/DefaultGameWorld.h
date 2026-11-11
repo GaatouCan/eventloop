@@ -25,7 +25,7 @@ namespace uranus::actor {
         any_io_executor executor() override;
         strand<any_io_executor> getActorStrand() override;
 
-    private:
+    protected:
         io_context ctx_;
         unique_ptr<thread_pool> pool_;
     };

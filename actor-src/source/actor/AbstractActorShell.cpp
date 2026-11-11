@@ -2,9 +2,8 @@
 #include "actor/BaseActor.h"
 #include "actor/GameWorld.h"
 
-#include <format>
-#include <spdlog/spdlog.h>
 #include <asio/awaitable.hpp>
+#include <spdlog/spdlog.h>
 
 namespace uranus::actor {
     using std::memory_order_relaxed;
@@ -39,17 +38,7 @@ namespace uranus::actor {
         return state_.load(memory_order_relaxed) == State::kTerminated;
     }
 
-    void AbstractActorShell::initial(ActorHandle &&handle) {
-        if (auto expected = State::kCreated; !state_.compare_exchange_strong(
-            expected,
-            State::kInitial,
-            memory_order_relaxed,
-            memory_order_relaxed
-        )) {
-            return;
-        }
-
-        assert(pipeline_ != nullptr);
+    void AbstractActorShell::setActor(ActorHandle &&handle) {
         handle_ = std::move(handle);
     }
 
@@ -72,7 +61,7 @@ namespace uranus::actor {
                 co_await self->process();
             }, detached);
         } catch (std::exception &e) {
-            // TODO: log
+            SPDLOG_ERROR("Actor pipeline caught exception: {}", e.what());
             shutdown();
         }
     }
@@ -82,7 +71,7 @@ namespace uranus::actor {
             return;
 
         if (auto expected = State::kRunning; state_.compare_exchange_strong(expected, State::kStopping, memory_order_acq_rel)) {
-            // SPDLOG_INFO("Actor shutting down");
+            SPDLOG_INFO("Actor shutting down");
         }
 
         asio::post(strand_, [self = std::dynamic_pointer_cast<AbstractActorShell>(shared_from_this())] {
@@ -91,12 +80,24 @@ namespace uranus::actor {
     }
 
     void AbstractActorShell::terminate() {
-        if (const auto prev = state_.exchange(State::kTerminated, memory_order_acq_rel); prev == State::kTerminated) {
+        const auto prev = state_.exchange(State::kTerminated, memory_order_acq_rel);
+        if (prev == State::kTerminated) {
             return;
         }
 
         mailbox_.cancel();
         mailbox_.close();
+
+        if (prev == State::kRunning || prev == State::kStopping)
+            return;
+
+        try {
+            pipeline_->fireShellInactive();
+        } catch (std::exception &e) {
+            SPDLOG_ERROR("Run pipeline terminated failed: {}", e.what());
+        } catch (...) {
+            SPDLOG_CRITICAL("Run pipeline terminated caught unknown exception");
+        }
     }
 
     GameWorld *AbstractActorShell::getWorld() const {
@@ -124,8 +125,20 @@ namespace uranus::actor {
             return;
 
         if (!mailbox_.try_send(std::error_code{}, std::move(evl))) {
-            // TODO: log
+            SPDLOG_WARN("Can not push into mailbox");
         }
+    }
+
+    void AbstractActorShell::sendPackage(const int flag, const int64_t target, PackageUnique &&pkg) {
+        pipeline_->sendPackage(flag, target, std::move(pkg));
+    }
+
+    void AbstractActorShell::sendRequest(const int flag, const int64_t target, const int64_t sess, PackageUnique &&pkg) {
+        pipeline_->sendRequest(flag, target, sess, std::move(pkg));
+    }
+
+    void AbstractActorShell::sendResponse(const int flag, const int64_t target, const int64_t sess, PackageUnique &&pkg) {
+        pipeline_->sendResponse(flag, target, sess, std::move(pkg));
     }
 
     awaitable<void> AbstractActorShell::process() {
@@ -208,10 +221,12 @@ namespace uranus::actor {
                             }
                         }
                     });
-                    if (stop) break;
-                }
-                if (stop) break;
-            }
+                    if (stop)
+                        break;
+                } // for (size_t count = 1; count < kActorShellBulkSize; ++count)
+                if (stop)
+                    break;
+            } // while (state_.load(memory_order_acquire) != State::kTerminated && mailbox_.is_open())
         } catch (const std::exception &e) {
             try {
                 pipeline_->fireException(e);
@@ -223,7 +238,6 @@ namespace uranus::actor {
         try {
             pipeline_->fireShellInactive();
         } catch (std::exception &e) {
-            // pipeline_->fireException(e);
             SPDLOG_ERROR("Run pipeline terminated failed: {}", e.what());
         } catch (...) {
             SPDLOG_CRITICAL("Run pipeline terminated caught unknown exception");

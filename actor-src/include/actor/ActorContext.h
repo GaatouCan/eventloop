@@ -29,10 +29,18 @@ namespace uranus::actor {
 
         template<class Fn>
         void runCoroutine(Fn &&func) const;
+
+        template<class Fn>
+        void runInStrand(Fn &&func) const;
     };
 
     template<class Fn>
     void ActorContext::runCoroutine(Fn &&func) const {
-        co_spawn(this->executor(), std::forward<Fn>(func), detached);
+        co_spawn(executor(), std::forward<Fn>(func), detached);
+    }
+
+    template<class Fn>
+    void ActorContext::runInStrand(Fn &&func) const {
+        asio::dispatch(executor(), std::forward<Fn>(func));
     }
 }

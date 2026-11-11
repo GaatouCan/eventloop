@@ -29,7 +29,7 @@ namespace uranus::actor {
 
         [[nodiscard]] virtual bool isRunning() const = 0;
 
-        virtual void run(size_t num) = 0;
+        virtual void run() = 0;
         virtual void terminate() = 0;
 
         virtual void registerModule(unique_ptr<ServerModule> &&module) = 0;

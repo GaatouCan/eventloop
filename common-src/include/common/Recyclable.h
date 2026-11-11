@@ -80,18 +80,18 @@ namespace uranus::common {
 
 #define DECLARE_RECYCLER_GET(type) \
 private: \
+    template<class> \
+    friend class common::RecyclerHandle; \
     template<class T> \
-    friend class uranus::common::RecyclerHandle; \
+    requires std::derived_from<T, Recyclable> \
+    friend struct common::detail::ElementDeleter; \
     template<class T> \
-    requires std::derived_from<T, uranus::common::Recyclable> \
-    friend struct uranus::common::detail::ElementDeleter; \
-    template<class T> \
-    requires std::derived_from<T, uranus::common::Recyclable> \
-    friend class uranus::common::Recycler; \
+    requires std::derived_from<T, Recyclable> \
+    friend class common::Recycler; \
     friend class _##type##Pool; \
-    using type##RecyclerHandle = uranus::common::RecyclerHandle<type>; \
+    using type##RecyclerHandle = common::RecyclerHandle<type>; \
 public: \
-    using type##Unique = std::unique_ptr<type, uranus::common::detail::RecyclableDeleter<type>>; \
+    using type##Unique = std::unique_ptr<type, common::detail::RecyclableDeleter<type>>; \
     using type##Shared = std::shared_ptr<type>; \
     static type *get(); \
     static type##Unique getUnique(); \

@@ -1,0 +1,297 @@
+#include "actor/player/DefaultPlayerShellHandlerContext.h"
+#include "actor/player/DefaultPlayerShellPipeline.h"
+#include "actor/player/PlayerShell.h"
+#include "actor/player/PlayerShellInboundHandler.h"
+#include "actor/player/PlayerShellOutboundHandler.h"
+
+#include <spdlog/spdlog.h>
+
+namespace uranus::actor::player{
+    DefaultPlayerShellHandlerContext::DefaultPlayerShellHandlerContext(
+        AbstractPipeline<ActorShellHandler> *pipeline,
+        const size_t index,
+        string name,
+        ActorShellHandler *handle
+    ) : DefaultFixedHandlerContext(pipeline, index, std::move(name), handle) {
+    }
+
+    DefaultPlayerShellHandlerContext::~DefaultPlayerShellHandlerContext() = default;
+
+    DefaultPlayerShellHandlerContext::DefaultPlayerShellHandlerContext(DefaultPlayerShellHandlerContext &&rhs) noexcept
+        : DefaultFixedHandlerContext(std::move(rhs)) {
+
+    }
+
+    DefaultPlayerShellHandlerContext &DefaultPlayerShellHandlerContext::operator=(DefaultPlayerShellHandlerContext &&rhs) noexcept {
+        if (this != &rhs) {
+            DefaultFixedHandlerContext::operator=(std::move(rhs));
+        }
+        return *this;
+    }
+
+    void DefaultPlayerShellHandlerContext::firePlayerInitial(
+        const shared_ptr<PlayerChannel> &ch,
+        DataAsset *data
+    ) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(PlayerShellHandlerMask::kInitial));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultPlayerShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<PlayerShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->firePlayerInitial(ch, data);
+            return;
+        }
+
+        handler->playerInitial(ctx, ch, data);
+    }
+
+    void DefaultPlayerShellHandlerContext::fireShellActive() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kActive));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->fireShellActive();
+            return;
+        }
+
+        handler->actorShellActive(ctx);
+    }
+
+    void DefaultPlayerShellHandlerContext::fireShellInactive() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kInactive));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->fireShellInactive();
+            return;
+        }
+
+        handler->actorShellInactive(ctx);
+    }
+
+    void DefaultPlayerShellHandlerContext::fireChannelRebind(const shared_ptr<PlayerChannel> &ch) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(PlayerShellHandlerMask::kRebind));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<DefaultPlayerShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<PlayerShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->fireChannelRebind(ch);
+            return;
+        }
+
+        handler->channelRebind(ctx, ch);
+    }
+
+    void DefaultPlayerShellHandlerContext::fireEnvelope(Envelope &&evl) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kReceived));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->fireEnvelope(std::move(evl));
+            return;
+        }
+
+        handler->handleEnvelope(ctx, std::move(evl));
+    }
+
+    void DefaultPlayerShellHandlerContext::fireErrorCode(std::error_code ec) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->fireErrorCode(ec);
+            return;
+        }
+
+        handler->handleErrorCode(ctx, ec);
+    }
+
+    void DefaultPlayerShellHandlerContext::fireException(const exception &e) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kException));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->fireException(e);
+            return;
+        }
+
+        handler->caughtException(ctx, e);
+    }
+
+    void DefaultPlayerShellHandlerContext::sendPackage(
+        const int flag,
+        const int64_t target,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendPackage));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast outbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->sendPackage(flag, target, std::move(pkg));
+            return;
+        }
+
+        handler->sendPackage(ctx, flag, target, std::move(pkg));
+    }
+
+    void DefaultPlayerShellHandlerContext::sendRequest(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendRequest));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast outbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->sendRequest(flag, target, sess, std::move(pkg));
+            return;
+        }
+
+        handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
+    }
+
+    void DefaultPlayerShellHandlerContext::sendResponse(
+        const int flag,
+        const int64_t target,
+        const int64_t sess,
+        PackageUnique &&pkg
+    ) {
+        auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendResponse));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast outbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->sendResponse(flag, target, sess, std::move(pkg));
+            return;
+        }
+
+        handler->sendResponse(ctx, flag, target, sess, std::move(pkg));
+    }
+
+    // void DefaultPlayerShellHandlerContext::PushRunnable(Runnable &&func) {
+    //     getPlayerShell()->PushRunnable(std::move(func));
+    // }
+
+    AbstractActorShell *DefaultPlayerShellHandlerContext::shell() const {
+        if (const auto *p = dynamic_cast<DefaultPlayerShellPipeline *>(pipeline())) {
+            return p->shell();
+        }
+        return nullptr;
+    }
+
+    PlayerShell *DefaultPlayerShellHandlerContext::getPlayerShell() const {
+        if (const auto *p = dynamic_cast<DefaultPlayerShellPipeline *>(pipeline())) {
+            return p->getPlayerShell();
+        }
+        return nullptr;
+    }
+
+    BasePlayer *DefaultPlayerShellHandlerContext::getPlayer() const {
+        if (const auto *p = dynamic_cast<DefaultPlayerShellPipeline *>(pipeline())) {
+            return p->getPlayer();
+        }
+        return nullptr;
+    }
+
+    GameWorld *DefaultPlayerShellHandlerContext::getWorld() const {
+        if (const auto *p = dynamic_cast<DefaultPlayerShellPipeline *>(pipeline())) {
+            return p->getWorld();
+        }
+        return nullptr;
+    }
+
+    ServerModule *DefaultPlayerShellHandlerContext::getModule(const string &name) const {
+        if (const auto *p = dynamic_cast<DefaultPlayerShellPipeline *>(pipeline())) {
+            return p->getModule(name);
+        }
+        return nullptr;
+    }
+}

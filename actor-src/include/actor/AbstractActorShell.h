@@ -28,15 +28,6 @@ namespace uranus::actor {
 
     class ACTOR_API AbstractActorShell : public ActorShell, public DefaultAttributeMap {
 
-        enum class State {
-            kCreated,
-            kInitial,
-            kStarting,
-            kRunning,
-            kStopping,
-            kTerminated,
-        };
-
     public:
         using ActorHandle = unique_ptr<BaseActor, AnyInvocable<void(BaseActor *)>>;
 
@@ -51,7 +42,6 @@ namespace uranus::actor {
         [[nodiscard]] virtual bool isRunning() const;
         [[nodiscard]] virtual bool isTerminated() const;
 
-        virtual void initial(ActorHandle &&handle);
         virtual void start();
         virtual void shutdown();
 
@@ -69,11 +59,26 @@ namespace uranus::actor {
 
         void pushEnvelope(Envelope &&evl) override;
 
+        void sendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
+        void sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        void sendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+
     protected:
+        virtual void setActor(ActorHandle &&handle);
+
         virtual awaitable<void> process();
         virtual void terminate();
 
     protected:
+        enum class State {
+            kCreated,
+            kInitial,
+            kStarting,
+            kRunning,
+            kStopping,
+            kTerminated,
+        };
+
         atomic<State> state_;
 
     private:
