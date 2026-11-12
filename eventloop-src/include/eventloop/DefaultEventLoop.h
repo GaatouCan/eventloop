@@ -106,7 +106,7 @@ namespace uranus::eventloop {
         [[nodiscard]] bool isRunning() const override;
 
     protected:
-        void emplaceExecutor(const shared_ptr<ExecutorType> &exec) override;
+        void emplace(const shared_ptr<ExecutorType> &exec) override;
 
         uint32_t getCurrentTick() const override;
         void expiresAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
@@ -301,7 +301,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::emplaceExecutor(const shared_ptr<ExecutorType> &exec) {
+    void DefaultEventLoop<Ex>::emplace(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultExecutorFlag;
 
         unsigned previous;
@@ -564,7 +564,7 @@ namespace uranus::eventloop {
             // Before Process starts, stopped executors can be disposed immediately.
             // Running stays set throughout disposal to exclude late requeueing.
             if (!exec->isRunning()) {
-                this->removeExecutor(exec);
+                this->remove(exec);
                 continue;
             }
 

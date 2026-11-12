@@ -37,7 +37,7 @@ namespace uranus::eventloop {
                 static_cast<const void *>(this),
                 static_cast<const void *>(loop)
             );
-            loop->emplaceExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->emplace(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 

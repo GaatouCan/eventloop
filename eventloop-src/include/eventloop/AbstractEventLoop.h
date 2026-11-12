@@ -31,15 +31,15 @@ namespace uranus::eventloop {
         template<class LoopType, class T, class... Args>
         shared_ptr<kClearType<T>> buildExecutor(Args &&... args);
 
-        [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> getAllExecutors() const override;
+        // [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> getAllExecutors() const override;
 
     protected:
-        [[nodiscard]] shared_ptr<ExecutorType> randomExecutor() const;
+        // [[nodiscard]] shared_ptr<ExecutorType> randomExecutor() const;
 
-        virtual void emplaceExecutor(const shared_ptr<ExecutorType> &exec);
+        virtual void emplace(const shared_ptr<ExecutorType> &exec);
 
-        virtual void removeExecutor(const shared_ptr<ExecutorType> &exec);
-        virtual void removeExecutor(ExecutorType *exec);
+        virtual void remove(const shared_ptr<ExecutorType> &exec);
+        virtual void remove(ExecutorType *exec);
 
     protected:
         mutable shared_mutex exec_mtx_;
@@ -74,35 +74,35 @@ namespace uranus::eventloop {
         return exec;
     }
 
+    // template<ExecutorType Ex>
+    // vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::getAllExecutors() const {
+    //     // Hold the registry lock only while copying a consistent snapshot.
+    //     vector<shared_ptr<Executor<ExecutableType>>> result;
+    //
+    //     {
+    //         shared_lock lock{exec_mtx_};
+    //         result.reserve(executors_.size());
+    //         for (const auto &exec : executors_) {
+    //             result.emplace_back(exec);
+    //         }
+    //     }
+    //
+    //     return result;
+    // }
+
+    // template<ExecutorType Ex>
+    // shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::randomExecutor() const {
+    //     // Copy one temporary strong reference while the registry is stable.
+    //     shared_lock lock{exec_mtx_};
+    //     const auto it = executors_.begin();
+    //     if (it == executors_.end()) {
+    //         return nullptr;
+    //     }
+    //     return *it;
+    // }
+
     template<ExecutorType Ex>
-    vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::getAllExecutors() const {
-        // Hold the registry lock only while copying a consistent snapshot.
-        vector<shared_ptr<Executor<ExecutableType>>> result;
-
-        {
-            shared_lock lock{exec_mtx_};
-            result.reserve(executors_.size());
-            for (const auto &exec : executors_) {
-                result.emplace_back(exec);
-            }
-        }
-
-        return result;
-    }
-
-    template<ExecutorType Ex>
-    shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::randomExecutor() const {
-        // Copy one temporary strong reference while the registry is stable.
-        shared_lock lock{exec_mtx_};
-        const auto it = executors_.begin();
-        if (it == executors_.end()) {
-            return nullptr;
-        }
-        return *it;
-    }
-
-    template<ExecutorType Ex>
-    void AbstractEventLoop<Ex>::emplaceExecutor(const shared_ptr<ExecutorType> &exec) {
+    void AbstractEventLoop<Ex>::emplace(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
             return;
 
@@ -111,7 +111,7 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Ex>
-    void AbstractEventLoop<Ex>::removeExecutor(const shared_ptr<ExecutorType> &exec) {
+    void AbstractEventLoop<Ex>::remove(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
             return;
 
@@ -129,7 +129,7 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Exec>
-    void AbstractEventLoop<Exec>::removeExecutor(ExecutorType *exec) {
+    void AbstractEventLoop<Exec>::remove(ExecutorType *exec) {
         if (exec == nullptr)
             return;
 

@@ -37,7 +37,7 @@ namespace uranus::eventloop {
 
         [[nodiscard]] bool isRunning() const override = 0;
 
-        [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> getAllExecutors() const = 0;
+        // [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> getAllExecutors() const = 0;
 
     protected:
         [[nodiscard]] virtual uint32_t getCurrentTick() const = 0;
