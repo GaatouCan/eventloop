@@ -2,8 +2,8 @@
 
 #include "AbstractExecutor.h"
 
-#include <cstddef>
 #include <common/ConcurrentQueue.h>
+
 
 namespace uranus::eventloop {
 
@@ -21,6 +21,7 @@ namespace uranus::eventloop {
     }
 
     using moodycamel::ConcurrentQueue;
+    using moodycamel::ConsumerToken;
 
     template<class E>
     class DefaultEventLoop;
@@ -46,17 +47,13 @@ namespace uranus::eventloop {
         explicit DefaultExecutor(EventLoopType *loop, const ExecutorID &id);
         ~DefaultExecutor() override;
 
-        // 启动前由创建者持有强引用并完成配置，注册成功后事件循环接管持有。
         void start() override;
-
-        // 只请求终止，不等待清理；尚未注册时终止则不进入调度。
         void shutdown() override;
 
         [[nodiscard]] bool isRunning() const override;
         [[nodiscard]] bool isTerminated() const override;
         [[nodiscard]] bool runInThread() const override;
 
-        // 注册前只缓存任务；注册后仅在执行器和事件循环均未停机时接收任务。
         void execute(ExecutableType &&elem) override;
 
         void expiresAfter(int64_t tick, int64_t id) override;
@@ -67,28 +64,22 @@ namespace uranus::eventloop {
     protected:
         void onTimeout(TimeoutCallback &&func) override;
 
-        // 每批最多取 kMaxBatchSize 个任务，已取出的整批任务执行完后再响应停机。
-        // 返回真仅表示本次出队未取满，是否挂起仍需结合原子脏标记判断。
         bool process(int weight) override;
-
-        // 由持有执行权的工作线程在注销后调用，不等待已进入提交路径的生产者。
         void dispose() override;
 
     private:
-
-        static constexpr std::size_t kMaxBatchSize = 64;
+        static constexpr size_t kMaxBatchSize = 64;
 
         // 只在一级队列锁内读写，出队时与执行位一起完成所有权交接。
         bool queued_ = false;
 
         // 生命周期与任务发布共享原子状态，初始化位和终止位一旦设置便不再清除。
         atomic<unsigned> state_;
-        ConcurrentQueue<ExecutableType> queue_;
 
-        // 可由不同工作线程接续使用，但执行与清理必须串行，不能并发复用。
-        moodycamel::ConsumerToken consumerToken_;
+        ConcurrentQueue<ExecutableType> queue_;
+        ConsumerToken token_;
 
         // 启动前必须设置，启动后不再修改；工厂可能在调用线程或计时线程执行。
-        TimeoutCallback timeoutCallback_;
+        TimeoutCallback timeout_;
     };
 }

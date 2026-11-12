@@ -2,13 +2,13 @@
 
 #include "ExecutorID.h"
 
-#include <common/noncopy.h>
-
-#include <cstdint>
 #include <absl/functional/any_invocable.h>
+#include <common/noncopy.h>
 
 
 namespace uranus::eventloop {
+
+    using absl::AnyInvocable;
 
     template<class T>
     using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
@@ -22,8 +22,7 @@ namespace uranus::eventloop {
     public:
         using ExecutableType = kClearType<Ex>;
         using EventLoopType = EventLoop<ExecutableType>;
-        // 定时任务工厂在计时线程或立即到期的调用线程执行，生成的任务再交给执行器。
-        using TimeoutCallback = absl::AnyInvocable<ExecutableType(int64_t, uint32_t)>;
+        using TimeoutCallback = AnyInvocable<ExecutableType(int64_t, uint32_t)>;
 
         Executor() = default;
         virtual ~Executor() = default;
@@ -48,7 +47,7 @@ namespace uranus::eventloop {
         virtual uint32_t getCurrentTick() const = 0;
 
     protected:
-        virtual void onTimeout(TimeoutCallback &&func) = 0;
+        virtual void onTimeout(TimeoutCallback &&cb) = 0;
 
         virtual bool process(int weight) = 0;
         virtual void dispose() = 0;

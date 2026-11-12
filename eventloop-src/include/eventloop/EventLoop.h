@@ -2,11 +2,9 @@
 
 #include "ExecutorID.h"
 
-#include <common/noncopy.h>
-
-#include <cstdint>
 #include <memory>
 #include <vector>
+#include <common/noncopy.h>
 
 
 namespace uranus::eventloop {

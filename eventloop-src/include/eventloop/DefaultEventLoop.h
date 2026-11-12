@@ -2,7 +2,6 @@
 
 #include "AbstractEventLoop.h"
 #include "DefaultExecutor.h"
-// #include "SignalWatcher.h"
 
 #include <algorithm>
 #include <array>
@@ -29,7 +28,7 @@ namespace uranus::eventloop {
 
     namespace detail {
         // 约一半工作线程使用批次除数 1，其余分别使用 2 和 4。
-        inline std::vector<int> CalculateWorkerWeight(const int num) {
+        inline std::vector<int> calculateWorkerWeight(const int num) {
             if (num <= 0) {
                 return {};
             }
@@ -61,26 +60,18 @@ namespace uranus::eventloop {
     using std::shared_mutex;
     using std::condition_variable_any;
     using std::deque;
-    using std::vector;
     using std::array;
     using std::jthread;
-    using std::unique_lock;
-    using std::lock_guard;
-    using std::shared_lock;
-    using std::unique_ptr;
-    using std::shared_ptr;
-    using std::weak_ptr;
     using std::atomic_flag;
     using std::stop_source;
     using std::stop_token;
     using std::atomic_uint32_t;
-    using std::make_shared;
     using absl::flat_hash_map;
     
     template<class Ex>
     class DefaultEventLoop : public AbstractEventLoop<DefaultExecutor<Ex>> {
 
-        template<class E>
+        template<class>
         friend class DefaultExecutor;
 
     public:
@@ -119,33 +110,29 @@ namespace uranus::eventloop {
 
     protected:
         vector<jthread> workers_;
-        jthread timer_th_;
+        jthread timeoutThread_;
 
     private:
         inline static thread_local ExecutorType *kCurrentExecutor = nullptr;
 
         // 保护一级队列、入队标记与执行权交接，同时串行化启动和停机。
-        mutex mtx_;
-        condition_variable_any cv_;
+        mutex dequeMutex_;
+        condition_variable_any dequeCondVar_;
         deque<shared_ptr<ExecutorType>> pending_;
 
         // 一次性启动标记，最终检查和置位必须持有一级队列锁。
         atomic_flag initialed_;
-        stop_source stop_source_;
+        stop_source stopSource_;
 
 #pragma region Timer definations
         // 保护当前刻度和时间轮槽位；调用任务工厂前必须释放此锁。
-        mutable shared_mutex timer_mtx_;
-        condition_variable_any timer_cv_;
+        mutable shared_mutex timerMutex_;
+        condition_variable_any timerCondVar_;
 
-        uint32_t cur_time_;
+        uint32_t curTick_;
         array<vector<TimerNode>, detail::kTimerNearSize> near_;
         array<array<vector<TimerNode>, detail::kTimerLevelSize>, 4> levels_;
 #pragma endregion
-
-        // flat_hash_map<int, size_t> signal_map_;
-        // vector<ConsolSignalHandler> ctrl_cb_;
-        // int last_signal_;
     };
 }
 
@@ -155,7 +142,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     DefaultEventLoop<Ex>::DefaultEventLoop()
-        : cur_time_(0) {
+        : curTick_(0) {
 
     }
 
@@ -163,9 +150,9 @@ namespace uranus::eventloop {
     DefaultEventLoop<Ex>::~DefaultEventLoop() {
         // 析构前必须显式请求停机；此处只等待工作线程退出，不代替停机请求。
         // 必须由外部线程析构，避免工作线程等待自身。
-        timer_th_.request_stop();
-        if (timer_th_.joinable()) {
-            timer_th_.join();
+        timeoutThread_.request_stop();
+        if (timeoutThread_.joinable()) {
+            timeoutThread_.join();
         }
 
         for (auto &th: workers_) {
@@ -173,32 +160,26 @@ namespace uranus::eventloop {
                 th.join();
             }
         }
-
-#if defined(_WIN32) || defined(_WIN64)
-        // if (!signal_map_.empty()) {
-        //     SignalWatcher::Instance()->CleanCurrentSignal();
-        // }
-#endif
     }
 
     template<class Ex>
     void DefaultEventLoop<Ex>::run(const int num) {
-        if (initialed_.test(std::memory_order_acquire))
+        if (initialed_.test(memory_order_acquire))
             return;
 
         assert(num > 0);
 
-        const auto weight = detail::CalculateWorkerWeight(num);
+        const auto weight = detail::calculateWorkerWeight(num);
 
         {
             // 启动标记置位和线程创建必须处于同一临界区，停机不能插入两者之间。
-            lock_guard lock{mtx_};
+            lock_guard lock{dequeMutex_};
 
             // 原子取得唯一启动资格，重复调用不能再次创建线程。
-            if (initialed_.test_and_set(std::memory_order_acq_rel))
+            if (initialed_.test_and_set(memory_order_acq_rel))
                 return;
 
-            timer_th_ = jthread([this](const stop_token &token) {
+            timeoutThread_ = jthread([this](const stop_token &token) {
                 this->timeoutLoop(token);
             });
 
@@ -213,35 +194,36 @@ namespace uranus::eventloop {
         }
 
         // 调用线程不属于线程容器，使用全局停止令牌，并在释放队列锁后进入调度。
-        this->workerLoop(stop_source_.get_token(), weight[num - 1]);
+        this->workerLoop(stopSource_.get_token(), weight[num - 1]);
     }
 
     template<class Ex>
     void DefaultEventLoop<Ex>::start(const int num) {
-        if (initialed_.test(std::memory_order_acquire))
+        if (initialed_.test(memory_order_acquire))
             return;
 
-        if (num < 1)
-            throw std::runtime_error("Number of workers must be greater than 0.");
+        assert(num > 0);
 
-        const auto weight = detail::CalculateWorkerWeight(num);
+        const auto weight = detail::calculateWorkerWeight(num);
 
-        // 与停机串行，启动资格确认和线程创建不可拆分。
-        lock_guard lock{mtx_};
+        {
+            // 与停机串行，启动资格确认和线程创建不可拆分。
+            lock_guard lock{dequeMutex_};
 
-        // 原子取得唯一启动资格，重复调用不能再次创建线程。
-        if (initialed_.test_and_set(std::memory_order_acq_rel))
-            return;
+            // 原子取得唯一启动资格，重复调用不能再次创建线程。
+            if (initialed_.test_and_set(memory_order_acq_rel))
+                return;
 
-        timer_th_ = jthread([this](const stop_token &token) {
-            this->timeoutLoop(token);
-        });
-
-        workers_.reserve(num);
-        for (int idx = 0; idx < num; idx++) {
-            workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                this->workerLoop(token, weight);
+            timeoutThread_ = jthread([this](const stop_token &token) {
+                this->timeoutLoop(token);
             });
+
+            workers_.reserve(num);
+            for (int idx = 0; idx < num; idx++) {
+                workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
+                    this->workerLoop(token, weight);
+                });
+            }
         }
     }
 
@@ -251,17 +233,17 @@ namespace uranus::eventloop {
 
         {
             // 固定加锁顺序为一级队列锁、注册表锁，与入队和执行权交接串行。
-            lock_guard lock{mtx_};
+            lock_guard lock{dequeMutex_};
 
-            if (!initialed_.test(std::memory_order_acquire)) {
+            if (!initialed_.test(memory_order_acquire)) {
                 assert(false && "Shutdown requires a started event loop.");
                 return;
             }
 
-            SPDLOG_INFO("EventLoop[{:p}] is shutting down", static_cast<const void *>(this));
+            SPDLOG_INFO("EventLoop[{}] is shutting down", this->id());
 
             // 持锁关闭提交入口并请求停止；被唤醒的线程取得锁前，必须准备好清理节点。
-            if (!stop_source_.request_stop())
+            if (!stopSource_.request_stop())
                 return;
 
             // 全局令牌唤醒调用 run 的线程，其余工作线程使用各自的停止令牌。
@@ -270,16 +252,16 @@ namespace uranus::eventloop {
             }
 
             // 中断计时等待，尚未到期的定时任务不再派发。
-            timer_th_.request_stop();
+            timeoutThread_.request_stop();
 
             {
                 // 注册也在此锁内检查停机，扫描覆盖所有已提交注册的执行器。
                 lock_guard exec_lock{this->execMutex_};
-                for (const auto &[id, exec]: this->execMap_) {
+                for (const auto &[id, exec]: this->executors_) {
                     // 只追加终止位，保留并发提交的脏标记和工作线程的执行权。
-                    const auto previous = exec->state_.fetch_or(static_cast<unsigned>(DefaultExecutorFlag::kTerminated), std::memory_order_acq_rel);
+                    const auto previous = exec->state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, memory_order_acq_rel);
                     // 已排队的复用原节点；正在执行的由所属线程在批次结束后补清理节点。
-                    if (!exec->queued_ && !(previous & static_cast<unsigned>(DefaultExecutorFlag::kRunning))) {
+                    if (!exec->queued_ && !(previous & (unsigned)DefaultExecutorFlag::kRunning)) {
                         pending_.push_back(exec);
                         pending_.back()->queued_ = true;
                     }
@@ -290,7 +272,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     bool DefaultEventLoop<Ex>::isRunning() const {
-        return initialed_.test(std::memory_order_acquire) && !stop_source_.stop_requested();
+        return initialed_.test(memory_order_acquire) && !stopSource_.stop_requested();
     }
 
     template<class Ex>
@@ -303,49 +285,46 @@ namespace uranus::eventloop {
             lock_guard lock{this->execMutex_};
 
             // 停机扫描之后的注册必须拒绝；检查通过后，停机扫描会等待本次注册完成。
-            if (stop_source_.stop_requested()) {
+            if (stopSource_.stop_requested()) {
                 return;
             }
 
-            previous = exec->state_.load(std::memory_order_acquire);
-            if (previous & (static_cast<unsigned>(DefaultExecutorFlag::kInitialed) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) {
+            previous = exec->state_.load(memory_order_acquire);
+            if (previous & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)) {
                 return;
             }
 
             // 按唯一标识写入注册表，保留迭代器用于注册失败时回滚。
-            const auto it = this->execMap_.insert_or_assign(exec->id(), exec).first;
+            const auto it = this->executors_.insert_or_assign(exec->id(), exec).first;
 
             // 比较失败会更新旧值，重试时保留并发置入的脏标记，不能覆盖终止状态。
             // 成功发布初始化位后，工作线程通过获取语义读取启动前完成的配置。
             while (!exec->state_.compare_exchange_weak(previous,
-                previous | static_cast<unsigned>(DefaultExecutorFlag::kInitialed),
-                std::memory_order_acq_rel,
-                std::memory_order_acquire)
+                previous | (unsigned)DefaultExecutorFlag::kInitialed,
+                memory_order_acq_rel,
+                memory_order_acquire)
             ) {
-                if (previous & static_cast<unsigned>(DefaultExecutorFlag::kTerminated)) {
+                if (previous & (unsigned)DefaultExecutorFlag::kTerminated) {
                     // 注册尚未向锁外提交，终止先发生时撤销记录，不安排清理。
-                    this->execMap_.erase(it);
+                    this->executors_.erase(it);
                     return;
                 }
             }
 
-            SPDLOG_INFO("EventLoop[{:p}] add executor[{:p}]",
-                static_cast<const void *>(this),
-                static_cast<const void *>(exec.get())
-            );
+            SPDLOG_INFO("EventLoop[{}] add executor[{}]", this->id(), exec->id().index);
         }
 
         // 必须先释放注册表锁再申请一级队列锁，避免与停机的加锁顺序相反。
         // 注册前已有任务由此处安排，注册后的提交者看到初始化位后自行请求调度。
-        if (previous & static_cast<unsigned>(DefaultExecutorFlag::kDirty)) {
+        if (previous & (unsigned)DefaultExecutorFlag::kDirty) {
             this->enqueue(exec);
         }
     }
 
     template<class Ex>
     uint32_t DefaultEventLoop<Ex>::getCurrentTick() const {
-        shared_lock lock{timer_mtx_};
-        return cur_time_;
+        shared_lock lock{timerMutex_};
+        return curTick_;
     }
 
     template<class Ex>
@@ -359,25 +338,25 @@ namespace uranus::eventloop {
         if (eid.loop != this->id())
             return;
 
-        if (tick <= 0 || stop_source_.stop_requested())
+        if (tick <= 0 || stopSource_.stop_requested())
             return;
 
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick, std::numeric_limits<int32_t>::max()));
 
         // 在同一临界区读取刻度并选槽，避免时间轮推进后任务被放入错误槽位。
         // 启动前当前刻度为零，计时线程启动后才开始推进。
-        lock_guard lock{timer_mtx_};
+        lock_guard lock{timerMutex_};
 
         TimerNode timer {
             .eid = eid,
             .tid = tid,
-            .expired = cur_time_ + delta
+            .expired = curTick_ + delta
         };
 
         const uint32_t expire = timer.expired;
 
         // 同属当前近端区间时按低位直接入槽，否则选择能容纳到期刻度的远端层。
-        if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+        if ((expire | kTimerNearMask) == (curTick_ | kTimerNearMask)) {
             near_[expire & kTimerNearMask].push_back(std::move(timer));
             return;
         }
@@ -385,7 +364,7 @@ namespace uranus::eventloop {
         uint32_t mask = kTimerNearSize << kTimerLevelShift;
         int level = 0;
         for (; level < 3; level++) {
-            if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
+            if ((expire | (mask - 1)) == (curTick_ | (mask - 1)))
                 break;
             mask <<= kTimerLevelShift;
         }
@@ -404,14 +383,14 @@ namespace uranus::eventloop {
         if (eid.loop != this->id())
             return;
 
-        if (tick <= 0 || stop_source_.stop_requested())
+        if (tick <= 0 || stopSource_.stop_requested())
             return;
 
         // 到期判断与选槽使用同一份当前刻度，不能让计时线程在两者之间推进。
-        unique_lock lock{timer_mtx_};
+        unique_lock lock{timerMutex_};
 
-        if (tick <= static_cast<int64_t>(cur_time_)) {
-            const uint32_t cur = cur_time_;
+        if (tick <= static_cast<int64_t>(curTick_)) {
+            const uint32_t cur = curTick_;
             // 任务工厂可能重入事件循环，调用前必须释放时间轮锁。
             lock.unlock();
 
@@ -419,23 +398,23 @@ namespace uranus::eventloop {
             if (target == nullptr)
                 return;
 
-            ExecutableType elem = std::invoke(target->timeoutCallback_, tid, cur);
+            ExecutableType elem = std::invoke(target->timeout_, tid, cur);
             target->execute(std::move(elem));
             return;
         }
 
-        const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
+        const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(curTick_), std::numeric_limits<int32_t>::max()));
 
         TimerNode timer {
             .eid = eid,
             .tid = tid,
-            .expired = cur_time_ + delta
+            .expired = curTick_ + delta
         };
 
         const uint32_t expire = timer.expired;
 
         // 同属当前近端区间时按低位直接入槽，否则选择能容纳到期刻度的远端层。
-        if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+        if ((expire | kTimerNearMask) == (curTick_ | kTimerNearMask)) {
             near_[expire & kTimerNearMask].push_back(std::move(timer));
             return;
         }
@@ -443,7 +422,7 @@ namespace uranus::eventloop {
         uint32_t mask = kTimerNearSize << kTimerLevelShift;
         int level = 0;
         for (; level < 3; level++) {
-            if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
+            if ((expire | (mask - 1)) == (curTick_ | (mask - 1)))
                 break;
             mask <<= kTimerLevelShift;
         }
@@ -456,23 +435,21 @@ namespace uranus::eventloop {
         using detail::DefaultExecutorFlag;
 
         // 停机后由统一扫描或当前工作线程安排清理，不再接受外部调度请求。
-        if (stop_source_.stop_requested())
+        if (stopSource_.stop_requested())
             return false;
 
         {
             // 锁内再次检查停机，封闭入口检查到实际入队之间的竞争窗口。
-            lock_guard lock{mtx_};
+            lock_guard lock{dequeMutex_};
 
-            if (stop_source_.stop_requested()) {
+            if (stopSource_.stop_requested()) {
                 return false;
             }
 
             // 入队判断、入队标记和执行权交接共用此锁，避免重复排队或被并发领取。
             // 未初始化的只缓存任务；已在队列中或已由工作线程接管的不能再次入队。
-            const auto exec_state = exec->state_.load(std::memory_order_acquire);
-            if (!(exec_state & static_cast<unsigned>(DefaultExecutorFlag::kInitialed)) ||
-                exec->queued_ || (exec_state & static_cast<unsigned>(DefaultExecutorFlag::kRunning))
-            ) {
+            const auto state = exec->state_.load(memory_order_acquire);
+            if (!(state & (unsigned)DefaultExecutorFlag::kInitialed) || exec->queued_ || (state & (unsigned)DefaultExecutorFlag::kRunning)) {
                 return false;
             }
 
@@ -480,14 +457,11 @@ namespace uranus::eventloop {
             pending_.push_back(exec);
             exec->queued_ = true;
 
-            SPDLOG_TRACE("EventLoop[{:p}] enqueue executor[{:p}]",
-                static_cast<const void *>(this),
-                static_cast<const void *>(exec.get())
-            );
+            SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}]", this->id(), exec->id().index);
         }
 
         // 节点发布并释放队列锁后再唤醒一个工作线程。
-        cv_.notify_one();
+        dequeCondVar_.notify_one();
         return true;
     }
 
@@ -495,19 +469,16 @@ namespace uranus::eventloop {
     void DefaultEventLoop<Ex>::workerLoop(const stop_token &token, int weight) {
         using detail::DefaultExecutorFlag;
 
-        SPDLOG_INFO("EventLoop[{:p}] worker runs with weight[{}] in thread[{}]",
-            static_cast<const void *>(this),
-            weight, std::this_thread::get_id()
-        );
+        SPDLOG_INFO("EventLoop[{}] worker runs with weight[{}] in thread[{}]", this->id(), weight, std::this_thread::get_id());
 
         while (true) {
             shared_ptr<ExecutorType> exec;
 
             {
                 // 出队、清除入队标记和领取执行权必须在同一临界区完成。
-                unique_lock lock{mtx_};
+                unique_lock lock{dequeMutex_};
                 // 停止令牌只负责唤醒；仍有清理节点时继续处理，队列排空后才退出。
-                cv_.wait(lock, token, [this] {
+                dequeCondVar_.wait(lock, token, [this] {
                     return !pending_.empty();
                 });
 
@@ -520,12 +491,11 @@ namespace uranus::eventloop {
 
                 // 原子置执行位并清除旧脏标记，获取此前发布的任务，保留初始化位和终止位。
                 // 生产者可并发置脏或终止，比较失败后必须基于最新状态重试。
-                auto expected = exec->state_.load(std::memory_order_relaxed);
+                auto expected = exec->state_.load(memory_order_relaxed);
                 while (!exec->state_.compare_exchange_weak(expected,
-                    (expected & ~static_cast<unsigned>(DefaultExecutorFlag::kDirty)) |
-                        static_cast<unsigned>(DefaultExecutorFlag::kRunning),
-                    std::memory_order_acq_rel,
-                    std::memory_order_acquire)
+                    (expected & ~(unsigned)DefaultExecutorFlag::kDirty) | (unsigned)DefaultExecutorFlag::kRunning,
+                    memory_order_acq_rel,
+                    memory_order_acquire)
                 ) {
                 }
             }
@@ -536,12 +506,10 @@ namespace uranus::eventloop {
                 continue;
             }
 
-            SPDLOG_TRACE("EventLoop[{:p}] dequeue executor[{:p}] and process it",
-                static_cast<const void *>(this),
-                static_cast<const void *>(exec.get())
-            );
+            SPDLOG_TRACE("EventLoop[{}] dequeue executor[{}] and process it",  this->id(), exec->id().index);
 
             bool drained;
+            bool requeued = false;
 
             {
                 // 临时记录执行上下文，嵌套运行其他事件循环后恢复外层执行器。
@@ -553,22 +521,16 @@ namespace uranus::eventloop {
                 drained = exec->process(weight);
             }
 
-            bool requeued = false;
-
             // 释放执行权时一次性取回并清除脏标记，保留初始化位和终止位。
             // 此前提交由本线程补排队，此后提交看到执行位已清除后自行请求入队。
             {
-                lock_guard lock(mtx_);
+                lock_guard lock(dequeMutex_);
 
-                const auto previous = exec->state_.fetch_and(~(static_cast<unsigned>(DefaultExecutorFlag::kRunning) | static_cast<unsigned>(DefaultExecutorFlag::kDirty)), std::memory_order_acq_rel);
-                if (!drained || (previous & (static_cast<unsigned>(DefaultExecutorFlag::kDirty) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) || !isRunning()) {
+                const auto previous = exec->state_.fetch_and(~((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kDirty), memory_order_acq_rel);
+                if (!drained || (previous & ((unsigned)DefaultExecutorFlag::kDirty | (unsigned)DefaultExecutorFlag::kTerminated)) || !isRunning()) {
                     // 批次取满、出现新提交或请求停机时继续排队，终止节点在下一轮转入清理。
                     // 必须在锁内直接发布，不能经过会拒绝停机请求的外部入队入口。
-                    SPDLOG_TRACE("EventLoop[{:p}] enqueue executor[{:p}] in loop",
-                        static_cast<const void *>(this),
-                        static_cast<const void *>(exec.get())
-                    );
-
+                    SPDLOG_TRACE("EventLoop[{}] enqueue executor[{}] in loop", this->id(), exec->id().index);
                     pending_.push_back(std::move(exec));
                     pending_.back()->queued_ = true;
                     requeued = true;
@@ -577,7 +539,7 @@ namespace uranus::eventloop {
 
             // 仅实际重新入队时在锁外唤醒，避免未入队时的无效通知和醒后立即争锁。
             if (requeued) {
-                cv_.notify_one();
+                dequeCondVar_.notify_one();
             }
         }
     }
@@ -597,27 +559,16 @@ namespace uranus::eventloop {
 
         vector<TimerNode> expired;
 
-        while (!token.stop_requested() && !stop_source_.stop_requested()) {
+        while (!token.stop_requested() && !stopSource_.stop_requested()) {
             {
-                unique_lock lock{timer_mtx_};
+                unique_lock lock{timerMutex_};
 
                 // 等待时释放时间轮锁，允许插入定时任务；停止令牌可立即中断等待。
-                timer_cv_.wait_until(lock, token, last + kTimerTick, []{ return false; });
+                timerCondVar_.wait_until(lock, token, last + kTimerTick, []{ return false; });
             }
 
             if (token.stop_requested())
                 break;
-
-            // const auto sig = SignalWatcher::Instance()->GetCurrentSignal();
-            // if (sig == 0) {
-            //     // 粘滞信号已被 CleanCurrentSignal 清除，重新武装，允许同一信号再次触发。
-            //     last_signal_ = 0;
-            // } else if (sig != last_signal_) {
-            //     last_signal_ = sig;
-            //     if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {
-            //         std::invoke(ctrl_cb_[it->second], this);
-            //     }
-            // }
 
             // 补齐实际流逝的全部刻度，避免线程调度延迟导致跳过到期槽。
             const auto base = last;
@@ -629,18 +580,18 @@ namespace uranus::eventloop {
                     break;
 
                 {
-                    lock_guard lock{timer_mtx_};
+                    lock_guard lock{timerMutex_};
 
                     // 推进刻度、级联和摘取到期槽与插入任务共用此锁。
                     // 当前刻度回绕为零时，先重新分配最高层零号槽中的任务。
-                    if (const uint32_t ct = ++cur_time_; ct == 0) {
+                    if (const uint32_t ct = ++curTick_; ct == 0) {
                         vector<TimerNode> list;
                         list.swap(levels_[3][0]);
 
                         for (auto &timer : list) {
                             const uint32_t expire = timer.expired;
 
-                            if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+                            if ((expire | kTimerNearMask) == (curTick_ | kTimerNearMask)) {
                                 near_[expire & kTimerNearMask].push_back(std::move(timer));
                                 continue;
                             }
@@ -648,7 +599,7 @@ namespace uranus::eventloop {
                             uint32_t mask = kTimerNearSize << kTimerLevelShift;
                             int level = 0;
                             for (; level < 3; level++) {
-                                if ((expire | (mask - 1)) == (cur_time_ | (mask - 1)))
+                                if ((expire | (mask - 1)) == (curTick_ | (mask - 1)))
                                     break;
                                 mask <<= kTimerLevelShift;
                             }
@@ -670,7 +621,7 @@ namespace uranus::eventloop {
                                 for (auto &timer : list) {
                                     const uint32_t expire = timer.expired;
 
-                                    if ((expire | kTimerNearMask) == (cur_time_ | kTimerNearMask)) {
+                                    if ((expire | kTimerNearMask) == (curTick_ | kTimerNearMask)) {
                                         near_[expire & kTimerNearMask].push_back(std::move(timer));
                                         continue;
                                     }
@@ -678,7 +629,7 @@ namespace uranus::eventloop {
                                     uint32_t mk = kTimerNearSize << kTimerLevelShift;
                                     int lv = 0;
                                     for (; lv < 3; lv++) {
-                                        if ((expire | (mk - 1)) == (cur_time_ | (mk - 1)))
+                                        if ((expire | (mk - 1)) == (curTick_ | (mk - 1)))
                                             break;
                                         mk <<= kTimerLevelShift;
                                     }
@@ -695,7 +646,7 @@ namespace uranus::eventloop {
                     }
 
                     // 到期缓冲在每轮处理后已清空，交换整个槽使锁内只需转移缓冲区。
-                    auto &slot = near_[cur_time_ & kTimerNearMask];
+                    auto &slot = near_[curTick_ & kTimerNearMask];
                     expired.swap(slot);
                 }
 
@@ -714,8 +665,8 @@ namespace uranus::eventloop {
                         // 一次共享加锁完成本批查找，复制强引用以保证解锁后的对象生命周期。
                         shared_lock lock{this->execMutex_};
                         for (const auto &timer : expired) {
-                            const auto it = this->execMap_.find(timer.eid);
-                            if (it == this->execMap_.end()) {
+                            const auto it = this->executors_.find(timer.eid);
+                            if (it == this->executors_.end()) {
                                 continue;
                             }
                             result.push_back({it->second, timer.tid, timer.expired});
@@ -724,10 +675,10 @@ namespace uranus::eventloop {
 
                     // 回调可能重入事件循环；调用前已释放时间轮锁和注册表锁。
                     for (const auto &res : result) {
-                        if (!res.exec->isRunning() || !res.exec->timeoutCallback_)
+                        if (!res.exec->isRunning() || !res.exec->timeout_)
                             continue;
 
-                        ExecutableType elem = std::invoke(res.exec->timeoutCallback_, res.tid, res.expired);
+                        ExecutableType elem = std::invoke(res.exec->timeout_, res.tid, res.expired);
                         res.exec->execute(std::move(elem));
                     }
 
@@ -737,6 +688,6 @@ namespace uranus::eventloop {
             }
         }
 
-        SPDLOG_INFO("EventLoop[{:p}] timer exits", static_cast<const void *>(this));
+        SPDLOG_INFO("EventLoop[{}] timer exits", this->id());
     }
 }

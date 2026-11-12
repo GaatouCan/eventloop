@@ -5,39 +5,41 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <spdlog/spdlog.h>
+
 
 namespace uranus::eventloop {
+
+    using std::memory_order_acquire;
+    using std::memory_order_relaxed;
+    using std::memory_order_release;
+    using std::memory_order_acq_rel;
+
     template<class Ex>
     DefaultExecutor<Ex>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor<ExecutableType>(loop, id),
           state_(0),
-          consumerToken_(queue_) {
+          token_(queue_) {
         assert(dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop()) != nullptr);
     }
 
     template<class Ex>
     DefaultExecutor<Ex>::~DefaultExecutor() {
-
     }
 
     template<class Ex>
     void DefaultExecutor<Ex>::start() {
         using detail::DefaultExecutorFlag;
 
-        assert(timeoutCallback_ != nullptr);
+        assert(timeout_ != nullptr);
 
         // 初始化位和终止位都不可逆，重复启动或先停机后启动均不再注册。
-        if (state_.load(std::memory_order_acquire) & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)
-        ) {
+        static constexpr auto kCheckFlag = (unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated;
+        if (state_.load(memory_order_acquire) & kCheckFlag) {
             return;
         }
 
         if (auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop())) {
-            SPDLOG_INFO("Executor[{:p}] try to register to event loop[{:p}]",
-                static_cast<const void *>(this),
-                static_cast<const void *>(loop)
-            );
+            SPDLOG_INFO("Executor[{}-{}] try to register to eventloop", this->id().loop, this->id().index);
             loop->emplace(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
@@ -47,7 +49,7 @@ namespace uranus::eventloop {
         using detail::DefaultExecutorFlag;
 
         // 未注册时允许缓存，终止后或所属事件循环已停止时拒绝提交。
-        const auto state = state_.load(std::memory_order_acquire);
+        const auto state = state_.load(memory_order_acquire);
         if ((state & (unsigned)DefaultExecutorFlag::kTerminated) || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->eventloop()->isRunning())) {
             return;
         }
@@ -58,17 +60,15 @@ namespace uranus::eventloop {
         }
 
         // 即使脏标记已置位也要执行原子读改写，发布本次入队并观察执行权交接。
-        const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kDirty, std::memory_order_acq_rel);
-        if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed) || (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated))) {
+        const auto previous = state_.fetch_or((unsigned) DefaultExecutorFlag::kDirty, memory_order_acq_rel);
+        if (!(previous & (unsigned) DefaultExecutorFlag::kInitialed) || (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated))) {
             // 未注册的由注册路径接手，正在执行或已终止的由工作线程或停机路径接手。
             return;
         }
 
         // 无工作线程持有执行权时请求一级队列调度，是否已入队由锁内判断。
         if (auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop())) {
-            SPDLOG_TRACE("Executor[{:p}] received element and enqueue",
-                static_cast<const void *>(this)
-            );
+            SPDLOG_TRACE("Executor[{}-{}] received element and enqueue", this->id().loop, this->id().index);
             loop->enqueue(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
@@ -77,7 +77,7 @@ namespace uranus::eventloop {
     void DefaultExecutor<Ex>::expiresAfter(int64_t tick, int64_t id) {
         auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop());
         if (tick <= 0) {
-            ExecutableType elem = std::invoke(timeoutCallback_, id, loop->getCurrentTick());
+            ExecutableType elem = std::invoke(timeout_, id, loop->getCurrentTick());
             this->execute(std::move(elem));
             return;
         }
@@ -90,7 +90,7 @@ namespace uranus::eventloop {
         auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop());
 
         if (const uint32_t cur = loop->getCurrentTick(); tick <= static_cast<int64_t>(cur)) {
-            ExecutableType elem = std::invoke(timeoutCallback_, id, cur);
+            ExecutableType elem = std::invoke(timeout_, id, cur);
             this->execute(std::move(elem));
             return;
         }
@@ -105,7 +105,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultExecutor<Ex>::onTimeout(TimeoutCallback &&func) {
-        timeoutCallback_ = std::move(func);
+        timeout_ = std::move(func);
     }
 
     template<class Ex>
@@ -119,20 +119,13 @@ namespace uranus::eventloop {
         // 局部缓冲支持嵌套调度，并在批次结束时释放未被移走的任务资源。
         std::array<ExecutableType, kMaxBatchSize> bulk{};
 
-        const size_t num = queue_.try_dequeue_bulk(consumerToken_, bulk.begin(), count);
+        const size_t num = queue_.try_dequeue_bulk(token_, bulk.begin(), count);
 
-        SPDLOG_TRACE("Executor[{:p}] dequeue {} element(s)",
-            static_cast<const void *>(this),
-            num
-        );
+        SPDLOG_TRACE("Executor[{}-{}] dequeue {} element(s)", this->id().loop, this->id().index, num);
 
         // 已出队的整批任务执行完毕，停机判断保留在批次边界。
         for (size_t idx = 0; idx < num; idx++) {
-
-            SPDLOG_TRACE("Executor[{:p}] processing[{}/{}]...",
-                static_cast<const void *>(this),
-                idx, num
-            );
+            SPDLOG_TRACE("Executor[{}-{}] processing[{}/{}]...", this->id().loop, this->id().index, idx, num);
             this->handleExecutable(std::move(bulk[idx]));
         }
 
@@ -146,16 +139,14 @@ namespace uranus::eventloop {
 
         // 保留执行位和终止位，阻止迟到的提交者重新调度。
         // 获取此前完成的任务发布，但不等待已通过入口检查的生产者。
-        state_.fetch_or((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
+        state_.fetch_or((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated, memory_order_acq_rel);
 
         bool ret = true;
         while (ret) {
             // 每个任务在本轮循环结束时销毁，避免资源一直保留到清理结束。
             ExecutableType item;
-            if (ret = queue_.try_dequeue(consumerToken_, item); ret) {
-                SPDLOG_TRACE("Executor[{:p}] dispose element...",
-                    static_cast<const void *>(this)
-                );
+            if (ret = queue_.try_dequeue(token_, item); ret) {
+                SPDLOG_TRACE("Executor[{}-{}] dispose element...", this->id().loop, this->id().index);
                 this->disposeExecutable(std::move(item));
             }
         }
@@ -166,18 +157,15 @@ namespace uranus::eventloop {
         using detail::DefaultExecutorFlag;
 
         // 原子追加终止位，并依据旧执行位确定谁负责安排清理。
-        const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
+        const auto previous = state_.fetch_or((unsigned) DefaultExecutorFlag::kTerminated, memory_order_acq_rel);
         // 未注册时只封闭后续注册；已有终止请求或工作线程接管时不重复调度。
-        if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed)
-            || (previous & ((unsigned)DefaultExecutorFlag::kTerminated | (unsigned)DefaultExecutorFlag::kRunning))) {
+        if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed) || (previous & ((unsigned)DefaultExecutorFlag::kTerminated | (unsigned)DefaultExecutorFlag::kRunning))) {
             return;
         }
 
         // 空闲且已注册的执行器需要一个清理节点，入队去重由一级队列锁完成。
         if (auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop())) {
-            SPDLOG_INFO("Executor[{:p}] shutdown and enqueue",
-                static_cast<const void *>(this)
-            );
+            SPDLOG_INFO("Executor[{}-{}] shutdown and enqueue", this->id().loop, this->id().index);
             loop->enqueue(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
@@ -186,16 +174,17 @@ namespace uranus::eventloop {
     bool DefaultExecutor<Ex>::isRunning() const {
         using detail::DefaultExecutorFlag;
 
+        static constexpr auto kCheckFlag = (unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated;
+
         // 先检查不可逆状态，已终止的句柄无需解引用不拥有生命周期的事件循环指针。
-        const auto state = state_.load(std::memory_order_acquire);
-        return (state & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated))
-            == (unsigned)DefaultExecutorFlag::kInitialed
-            && this->eventloop()->isRunning();
+        const auto state = state_.load(memory_order_acquire);
+        return (state & kCheckFlag) == (unsigned)DefaultExecutorFlag::kInitialed && this->eventloop()->isRunning();
     }
 
     template<class Ex>
     bool DefaultExecutor<Ex>::isTerminated() const {
-        return (state_.load(std::memory_order_acquire) & static_cast<unsigned>(detail::DefaultExecutorFlag::kTerminated)) != 0;
+        using detail::DefaultExecutorFlag;
+        return (state_.load(memory_order_acquire) & (unsigned)DefaultExecutorFlag::kTerminated) != 0;
     }
 
     template<class Ex>
