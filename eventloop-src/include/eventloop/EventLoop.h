@@ -1,6 +1,5 @@
 #pragma once
 
-#include "BaseEventLoop.h"
 #include "ExecutorID.h"
 
 #include <cstdint>
@@ -20,23 +19,24 @@ namespace uranus::eventloop {
     class Executor;
 
     template<class Ex>
-    class EventLoop : public BaseEventLoop {
+    class EventLoop  {
 
     public:
         using ExecutableType = kClearType<Ex>;
         using ExecutorType = Executor<ExecutableType>;
 
         EventLoop() = default;
-        ~EventLoop() override = default;
+        virtual ~EventLoop() = default;
 
         DISABLE_COPY_MOVE(EventLoop)
 
-        void run(int num) override = 0;
-        void start(int num) override = 0;
+        virtual void run(int num) = 0;
+        virtual void start(int num) = 0;
 
-        void shutdownGracefully() override = 0;
+        // 只请求停机并安排清理，不等待所有工作线程退出。
+        virtual void shutdownGracefully() = 0;
 
-        [[nodiscard]] bool isRunning() const override = 0;
+        [[nodiscard]] virtual bool isRunning() const = 0;
 
         // [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> getAllExecutors() const = 0;
 

@@ -53,9 +53,7 @@ namespace uranus::eventloop {
         void shutdown() override;
 
         [[nodiscard]] bool isRunning() const override;
-
         [[nodiscard]] bool isTerminated() const override;
-
         [[nodiscard]] bool runInThread() const override;
 
         // 注册前只缓存任务；注册后仅在执行器和事件循环均未停机时接收任务。

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "eventloop.export.h"
+
 #include "AbstractExecutor.h"
 #include "EventLoop.h"
 
@@ -59,6 +61,7 @@ namespace uranus::eventloop {
 
         virtual void remove(const shared_ptr<ExecutorType> &exec);
         virtual void remove(ExecutorType *exec);
+        virtual void remove(const ExecutorID &id);
 
     private:
         const int32_t loop_id_;
@@ -104,33 +107,6 @@ namespace uranus::eventloop {
         return exec;
     }
 
-    // template<ExecutorType Ex>
-    // vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::getAllExecutors() const {
-    //     // 在注册表共享锁内复制强引用，返回快照后不再持锁。
-    //     vector<shared_ptr<Executor<ExecutableType>>> result;
-    //
-    //     {
-    //         shared_lock lock{exec_mtx_};
-    //         result.reserve(executors_.size());
-    //         for (const auto &exec : executors_) {
-    //             result.emplace_back(exec);
-    //         }
-    //     }
-    //
-    //     return result;
-    // }
-
-    // template<ExecutorType Ex>
-    // shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::randomExecutor() const {
-    //     // 在锁内取得临时强引用，防止并发移除导致对象失效。
-    //     shared_lock lock{exec_mtx_};
-    //     const auto it = executors_.begin();
-    //     if (it == executors_.end()) {
-    //         return nullptr;
-    //     }
-    //     return *it;
-    // }
-
     template<ExecutorType Ex>
     void AbstractEventLoop<Ex>::emplace(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
@@ -163,10 +139,13 @@ namespace uranus::eventloop {
 
     template<ExecutorType Exec>
     void AbstractEventLoop<Exec>::remove(ExecutorType *exec) {
-        if (exec == nullptr)
-            return;
+        if (exec != nullptr) {
+            this->remove(exec->id());
+        }
+    }
 
-        const ExecutorID id = exec->id();
+    template<ExecutorType Exec>
+    void AbstractEventLoop<Exec>::remove(const ExecutorID &id) {
         shared_ptr<ExecutorType> ptr = nullptr;
 
         {
