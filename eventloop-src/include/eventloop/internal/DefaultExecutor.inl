@@ -12,7 +12,7 @@ namespace uranus::eventloop {
         : AbstractExecutor<ExecutableType>(loop),
           state_(0),
           consumer_token_(queue_) {
-        assert(dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop()) != nullptr);
+        assert(this->getDefaultEventLoop() != nullptr);
     }
 
     template<class Ex>
@@ -47,8 +47,7 @@ namespace uranus::eventloop {
 
         // Unstarted executors may buffer work without entering the scheduler.
         const auto state = state_.load(std::memory_order_acquire);
-        if ((state & (unsigned)DefaultExecutorFlag::kTerminated)
-            || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->eventloop()->isRunning())) {
+        if ((state & (unsigned)DefaultExecutorFlag::kTerminated) || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->eventloop()->isRunning())) {
             return;
         }
 
@@ -59,8 +58,7 @@ namespace uranus::eventloop {
 
         // Always publish, even when Dirty is already set, so the worker acquires every enqueue.
         const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kDirty, std::memory_order_acq_rel);
-        if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed)
-            || (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated))) {
+        if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed) || (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated))) {
             // Start captures buffered work; an existing worker or shutdown caller handles started executors.
             return;
         }
@@ -70,7 +68,7 @@ namespace uranus::eventloop {
             SPDLOG_TRACE("Executor[{:p}] received element and enqueue",
                 static_cast<const void *>(this)
             );
-            loop->enqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->enqueue(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 
@@ -193,7 +191,7 @@ namespace uranus::eventloop {
             SPDLOG_INFO("Executor[{:p}] shutdown and enqueue",
                 static_cast<const void *>(this)
             );
-            loop->enqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->enqueue(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 

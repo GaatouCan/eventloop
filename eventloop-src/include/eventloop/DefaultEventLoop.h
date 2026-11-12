@@ -115,7 +115,7 @@ namespace uranus::eventloop {
         // void OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) override;
 
     private:
-        bool enqueueExecutor(const shared_ptr<ExecutorType> &exec);
+        bool enqueue(const shared_ptr<ExecutorType> &exec);
 
         void workerLoop(const stop_token& token, int weight);
         void timeoutLoop(const stop_token &token);
@@ -346,7 +346,7 @@ namespace uranus::eventloop {
         // Earlier submissions are captured above; later producers observe Initialed and schedule themselves.
         // Release the registry lock before acquiring the primary-queue lock in EnqueueExecutor.
         if (previous & static_cast<unsigned>(DefaultExecutorFlag::kDirty)) {
-            this->enqueueExecutor(exec);
+            this->enqueue(exec);
         }
     }
 
@@ -484,7 +484,7 @@ namespace uranus::eventloop {
     // }
 
     template<class Ex>
-    bool DefaultEventLoop<Ex>::enqueueExecutor(const shared_ptr<ExecutorType> &exec) {
+    bool DefaultEventLoop<Ex>::enqueue(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultExecutorFlag;
 
         // Global shutdown is responsible for scheduling cleanup of registered executors.
