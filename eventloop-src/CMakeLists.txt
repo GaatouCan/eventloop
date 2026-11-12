@@ -50,9 +50,9 @@ endif ()
 
 target_link_libraries(eventloop PUBLIC common)
 
-#if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-#    target_link_libraries(eventloop PRIVATE Threads::Threads)
-#endif ()
+if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(eventloop PRIVATE Threads::Threads)
+endif ()
 
 set_target_properties(eventloop PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(eventloop PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
