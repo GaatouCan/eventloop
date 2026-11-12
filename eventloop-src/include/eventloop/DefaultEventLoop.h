@@ -182,6 +182,7 @@ namespace uranus::eventloop {
         inline static uint32_t kRegisteredSignal = 0;
 #else
         uint32_t signals_ = 0;
+        pthread_t signalThread_;
 #endif
 
 #pragma region signal callback
@@ -265,6 +266,8 @@ namespace uranus::eventloop {
                 exit(error);
             }
 #elif defined(__linux__) || defined(__APPLE__)
+            signalThread_ = pthread_self();
+
             if (sigemptyset(&signals) != 0) {
                 const auto error = errno;
                 initialed_.clear(memory_order_release);
@@ -283,7 +286,15 @@ namespace uranus::eventloop {
                 }
             }
 
-            // 创建线程前屏蔽退出信号，新线程继承屏蔽设置，由调用线程统一等待。
+            // SIGUSR1 专用于主动停机唤醒，不参与用户回调分派。
+            if (sigaddset(&signals, SIGUSR1) != 0) {
+                const auto error = errno;
+                initialed_.clear(memory_order_release);
+                SPDLOG_CRITICAL("Signal set initialization failed with error {}", error);
+                exit(error);
+            }
+
+            // 创建线程前屏蔽退出信号和内部唤醒信号，新线程继承屏蔽设置。
             // run 之前已存在的线程也必须提前屏蔽这些信号。
             if (const int error = pthread_sigmask(SIG_BLOCK, &signals, nullptr); error != 0) {
                 initialed_.clear(memory_order_release);
@@ -305,7 +316,7 @@ namespace uranus::eventloop {
         }
 
 #if defined(_WIN32) || defined(_WIN64)
-        while (!stopSource_.request_stop()) {
+        while (!stopSource_.stop_requested()) {
             const DWORD result = WaitForSingleObject(kStopEvent, INFINITE);
             if (result != WAIT_OBJECT_0) {
                 const auto error = GetLastError();
@@ -313,7 +324,21 @@ namespace uranus::eventloop {
                 exit(error);
             }
 
-            const auto sig = detail::CtrlTypeToSignal(kStopSignal.load(memory_order_acquire));
+            // 先复位通知再取走信号，避免清除随后到达信号的唤醒状态。
+            if (!ResetEvent(kStopEvent)) {
+                const auto error = GetLastError();
+                SPDLOG_CRITICAL("ResetEvent failed with error {}", error);
+                exit(error);
+            }
+
+            if (stopSource_.stop_requested())
+                break;
+
+            const DWORD type = kStopSignal.exchange(MAXDWORD, memory_order_acq_rel);
+            if (type == MAXDWORD)
+                continue;
+
+            const auto sig = detail::CtrlTypeToSignal(type);
             if (const auto it = signalMapping_.find(sig); it != signalMapping_.end()) {
                 if (it->second < signalCallback_.size()) {
                     std::invoke(signalCallback_[it->second]);
@@ -322,15 +347,23 @@ namespace uranus::eventloop {
         }
 #elif defined(__linux__) || defined(__APPLE__)
         // 在队列锁外同步等待，后续回调直接在调用 run 的线程执行。
-        int received = 0;
-        if (const int error = sigwait(&signals, &received); error != 0) {
-            SPDLOG_CRITICAL("sigwait failed with error {}", error);
-            exit(error);
-        }
+        while (!stopSource_.stop_requested()) {
+            int received = 0;
+            if (const int error = sigwait(&signals, &received); error != 0) {
+                SPDLOG_CRITICAL("sigwait failed with error {}", error);
+                exit(error);
+            }
 
-        if (const auto it = signalMapping_.find(received); it != signalMapping_.end()) {
-            if (it->second < signalCallback_.size()) {
-                std::invoke(signalCallback_[it->second]);
+            if (stopSource_.stop_requested())
+                break;
+
+            if (received == SIGUSR1)
+                continue;
+
+            if (const auto it = signalMapping_.find(received); it != signalMapping_.end()) {
+                if (it->second < signalCallback_.size()) {
+                    std::invoke(signalCallback_[it->second]);
+                }
             }
         }
 #endif
@@ -385,7 +418,7 @@ namespace uranus::eventloop {
             if (!stopSource_.request_stop())
                 return;
 
-            // 全局令牌唤醒调用 run 的线程，其余工作线程使用各自的停止令牌。
+            // 工作线程使用各自的停止令牌，中断等待后继续处理清理节点。
             for (auto &val : workers_) {
                 val.request_stop();
             }
@@ -407,6 +440,21 @@ namespace uranus::eventloop {
                 }
             }
         }
+
+#if defined(_WIN32) || defined(_WIN64)
+        // 清理节点准备完成并释放队列锁后，唤醒 run 中的信号等待。
+        if (!SetEvent(kStopEvent)) {
+            const auto error = GetLastError();
+            SPDLOG_CRITICAL("SetEvent failed with error {}", error);
+            exit(error);
+        }
+#elif defined(__linux__) || defined(__APPLE__)
+        // 定向通知调用 run 的线程，即使尚未进入 sigwait，信号也会保持待处理。
+        if (const int error = pthread_kill(signalThread_, SIGUSR1); error != 0) {
+            SPDLOG_CRITICAL("pthread_kill failed with error {}", error);
+            exit(error);
+        }
+#endif
     }
 
     template<class Ex>
@@ -440,6 +488,10 @@ namespace uranus::eventloop {
             kRegisteredSignal |= 1u << winEvent;
 #else
             if (sig <= 0 || sig >= 32)
+                continue;
+
+            // 保留给内部停机通知，不能被注册为用户回调。
+            if (sig == SIGUSR1)
                 continue;
 
             signals_ |= 1u << sig;
