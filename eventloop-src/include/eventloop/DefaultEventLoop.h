@@ -23,7 +23,14 @@
 #include <spdlog/fmt/std.h>
 
 #if defined(_WIN32) || defined(_WIN64)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <Windows.h>
+#elif defined(__linux__) || defined(__APPLE__)
+#include <cerrno>
+#include <pthread.h>
+#include <signal.h>
 #endif
 
 
@@ -187,6 +194,10 @@ namespace uranus::eventloop {
 
         const auto weight = detail::calculateWorkerWeight(num);
 
+#if defined(__linux__) || defined(__APPLE__)
+        sigset_t signals;
+#endif
+
         {
             // 启动标记置位和线程创建必须处于同一临界区，停机不能插入两者之间。
             lock_guard lock{dequeMutex_};
@@ -217,6 +228,24 @@ namespace uranus::eventloop {
                 SPDLOG_CRITICAL("SetConsoleCtrlHandler failed with error {}", error);
                 exit(error);
             }
+#elif defined(__linux__) || defined(__APPLE__)
+            if (sigemptyset(&signals) != 0) {
+                const auto error = errno;
+                initialed_.clear(memory_order_release);
+                SPDLOG_CRITICAL("Signal set initialization failed with error {}", error);
+                exit(error);
+            }
+
+            sigaddset(&signals, SIGINT); // == 0
+            sigaddset(&signals, SIGTERM);
+
+            // 创建线程前屏蔽退出信号，新线程继承屏蔽设置，由调用线程统一等待。
+            // run 之前已存在的线程也必须提前屏蔽这些信号。
+            if (const int error = pthread_sigmask(SIG_BLOCK, &signals, nullptr); error != 0) {
+                initialed_.clear(memory_order_release);
+                SPDLOG_CRITICAL("pthread_sigmask failed with error {}", error);
+                exit(error);
+            }
 #endif
 
             workers_.reserve(num);
@@ -242,6 +271,23 @@ namespace uranus::eventloop {
         switch (kStopSignal.load(memory_order_acquire)) {
             case CTRL_C_EVENT:
             case CTRL_BREAK_EVENT: {
+                // FIXME: 以后使用注册的lambda回调
+                shutdownGracefully();
+            }
+            break;
+            default: break;
+        }
+#elif defined(__linux__) || defined(__APPLE__)
+        // 在队列锁外同步等待，后续回调直接在调用 run 的线程执行。
+        int received = 0;
+        if (const int error = sigwait(&signals, &received); error != 0) {
+            SPDLOG_CRITICAL("sigwait failed with error {}", error);
+            exit(error);
+        }
+
+        switch (received) {
+            case SIGINT:
+            case SIGTERM: {
                 // FIXME: 以后使用注册的lambda回调
                 shutdownGracefully();
             }
