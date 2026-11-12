@@ -13,7 +13,7 @@ namespace uranus::eventloop {
         : AbstractExecutor<ExecutableType>(loop, id),
           state_(0),
           consumerToken_(queue_) {
-        assert(this->getDefaultEventLoop() != nullptr);
+        assert(dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop()) != nullptr);
     }
 
     template<class Ex>
@@ -33,7 +33,7 @@ namespace uranus::eventloop {
             return;
         }
 
-        if (auto *loop = this->getDefaultEventLoop()) {
+        if (auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop())) {
             SPDLOG_INFO("Executor[{:p}] try to register to event loop[{:p}]",
                 static_cast<const void *>(this),
                 static_cast<const void *>(loop)
@@ -65,7 +65,7 @@ namespace uranus::eventloop {
         }
 
         // 无工作线程持有执行权时请求一级队列调度，是否已入队由锁内判断。
-        if (auto *loop = this->getDefaultEventLoop()) {
+        if (auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop())) {
             SPDLOG_TRACE("Executor[{:p}] received element and enqueue",
                 static_cast<const void *>(this)
             );
@@ -75,7 +75,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultExecutor<Ex>::expiresAfter(int64_t tick, int64_t id) {
-        auto *loop = this->getDefaultEventLoop();
+        auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop());
         if (tick <= 0) {
             ExecutableType elem = std::invoke(timeoutCallback_, id, loop->getCurrentTick());
             this->execute(std::move(elem));
@@ -87,7 +87,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultExecutor<Ex>::expiresAt(const int64_t tick, const int64_t id) {
-        auto *loop = this->getDefaultEventLoop();
+        auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop());
 
         if (const uint32_t cur = loop->getCurrentTick(); tick <= static_cast<int64_t>(cur)) {
             ExecutableType elem = std::invoke(timeoutCallback_, id, cur);
@@ -100,12 +100,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     uint32_t DefaultExecutor<Ex>::getCurrentTick() const {
-        return this->getDefaultEventLoop()->getCurrentTick();
-    }
-
-    template<class Ex>
-    DefaultEventLoop<Ex> *DefaultExecutor<Ex>::getDefaultEventLoop() const {
-        return dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop());
+        return this->eventloop()->getCurrentTick();
     }
 
     template<class Ex>
@@ -179,7 +174,7 @@ namespace uranus::eventloop {
         }
 
         // 空闲且已注册的执行器需要一个清理节点，入队去重由一级队列锁完成。
-        if (auto *loop = this->getDefaultEventLoop()) {
+        if (auto *loop = dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop())) {
             SPDLOG_INFO("Executor[{:p}] shutdown and enqueue",
                 static_cast<const void *>(this)
             );

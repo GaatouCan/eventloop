@@ -65,8 +65,6 @@ namespace uranus::eventloop {
         uint32_t getCurrentTick() const override;
 
     protected:
-        [[nodiscard]] DefaultEventLoop<Ex> *getDefaultEventLoop() const;
-
         void onTimeout(TimeoutCallback &&func) override;
 
         // 每批最多取 kMaxBatchSize 个任务，已取出的整批任务执行完后再响应停机。
