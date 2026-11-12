@@ -19,12 +19,12 @@ namespace uranus::eventloop {
 
         DISABLE_COPY_MOVE(BaseEventLoop)
 
-        virtual void Run(int num) = 0;
-        virtual void Start(int num) = 0;
+        virtual void run(int num) = 0;
+        virtual void start(int num) = 0;
 
-        virtual void ShutdownGracefully() = 0;
+        virtual void shutdownGracefully() = 0;
 
-        [[nodiscard]] virtual bool IsRunning() const = 0;
+        [[nodiscard]] virtual bool isRunning() const = 0;
 
     protected:
         // virtual void OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) = 0;

@@ -29,18 +29,19 @@ namespace uranus::eventloop {
         ~AbstractEventLoop() override;
 
         template<class LoopType, class T, class... Args>
-        shared_ptr<kClearType<T>> BuildExecutor(Args &&... args);
+        shared_ptr<kClearType<T>> buildExecutor(Args &&... args);
 
-        [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> GetAllExecutors() const override;
+        [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> getAllExecutors() const override;
 
     protected:
-        [[nodiscard]] shared_ptr<ExecutorType> RandomExecutor() const;
+        [[nodiscard]] shared_ptr<ExecutorType> randomExecutor() const;
 
-        virtual void RegisterExecutor(const shared_ptr<ExecutorType> &exec);
+        virtual void emplaceExecutor(const shared_ptr<ExecutorType> &exec);
 
-        virtual void RemoveExecutor(const shared_ptr<ExecutorType> &exec);
-        virtual void RemoveExecutor(ExecutorType *exec);
+        virtual void removeExecutor(const shared_ptr<ExecutorType> &exec);
+        virtual void removeExecutor(ExecutorType *exec);
 
+    protected:
         mutable shared_mutex exec_mtx_;
         flat_hash_set<shared_ptr<ExecutorType>> executors_;
     };
@@ -58,7 +59,7 @@ namespace uranus::eventloop {
 
     template<ExecutorType Ex>
     template<class LoopType, class T, class... Args>
-    shared_ptr<kClearType<T>> AbstractEventLoop<Ex>::BuildExecutor(Args &&...args) {
+    shared_ptr<kClearType<T>> AbstractEventLoop<Ex>::buildExecutor(Args &&...args) {
         static_assert(std::derived_from<kClearType<T>, ExecutorType>);
         static_assert(std::derived_from<LoopType, EventLoop<ExecutableType>>);
 
@@ -74,7 +75,7 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Ex>
-    vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::GetAllExecutors() const {
+    vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::getAllExecutors() const {
         // Hold the registry lock only while copying a consistent snapshot.
         vector<shared_ptr<Executor<ExecutableType>>> result;
 
@@ -90,7 +91,7 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Ex>
-    shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::RandomExecutor() const {
+    shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::randomExecutor() const {
         // Copy one temporary strong reference while the registry is stable.
         shared_lock lock{exec_mtx_};
         const auto it = executors_.begin();
@@ -101,7 +102,7 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Ex>
-    void AbstractEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
+    void AbstractEventLoop<Ex>::emplaceExecutor(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
             return;
 
@@ -110,7 +111,7 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Ex>
-    void AbstractEventLoop<Ex>::RemoveExecutor(const shared_ptr<ExecutorType> &exec) {
+    void AbstractEventLoop<Ex>::removeExecutor(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
             return;
 
@@ -123,12 +124,12 @@ namespace uranus::eventloop {
 
         if (count > 0) {
             SPDLOG_INFO("EventLoop[{:p}] remove executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(exec.get()));
-            exec->Dispose();
+            exec->dispose();
         }
     }
 
     template<ExecutorType Exec>
-    void AbstractEventLoop<Exec>::RemoveExecutor(ExecutorType *exec) {
+    void AbstractEventLoop<Exec>::removeExecutor(ExecutorType *exec) {
         if (exec == nullptr)
             return;
 
@@ -145,7 +146,7 @@ namespace uranus::eventloop {
 
         if (ptr != nullptr) {
             SPDLOG_INFO("EventLoop[{:p}] remove executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(ptr.get()));
-            ptr->Dispose();
+            ptr->dispose();
         }
     }
 }

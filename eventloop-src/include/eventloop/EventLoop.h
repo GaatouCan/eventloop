@@ -30,19 +30,19 @@ namespace uranus::eventloop {
 
         DISABLE_COPY_MOVE(EventLoop)
 
-        void Run(int num) override = 0;
-        void Start(int num) override = 0;
+        void run(int num) override = 0;
+        void start(int num) override = 0;
 
-        void ShutdownGracefully() override = 0;
+        void shutdownGracefully() override = 0;
 
-        [[nodiscard]] bool IsRunning() const override = 0;
+        [[nodiscard]] bool isRunning() const override = 0;
 
-        [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> GetAllExecutors() const = 0;
+        [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> getAllExecutors() const = 0;
 
     protected:
-        [[nodiscard]] virtual uint32_t GetCurrentTick() const = 0;
+        [[nodiscard]] virtual uint32_t getCurrentTick() const = 0;
 
-        virtual void ExpiresAfter(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
-        virtual void ExpiresAt(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
+        virtual void expiresAfter(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
+        virtual void expiresAt(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
     };
 }

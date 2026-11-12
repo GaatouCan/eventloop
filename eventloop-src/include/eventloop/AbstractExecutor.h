@@ -29,10 +29,13 @@ namespace uranus::eventloop {
 
         ~AbstractExecutor() override;
 
-        [[nodiscard]] EventLoopType *GetEventLoop() const override { return loop_; }
+        [[nodiscard]] EventLoopType *eventloop() const override {
+            return loop_;
+        }
 
     protected:
-        virtual void HandleExecutable(ExecutableType &&elem) = 0;
+        virtual void handleExecutable(ExecutableType &&elem) = 0;
+        virtual void disposeExecutable(ExecutableType &&elem) = 0;
 
     private:
         EventLoopType *const loop_;

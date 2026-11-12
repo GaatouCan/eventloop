@@ -99,26 +99,26 @@ namespace uranus::eventloop {
         DefaultEventLoop();
         ~DefaultEventLoop() override;
 
-        void Run(int num) override;
-        void Start(int num) override;
-        void ShutdownGracefully() override;
+        void run(int num) override;
+        void start(int num) override;
+        void shutdownGracefully() override;
 
-        [[nodiscard]] bool IsRunning() const override;
+        [[nodiscard]] bool isRunning() const override;
 
     protected:
-        void RegisterExecutor(const shared_ptr<ExecutorType> &exec) override;
+        void emplaceExecutor(const shared_ptr<ExecutorType> &exec) override;
 
-        uint32_t GetCurrentTick() const override;
-        void ExpiresAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
-        void ExpiresAt(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
+        uint32_t getCurrentTick() const override;
+        void expiresAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
+        void expiresAt(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
 
         // void OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) override;
 
     private:
-        bool EnqueueExecutor(const shared_ptr<ExecutorType> &exec);
+        bool enqueueExecutor(const shared_ptr<ExecutorType> &exec);
 
-        void WorkerLooping(const stop_token& token, int weight);
-        void TimerLooping(const stop_token &token);
+        void workerLoop(const stop_token& token, int weight);
+        void timeoutLoop(const stop_token &token);
 
     protected:
         vector<jthread> workers_;
@@ -183,7 +183,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::Run(const int num) {
+    void DefaultEventLoop<Ex>::run(const int num) {
         if (initialed_.test(std::memory_order_acquire))
             return;
 
@@ -202,7 +202,7 @@ namespace uranus::eventloop {
                 return;
 
             timer_th_ = jthread([this](const stop_token &token) {
-                this->TimerLooping(token);
+                this->timeoutLoop(token);
             });
 
             // Additional workers run in owned threads; the caller is also a worker.
@@ -210,18 +210,18 @@ namespace uranus::eventloop {
                 workers_.reserve(num - 1);
                 for (int idx = 0; idx < num - 1; idx++) {
                     workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                        this->WorkerLooping(token, weight);
+                        this->workerLoop(token, weight);
                     });
                 }
             }
         }
 
         // The caller has no jthread-local stop source; it observes the global source in WorkerLooping.
-        this->WorkerLooping(stop_source_.get_token(), weight[num - 1]);
+        this->workerLoop(stop_source_.get_token(), weight[num - 1]);
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::Start(const int num) {
+    void DefaultEventLoop<Ex>::start(const int num) {
         if (initialed_.test(std::memory_order_acquire))
             return;
 
@@ -236,20 +236,20 @@ namespace uranus::eventloop {
             return;
 
         timer_th_ = jthread([this](const stop_token &token) {
-            this->TimerLooping(token);
+            this->timeoutLoop(token);
         });
 
         // Every worker runs in an owned thread; the caller returns after startup.
         workers_.reserve(num);
         for (int idx = 0; idx < num; idx++) {
             workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                this->WorkerLooping(token, weight);
+                this->workerLoop(token, weight);
             });
         }
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ShutdownGracefully() {
+    void DefaultEventLoop<Ex>::shutdownGracefully() {
         using detail::DefaultExecutorFlag;
 
         {
@@ -296,12 +296,12 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    bool DefaultEventLoop<Ex>::IsRunning() const {
+    bool DefaultEventLoop<Ex>::isRunning() const {
         return initialed_.test(std::memory_order_acquire) && !stop_source_.stop_requested();
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::RegisterExecutor(const shared_ptr<ExecutorType> &exec) {
+    void DefaultEventLoop<Ex>::emplaceExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultExecutorFlag;
 
         unsigned previous;
@@ -346,18 +346,18 @@ namespace uranus::eventloop {
         // Earlier submissions are captured above; later producers observe Initialed and schedule themselves.
         // Release the registry lock before acquiring the primary-queue lock in EnqueueExecutor.
         if (previous & static_cast<unsigned>(DefaultExecutorFlag::kDirty)) {
-            this->EnqueueExecutor(exec);
+            this->enqueueExecutor(exec);
         }
     }
 
     template<class Ex>
-    uint32_t DefaultEventLoop<Ex>::GetCurrentTick() const {
+    uint32_t DefaultEventLoop<Ex>::getCurrentTick() const {
         shared_lock lock{timer_mtx_};
         return cur_time_;
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpiresAfter(
+    void DefaultEventLoop<Ex>::expiresAfter(
         const shared_ptr<Executor<ExecutableType>> &exec,
         const int64_t tick,
         const int64_t tid
@@ -403,7 +403,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::ExpiresAt(
+    void DefaultEventLoop<Ex>::expiresAt(
         const shared_ptr<Executor<ExecutableType>> &exec,
         const int64_t tick,
         const int64_t tid
@@ -424,7 +424,7 @@ namespace uranus::eventloop {
             lock.unlock();
 
             ExecutableType elem = std::invoke(target->timeout_cb_, tid, cur);
-            target->Execute(std::move(elem));
+            target->execute(std::move(elem));
             return;
         }
 
@@ -484,7 +484,7 @@ namespace uranus::eventloop {
     // }
 
     template<class Ex>
-    bool DefaultEventLoop<Ex>::EnqueueExecutor(const shared_ptr<ExecutorType> &exec) {
+    bool DefaultEventLoop<Ex>::enqueueExecutor(const shared_ptr<ExecutorType> &exec) {
         using detail::DefaultExecutorFlag;
 
         // Global shutdown is responsible for scheduling cleanup of registered executors.
@@ -523,7 +523,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::WorkerLooping(const stop_token &token, int weight) {
+    void DefaultEventLoop<Ex>::workerLoop(const stop_token &token, int weight) {
         using detail::DefaultExecutorFlag;
 
         SPDLOG_INFO("EventLoop[{:p}] worker runs with weight[{}] in thread[{}]",
@@ -563,8 +563,8 @@ namespace uranus::eventloop {
 
             // Before Process starts, stopped executors can be disposed immediately.
             // Running stays set throughout disposal to exclude late requeueing.
-            if (!exec->IsRunning()) {
-                this->RemoveExecutor(exec);
+            if (!exec->isRunning()) {
+                this->removeExecutor(exec);
                 continue;
             }
 
@@ -582,7 +582,7 @@ namespace uranus::eventloop {
                     kCurrentExecutor = previous;
                 };
 
-                drained = exec->Process(weight);
+                drained = exec->process(weight);
             }
 
             bool requeued = false;
@@ -593,7 +593,7 @@ namespace uranus::eventloop {
                 lock_guard lock(mtx_);
 
                 const auto previous = exec->state_.fetch_and(~(static_cast<unsigned>(DefaultExecutorFlag::kRunning) | static_cast<unsigned>(DefaultExecutorFlag::kDirty)), std::memory_order_acq_rel);
-                if (!drained || (previous & (static_cast<unsigned>(DefaultExecutorFlag::kDirty) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) || !IsRunning()) {
+                if (!drained || (previous & (static_cast<unsigned>(DefaultExecutorFlag::kDirty) | static_cast<unsigned>(DefaultExecutorFlag::kTerminated))) || !isRunning()) {
                     // Give terminated executors one final queue turn before disposal.
                     // Publish directly under the lock so global shutdown cannot reject this cleanup node.
                     SPDLOG_TRACE("EventLoop[{:p}] enqueue executor[{:p}] in loop",
@@ -615,7 +615,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultEventLoop<Ex>::TimerLooping(const stop_token &token) {
+    void DefaultEventLoop<Ex>::timeoutLoop(const stop_token &token) {
         using std::chrono::steady_clock;
         using namespace detail;
 
@@ -737,11 +737,11 @@ namespace uranus::eventloop {
                     for (const auto &timer : expired) {
                         const auto exec = timer.exec.lock();
 
-                        if (exec == nullptr || !exec->IsRunning() || !exec->timeout_cb_)
+                        if (exec == nullptr || !exec->isRunning() || !exec->timeout_cb_)
                             continue;
 
                         ExecutableType elem = std::invoke(exec->timeout_cb_, timer.tid, timer.expired);
-                        exec->Execute(std::move(elem));
+                        exec->execute(std::move(elem));
                     }
 
                     expired.clear();

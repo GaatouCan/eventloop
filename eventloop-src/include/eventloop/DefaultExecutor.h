@@ -57,52 +57,49 @@ namespace uranus::eventloop {
          * Publishes completed configuration, registers once and schedules buffered work.
          * Prior executor shutdown or loop shutdown prevents registration.
          */
-        void Start() override;
+        void start() override;
 
         /**
          * Sets kTerminated without waiting for worker cleanup. Before Start, only marks
          * the executor as abandoned; no primary-queue entry or Dispose call is requested.
          */
-        void Shutdown() override;
+        void shutdown() override;
 
         /** Returns whether this executor has started and both it and its event loop are running. */
-        [[nodiscard]] bool IsRunning() const override;
+        [[nodiscard]] bool isRunning() const override;
 
-        [[nodiscard]] bool IsTerminated() const override;
+        [[nodiscard]] bool isTerminated() const override;
 
-        [[nodiscard]] bool RunInThread() const override;
+        [[nodiscard]] bool runInThread() const override;
 
         /**
          * Buffers work before Start unless terminated, setting Dirty without entering the primary queue.
          * After Start, accepts work while both executor and loop are running. The caller retains
          * a strong executor reference throughout the submission.
          */
-        void Execute(ExecutableType &&elem) override;
+        void execute(ExecutableType &&elem) override;
 
-        void ExpiresAfter(int64_t tick, int64_t id) override;
-        void ExpiresAt(int64_t tick, int64_t id) override;
+        void expiresAfter(int64_t tick, int64_t id) override;
+        void expiresAt(int64_t tick, int64_t id) override;
 
-        uint32_t GetCurrentTick() const override;
+        uint32_t getCurrentTick() const override;
 
     protected:
-        [[nodiscard]] DefaultEventLoop<Ex> *GetDefaultEventLoop() const;
+        [[nodiscard]] DefaultEventLoop<Ex> *getDefaultEventLoop() const;
 
-        void OnTimeout(TimeoutCallback &&func) override;
+        void onTimeout(TimeoutCallback &&func) override;
 
         /**
          * Processes at most kMaxBatchSize tasks, with positive weight as the batch-size divisor.
          * Returns false for a full batch; true permits idling only if no publication requires requeueing.
          */
-        bool Process(int weight) override;
+        bool process(int weight) override;
 
         /**
          * Drains queued work through DisposeExecutable after unregistration, outside loop locks.
          * Retains Running/Terminated to prevent rescheduling; does not wait for in-flight producers.
          */
-        void Dispose() override;
-
-        /** Cleanup hook for each task dequeued by Dispose; the default implementation is empty. */
-        virtual void DisposeExecutable(ExecutableType &&elem);
+        void dispose() override;
 
     private:
 

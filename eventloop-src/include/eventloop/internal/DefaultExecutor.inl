@@ -12,7 +12,7 @@ namespace uranus::eventloop {
         : AbstractExecutor<ExecutableType>(loop),
           state_(0),
           consumer_token_(queue_) {
-        assert(dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->GetEventLoop()) != nullptr);
+        assert(dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop()) != nullptr);
     }
 
     template<class Ex>
@@ -21,7 +21,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::Start() {
+    void DefaultExecutor<Ex>::start() {
         using detail::DefaultExecutorFlag;
 
         assert(timeout_cb_ != nullptr);
@@ -32,23 +32,23 @@ namespace uranus::eventloop {
             return;
         }
 
-        if (auto *loop = this->GetDefaultEventLoop()) {
+        if (auto *loop = this->getDefaultEventLoop()) {
             SPDLOG_INFO("Executor[{:p}] try to register to event loop[{:p}]",
                 static_cast<const void *>(this),
                 static_cast<const void *>(loop)
             );
-            loop->RegisterExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->emplaceExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::Execute(ExecutableType &&elem) {
+    void DefaultExecutor<Ex>::execute(ExecutableType &&elem) {
         using detail::DefaultExecutorFlag;
 
         // Unstarted executors may buffer work without entering the scheduler.
         const auto state = state_.load(std::memory_order_acquire);
         if ((state & (unsigned)DefaultExecutorFlag::kTerminated)
-            || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->GetEventLoop()->IsRunning())) {
+            || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->eventloop()->isRunning())) {
             return;
         }
 
@@ -66,56 +66,56 @@ namespace uranus::eventloop {
         }
 
         // Without a worker owner, this producer owes a primary-queue opportunity.
-        if (auto *loop = this->GetDefaultEventLoop()) {
+        if (auto *loop = this->getDefaultEventLoop()) {
             SPDLOG_TRACE("Executor[{:p}] received element and enqueue",
                 static_cast<const void *>(this)
             );
-            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->enqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::ExpiresAfter(int64_t tick, int64_t id) {
-        auto *loop = this->GetDefaultEventLoop();
+    void DefaultExecutor<Ex>::expiresAfter(int64_t tick, int64_t id) {
+        auto *loop = this->getDefaultEventLoop();
         if (tick <= 0) {
-            ExecutableType elem = std::invoke(timeout_cb_, id, loop->GetCurrentTick());
-            this->Execute(std::move(elem));
+            ExecutableType elem = std::invoke(timeout_cb_, id, loop->getCurrentTick());
+            this->execute(std::move(elem));
             return;
         }
 
-        loop->ExpiresAfter(this->shared_from_this(), tick, id);
+        loop->expiresAfter(this->shared_from_this(), tick, id);
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::ExpiresAt(const int64_t tick, const int64_t id) {
-        auto *loop = this->GetDefaultEventLoop();
+    void DefaultExecutor<Ex>::expiresAt(const int64_t tick, const int64_t id) {
+        auto *loop = this->getDefaultEventLoop();
 
-        if (const uint32_t cur = loop->GetCurrentTick(); tick <= static_cast<int64_t>(cur)) {
+        if (const uint32_t cur = loop->getCurrentTick(); tick <= static_cast<int64_t>(cur)) {
             ExecutableType elem = std::invoke(timeout_cb_, id, cur);
-            this->Execute(std::move(elem));
+            this->execute(std::move(elem));
             return;
         }
 
-        loop->ExpiresAt(this->shared_from_this(), tick, id);
+        loop->expiresAt(this->shared_from_this(), tick, id);
     }
 
     template<class Ex>
-    uint32_t DefaultExecutor<Ex>::GetCurrentTick() const {
-        return this->GetDefaultEventLoop()->GetCurrentTick();
+    uint32_t DefaultExecutor<Ex>::getCurrentTick() const {
+        return this->getDefaultEventLoop()->getCurrentTick();
     }
 
     template<class Ex>
-    DefaultEventLoop<Ex> *DefaultExecutor<Ex>::GetDefaultEventLoop() const {
-        return dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->GetEventLoop());
+    DefaultEventLoop<Ex> *DefaultExecutor<Ex>::getDefaultEventLoop() const {
+        return dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop());
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::OnTimeout(TimeoutCallback &&func) {
+    void DefaultExecutor<Ex>::onTimeout(TimeoutCallback &&func) {
         timeout_cb_ = std::move(func);
     }
 
     template<class Ex>
-    bool DefaultExecutor<Ex>::Process(int weight) {
+    bool DefaultExecutor<Ex>::process(int weight) {
         // Capture a bounded batch so one executor cannot monopolize a worker.
         const size_t length = queue_.size_approx();
         const auto divisor = static_cast<size_t>(weight);
@@ -141,7 +141,7 @@ namespace uranus::eventloop {
                 static_cast<const void *>(this),
                 idx, num
             );
-            this->HandleExecutable(std::move(bulk[idx]));
+            this->handleExecutable(std::move(bulk[idx]));
         }
 
         // A full batch may leave work behind. Dirty covers submissions during this batch.
@@ -149,13 +149,13 @@ namespace uranus::eventloop {
         return num < count;
     }
 
-    template<class Ex>
-    void DefaultExecutor<Ex>::DisposeExecutable(ExecutableType &&elem) {
+    // template<class Ex>
+    // void DefaultExecutor<Ex>::disposeExecutable(ExecutableType &&elem) {
+    //
+    // }
 
-    }
-
     template<class Ex>
-    void DefaultExecutor<Ex>::Dispose() {
+    void DefaultExecutor<Ex>::dispose() {
         using detail::DefaultExecutorFlag;
 
         // Keep retained handles closed, retain worker ownership and acquire completed publications.
@@ -170,13 +170,13 @@ namespace uranus::eventloop {
                 SPDLOG_TRACE("Executor[{:p}] dispose element...",
                     static_cast<const void *>(this)
                 );
-                this->DisposeExecutable(std::move(item));
+                this->disposeExecutable(std::move(item));
             }
         }
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::Shutdown() {
+    void DefaultExecutor<Ex>::shutdown() {
         using detail::DefaultExecutorFlag;
 
         const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
@@ -189,32 +189,32 @@ namespace uranus::eventloop {
         }
 
         // With no worker owner, request a cleanup node; primary-queue membership is checked under its lock.
-        if (auto *loop = this->GetDefaultEventLoop()) {
+        if (auto *loop = this->getDefaultEventLoop()) {
             SPDLOG_INFO("Executor[{:p}] shutdown and enqueue",
                 static_cast<const void *>(this)
             );
-            loop->EnqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
+            loop->enqueueExecutor(std::dynamic_pointer_cast<DefaultExecutor>(this->shared_from_this()));
         }
     }
 
     template<class Ex>
-    bool DefaultExecutor<Ex>::IsRunning() const {
+    bool DefaultExecutor<Ex>::isRunning() const {
         using detail::DefaultExecutorFlag;
 
         // Return false for unstarted or terminated executors before consulting the non-owning loop pointer.
         const auto state = state_.load(std::memory_order_acquire);
         return (state & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated))
             == (unsigned)DefaultExecutorFlag::kInitialed
-            && this->GetEventLoop()->IsRunning();
+            && this->eventloop()->isRunning();
     }
 
     template<class Ex>
-    bool DefaultExecutor<Ex>::IsTerminated() const {
+    bool DefaultExecutor<Ex>::isTerminated() const {
         return (state_.load(std::memory_order_acquire) & static_cast<unsigned>(detail::DefaultExecutorFlag::kTerminated)) != 0;
     }
 
     template<class Ex>
-    bool DefaultExecutor<Ex>::RunInThread() const {
+    bool DefaultExecutor<Ex>::runInThread() const {
         return DefaultEventLoop<Ex>::kCurrentExecutor == this;
     }
 }

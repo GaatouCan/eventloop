@@ -27,27 +27,27 @@ namespace uranus::eventloop {
 
         DISABLE_COPY_MOVE(Executor)
 
-        [[nodiscard]] virtual EventLoopType *GetEventLoop() const = 0;
+        [[nodiscard]] virtual EventLoopType *eventloop() const = 0;
 
-        virtual void Start() = 0;
-        virtual void Shutdown() = 0;
+        virtual void start() = 0;
+        virtual void shutdown() = 0;
 
-        [[nodiscard]] virtual bool IsRunning() const = 0;
-        [[nodiscard]] virtual bool IsTerminated() const = 0;
-        [[nodiscard]] virtual bool RunInThread() const = 0;
+        [[nodiscard]] virtual bool isRunning() const = 0;
+        [[nodiscard]] virtual bool isTerminated() const = 0;
+        [[nodiscard]] virtual bool runInThread() const = 0;
 
-        virtual void Execute(ExecutableType &&) = 0;
+        virtual void execute(ExecutableType &&) = 0;
 
-        virtual void ExpiresAfter(int64_t tick, int64_t id) = 0;
-        virtual void ExpiresAt(int64_t tick, int64_t id) = 0;
+        virtual void expiresAfter(int64_t tick, int64_t id) = 0;
+        virtual void expiresAt(int64_t tick, int64_t id) = 0;
 
-        virtual uint32_t GetCurrentTick() const = 0;
+        virtual uint32_t getCurrentTick() const = 0;
 
     protected:
-        virtual void OnTimeout(TimeoutCallback &&func) = 0;
+        virtual void onTimeout(TimeoutCallback &&func) = 0;
 
-        virtual bool Process(int weight) = 0;
-        virtual void Dispose() = 0;
+        virtual bool process(int weight) = 0;
+        virtual void dispose() = 0;
     };
 
     template<class T>
