@@ -20,6 +20,7 @@ namespace uranus::eventloop {
     public:
         using ExecutableType = kClearType<Ex>;
         using EventLoopType = EventLoop<ExecutableType>;
+        // 定时任务工厂在计时线程或立即到期的调用线程执行，生成的任务再交给执行器。
         using TimeoutCallback = absl::AnyInvocable<ExecutableType(int64_t, uint32_t)>;
 
         Executor() = default;

@@ -9,13 +9,13 @@ namespace uranus::eventloop {
 
     namespace detail {
         enum class DefaultExecutorFlag: unsigned {
-            /** Start committed registry ownership; retained even after removal. */
+            // 已提交注册，移出注册表后仍保留。
             kInitialed  = 1u << 0,
-            /** A worker owns dispatch or disposal; remains set after disposal is claimed. */
+            // 工作线程持有执行或清理权，清理接管后不再清除。
             kRunning    = 1u << 1,
-            /** Records task publication for Start/worker scheduling; does not count queued tasks. */
+            // 记录任务发布并触发调度交接，不表示队列长度。
             kDirty      = 1u << 2,
-            /** Permanent shutdown request, including when it precedes Start. */
+            // 不可逆的终止请求，可先于注册设置。
             kTerminated = 1u << 3,
         };
     }
@@ -25,14 +25,7 @@ namespace uranus::eventloop {
     template<class E>
     class DefaultEventLoop;
 
-    /**
-     * Executor implementation backed by a concurrent secondary task queue.
-     *
-     * Producers publish activity, while the owning DefaultEventLoop
-     * controls the primary executor queue. The creator retains shared ownership
-     * through configuration and Start; consumers then retain weak_ptr bindings
-     * and promote them only immediately before submitting work.
-     */
+    // 二级队列接收任务，一级队列只调度执行器；提交者必须在调用期间持有执行器强引用。
     template<class Ex>
     class alignas(std::hardware_destructive_interference_size)
     DefaultExecutor : public AbstractExecutor<Ex> {
@@ -53,30 +46,19 @@ namespace uranus::eventloop {
         explicit DefaultExecutor(EventLoopType *loop);
         ~DefaultExecutor() override;
 
-        /**
-         * Publishes completed configuration, registers once and schedules buffered work.
-         * Prior executor shutdown or loop shutdown prevents registration.
-         */
+        // 启动前由创建者持有强引用并完成配置，注册成功后事件循环接管持有。
         void start() override;
 
-        /**
-         * Sets kTerminated without waiting for worker cleanup. Before Start, only marks
-         * the executor as abandoned; no primary-queue entry or Dispose call is requested.
-         */
+        // 只请求终止，不等待清理；尚未注册时终止则不进入调度。
         void shutdown() override;
 
-        /** Returns whether this executor has started and both it and its event loop are running. */
         [[nodiscard]] bool isRunning() const override;
 
         [[nodiscard]] bool isTerminated() const override;
 
         [[nodiscard]] bool runInThread() const override;
 
-        /**
-         * Buffers work before Start unless terminated, setting Dirty without entering the primary queue.
-         * After Start, accepts work while both executor and loop are running. The caller retains
-         * a strong executor reference throughout the submission.
-         */
+        // 注册前只缓存任务；注册后仅在执行器和事件循环均未停机时接收任务。
         void execute(ExecutableType &&elem) override;
 
         void expiresAfter(int64_t tick, int64_t id) override;
@@ -89,36 +71,28 @@ namespace uranus::eventloop {
 
         void onTimeout(TimeoutCallback &&func) override;
 
-        /**
-         * Processes at most kMaxBatchSize tasks, with positive weight as the batch-size divisor.
-         * Returns false for a full batch; true permits idling only if no publication requires requeueing.
-         */
+        // 每批最多取 kMaxBatchSize 个任务，已取出的整批任务执行完后再响应停机。
+        // 返回真仅表示本次出队未取满，是否挂起仍需结合原子脏标记判断。
         bool process(int weight) override;
 
-        /**
-         * Drains queued work through DisposeExecutable after unregistration, outside loop locks.
-         * Retains Running/Terminated to prevent rescheduling; does not wait for in-flight producers.
-         */
+        // 由持有执行权的工作线程在注销后调用，不等待已进入提交路径的生产者。
         void dispose() override;
 
     private:
 
         static constexpr std::size_t kMaxBatchSize = 64;
 
-        /** Primary-queue membership, cleared on worker claim; every access uses EventLoopType::mtx_. */
+        // 只在一级队列锁内读写，出队时与执行位一起完成所有权交接。
         bool queued_ = false;
 
-        /**
-         * Combines lifecycle flags and the task-publication handoff for producers, Start and workers.
-         * Initialed and Terminated are never cleared; worker claim/release clears Dirty.
-         */
+        // 生命周期与任务发布共享原子状态，初始化位和终止位一旦设置便不再清除。
         atomic<unsigned> state_;
-        /** Secondary task storage, including work buffered before Start. */
         ConcurrentQueue<ExecutableType> queue_;
 
-        /** Reused by Process and Dispose; the scheduler serializes their use even when the worker thread changes. */
+        // 可由不同工作线程接续使用，但执行与清理必须串行，不能并发复用。
         moodycamel::ConsumerToken consumer_token_;
 
+        // 启动前必须设置，启动后不再修改；工厂可能在调用线程或计时线程执行。
         TimeoutCallback timeout_cb_;
     };
 }

@@ -42,6 +42,7 @@ namespace uranus::eventloop {
         virtual void remove(ExecutorType *exec);
 
     protected:
+        // 保护注册表及其强引用，持锁期间不能调用派生类清理逻辑。
         mutable shared_mutex exec_mtx_;
         flat_hash_set<shared_ptr<ExecutorType>> executors_;
     };
@@ -68,6 +69,7 @@ namespace uranus::eventloop {
             throw std::bad_cast();
         }
 
+        // 创建后先由调用方持有，配置完成并显式启动后才注册到事件循环。
         auto exec = make_shared<kClearType<T>>(self, std::forward<Args>(args)...);
 
         SPDLOG_INFO("EventLoop[{:p}] create executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(exec.get()));
@@ -76,7 +78,7 @@ namespace uranus::eventloop {
 
     // template<ExecutorType Ex>
     // vector<shared_ptr<Executor<typename AbstractEventLoop<Ex>::ExecutableType>>> AbstractEventLoop<Ex>::getAllExecutors() const {
-    //     // Hold the registry lock only while copying a consistent snapshot.
+    //     // 在注册表共享锁内复制强引用，返回快照后不再持锁。
     //     vector<shared_ptr<Executor<ExecutableType>>> result;
     //
     //     {
@@ -92,7 +94,7 @@ namespace uranus::eventloop {
 
     // template<ExecutorType Ex>
     // shared_ptr<typename AbstractEventLoop<Ex>::ExecutorType> AbstractEventLoop<Ex>::randomExecutor() const {
-    //     // Copy one temporary strong reference while the registry is stable.
+    //     // 在锁内取得临时强引用，防止并发移除导致对象失效。
     //     shared_lock lock{exec_mtx_};
     //     const auto it = executors_.begin();
     //     if (it == executors_.end()) {
@@ -118,10 +120,12 @@ namespace uranus::eventloop {
         size_t count = 0;
 
         {
+            // 先在锁内注销，再释放锁执行清理，避免清理回调重入注册表时死锁。
             lock_guard lock{exec_mtx_};
             count = executors_.erase(exec.get());
         }
 
+        // 只有实际移除成功的线程负责清理，避免重复注销导致重复清理。
         if (count > 0) {
             SPDLOG_INFO("EventLoop[{:p}] remove executor[{:p}]", static_cast<const void *>(this), static_cast<const void *>(exec.get()));
             exec->dispose();
@@ -136,6 +140,7 @@ namespace uranus::eventloop {
         shared_ptr<ExecutorType> ptr = nullptr;
 
         {
+            // 注销前先取得强引用，保证释放注册表锁后对象仍然存活。
             lock_guard lock{exec_mtx_};
             const auto it = executors_.find(exec);
             if (it != executors_.end()) {

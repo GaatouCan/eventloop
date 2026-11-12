@@ -34,10 +34,12 @@ namespace uranus::eventloop {
         }
 
     protected:
+        // 执行与清理回调由调度器串行调用，约定不得抛异常。
         virtual void handleExecutable(ExecutableType &&elem) = 0;
         virtual void disposeExecutable(ExecutableType &&elem) = 0;
 
     private:
+        // 不持有事件循环所有权，使用此指针的调用必须保证事件循环仍然存活。
         EventLoopType *const loop_;
     };
 

@@ -27,14 +27,9 @@ namespace uranus::eventloop {
     // using ConsolSignalHandler = AnyInvocable<void(BaseEventLoop *)>;
     //
     // /**
-    //  * 进程级系统信号观察器（单例）：让 loop 轮询查询最后收到的系统信号。
-    //  *
-    //  * 约定：
-    //  *  - 服务启动前在同一线程依次调用 Listen（可多次）设定监听信号，再调用 Install，
-    //  *    之后才 run/start 派生线程；不存在并发创建/注册。
-    //  *  - GetCurrentSignal 返回粘滞的最后收到的信号，后到的信号覆盖先到的，
-    //  *    loop 未及时读取时只见到最后一个；由 CleanCurrentSignal 清除（置回 0）。
-    //  *  - 未 Listen 任何信号时 Install 相当于空跑一次，不安装任何 handler。
+    //  * 进程级信号观察器，当前实现暂时屏蔽。
+    //  * 服务派生线程前，须在同一线程完成监听配置与处理器安装。
+    //  * 最新信号覆盖旧值，查询不会清除，须显式清理归零。
     //  */
     // class EVENTLOOP_API SignalWatcher final {
     //
@@ -56,7 +51,6 @@ namespace uranus::eventloop {
     //     // 进程级安装；约定在服务启动（Run/Start）之前最后调用一次，仅首次生效。
     //     void Install();
     //
-    //     // 读取粘滞信号（由 CleanCurrentSignal 清除）；timer 线程每 tick 调用。
     //     [[nodiscard]] int GetCurrentSignal() const;
     //
     //     // 清除粘滞信号（置回 0），并唤醒等待清理完成的 Windows 回调；

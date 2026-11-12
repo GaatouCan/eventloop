@@ -3,6 +3,7 @@
 #include "eventloop/DefaultExecutor.h"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <spdlog/spdlog.h>
 
@@ -26,7 +27,7 @@ namespace uranus::eventloop {
 
         assert(timeout_cb_ != nullptr);
 
-        // Shutdown before Start permanently abandons this executor without scheduling disposal.
+        // 初始化位和终止位都不可逆，重复启动或先停机后启动均不再注册。
         if (state_.load(std::memory_order_acquire) & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)
         ) {
             return;
@@ -45,25 +46,25 @@ namespace uranus::eventloop {
     void DefaultExecutor<Ex>::execute(ExecutableType &&elem) {
         using detail::DefaultExecutorFlag;
 
-        // Unstarted executors may buffer work without entering the scheduler.
+        // 未注册时允许缓存，终止后或所属事件循环已停止时拒绝提交。
         const auto state = state_.load(std::memory_order_acquire);
         if ((state & (unsigned)DefaultExecutorFlag::kTerminated) || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->eventloop()->isRunning())) {
             return;
         }
 
-        // Publish the task to the secondary queue before advertising schedulability.
+        // 必须先完成二级队列入队，再通过原子状态向调度者发布，不能颠倒。
         if (!queue_.enqueue(std::move(elem))) {
             return;
         }
 
-        // Always publish, even when Dirty is already set, so the worker acquires every enqueue.
+        // 即使脏标记已置位也要执行原子读改写，发布本次入队并观察执行权交接。
         const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kDirty, std::memory_order_acq_rel);
         if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed) || (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated))) {
-            // Start captures buffered work; an existing worker or shutdown caller handles started executors.
+            // 未注册的由注册路径接手，正在执行或已终止的由工作线程或停机路径接手。
             return;
         }
 
-        // Without a worker owner, this producer owes a primary-queue opportunity.
+        // 无工作线程持有执行权时请求一级队列调度，是否已入队由锁内判断。
         if (auto *loop = this->getDefaultEventLoop()) {
             SPDLOG_TRACE("Executor[{:p}] received element and enqueue",
                 static_cast<const void *>(this)
@@ -114,14 +115,14 @@ namespace uranus::eventloop {
 
     template<class Ex>
     bool DefaultExecutor<Ex>::process(int weight) {
-        // Capture a bounded batch so one executor cannot monopolize a worker.
+        // 近似队列长度只用于计算批次预算，不能用于判断是否已排空。
         const size_t length = queue_.size_approx();
         const auto divisor = static_cast<size_t>(weight);
         size_t count = length / divisor + (length % divisor != 0);
         count = std::clamp(count, std::size_t{1}, kMaxBatchSize);
 
-        std::vector<ExecutableType> bulk;
-        bulk.resize(count);
+        // 局部缓冲支持嵌套调度，并在批次结束时释放未被移走的任务资源。
+        std::array<ExecutableType, kMaxBatchSize> bulk{};
 
         const size_t num = queue_.try_dequeue_bulk(consumer_token_, bulk.begin(), count);
 
@@ -130,10 +131,8 @@ namespace uranus::eventloop {
             num
         );
 
+        // 已出队的整批任务执行完毕，停机判断保留在批次边界。
         for (size_t idx = 0; idx < num; idx++) {
-            // Check shutdown at every task boundary; an active callback may finish.
-            // if (!IsRunning())
-            //     return false;
 
             SPDLOG_TRACE("Executor[{:p}] processing[{}/{}]...",
                 static_cast<const void *>(this),
@@ -142,27 +141,21 @@ namespace uranus::eventloop {
             this->handleExecutable(std::move(bulk[idx]));
         }
 
-        // A full batch may leave work behind. Dirty covers submissions during this batch.
-        // size_approx() controls the budget only; it never decides whether to leave the primary queue.
+        // 取满时可能仍有剩余任务，并发提交是否需要补调度由脏标记判定。
         return num < count;
     }
-
-    // template<class Ex>
-    // void DefaultExecutor<Ex>::disposeExecutable(ExecutableType &&elem) {
-    //
-    // }
 
     template<class Ex>
     void DefaultExecutor<Ex>::dispose() {
         using detail::DefaultExecutorFlag;
 
-        // Keep retained handles closed, retain worker ownership and acquire completed publications.
-        // This does not wait for producers that passed submission checks but have not published yet.
+        // 保留执行位和终止位，阻止迟到的提交者重新调度。
+        // 获取此前完成的任务发布，但不等待已通过入口检查的生产者。
         state_.fetch_or((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
 
         bool ret = true;
         while (ret) {
-            // The local item is destroyed after its cleanup hook, before the next dequeue.
+            // 每个任务在本轮循环结束时销毁，避免资源一直保留到清理结束。
             ExecutableType item;
             if (ret = queue_.try_dequeue(consumer_token_, item); ret) {
                 SPDLOG_TRACE("Executor[{:p}] dispose element...",
@@ -177,16 +170,15 @@ namespace uranus::eventloop {
     void DefaultExecutor<Ex>::shutdown() {
         using detail::DefaultExecutorFlag;
 
+        // 原子追加终止位，并依据旧执行位确定谁负责安排清理。
         const auto previous = state_.fetch_or((unsigned)DefaultExecutorFlag::kTerminated, std::memory_order_acq_rel);
-        // A running worker captures Terminated when releasing Running and queues cleanup itself.
-        // Before Start, retain Terminated to prevent registration, but never request disposal.
-        // For started executors, repeated requests already have a worker or caller responsible for cleanup.
+        // 未注册时只封闭后续注册；已有终止请求或工作线程接管时不重复调度。
         if (!(previous & (unsigned)DefaultExecutorFlag::kInitialed)
             || (previous & ((unsigned)DefaultExecutorFlag::kTerminated | (unsigned)DefaultExecutorFlag::kRunning))) {
             return;
         }
 
-        // With no worker owner, request a cleanup node; primary-queue membership is checked under its lock.
+        // 空闲且已注册的执行器需要一个清理节点，入队去重由一级队列锁完成。
         if (auto *loop = this->getDefaultEventLoop()) {
             SPDLOG_INFO("Executor[{:p}] shutdown and enqueue",
                 static_cast<const void *>(this)
@@ -199,7 +191,7 @@ namespace uranus::eventloop {
     bool DefaultExecutor<Ex>::isRunning() const {
         using detail::DefaultExecutorFlag;
 
-        // Return false for unstarted or terminated executors before consulting the non-owning loop pointer.
+        // 先检查不可逆状态，已终止的句柄无需解引用不拥有生命周期的事件循环指针。
         const auto state = state_.load(std::memory_order_acquire);
         return (state & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated))
             == (unsigned)DefaultExecutorFlag::kInitialed

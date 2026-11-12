@@ -31,7 +31,6 @@ namespace uranus::eventloop {
 // #if defined(_WIN32) || defined(_WIN64)
 //         constexpr auto kCleanWaitTimeout = std::chrono::milliseconds{4000};
 //
-//         // Windows 原生控制台事件 → SIG*；没有对应信号的事件返回 0。
 //         constexpr int NativeToSignal(const int code) noexcept {
 //             switch (code) {
 //                 case CTRL_C_EVENT: return SIGINT;
@@ -55,7 +54,6 @@ namespace uranus::eventloop {
 //         }
 //
 //         BOOL WINAPI ConsoleCtrlHandler(const DWORD ctrl_type) {
-//             // 未监听的事件返回 FALSE，交还默认处理链。
 //             return detail::StorePendingSignal(NativeToSignal(static_cast<int>(ctrl_type)));
 //         }
 // #else
