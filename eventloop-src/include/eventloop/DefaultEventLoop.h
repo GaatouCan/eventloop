@@ -90,7 +90,7 @@ namespace uranus::eventloop {
         ~DefaultEventLoop() override;
 
         void run(int num) override;
-        void start(int num) override;
+        // void start(int num) override;
         void shutdownGracefully() override;
 
         [[nodiscard]] bool isRunning() const override;
@@ -184,8 +184,8 @@ namespace uranus::eventloop {
             });
 
             if (num > 1) {
-                workers_.reserve(num - 1);
-                for (int idx = 0; idx < num - 1; idx++) {
+                workers_.reserve(num);
+                for (int idx = 0; idx < num; idx++) {
                     workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
                         this->workerLoop(token, weight);
                     });
@@ -193,39 +193,38 @@ namespace uranus::eventloop {
             }
         }
 
-        // 调用线程不属于线程容器，使用全局停止令牌，并在释放队列锁后进入调度。
-        this->workerLoop(stopSource_.get_token(), weight[num - 1]);
+        // this->workerLoop(stopSource_.get_token(), weight[num - 1]);
     }
 
-    template<class Ex>
-    void DefaultEventLoop<Ex>::start(const int num) {
-        if (initialed_.test(memory_order_acquire))
-            return;
-
-        assert(num > 0);
-
-        const auto weight = detail::calculateWorkerWeight(num);
-
-        {
-            // 与停机串行，启动资格确认和线程创建不可拆分。
-            lock_guard lock{dequeMutex_};
-
-            // 原子取得唯一启动资格，重复调用不能再次创建线程。
-            if (initialed_.test_and_set(memory_order_acq_rel))
-                return;
-
-            timeoutThread_ = jthread([this](const stop_token &token) {
-                this->timeoutLoop(token);
-            });
-
-            workers_.reserve(num);
-            for (int idx = 0; idx < num; idx++) {
-                workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                    this->workerLoop(token, weight);
-                });
-            }
-        }
-    }
+    // template<class Ex>
+    // void DefaultEventLoop<Ex>::start(const int num) {
+    //     if (initialed_.test(memory_order_acquire))
+    //         return;
+    //
+    //     assert(num > 0);
+    //
+    //     const auto weight = detail::calculateWorkerWeight(num);
+    //
+    //     {
+    //         // 与停机串行，启动资格确认和线程创建不可拆分。
+    //         lock_guard lock{dequeMutex_};
+    //
+    //         // 原子取得唯一启动资格，重复调用不能再次创建线程。
+    //         if (initialed_.test_and_set(memory_order_acq_rel))
+    //             return;
+    //
+    //         timeoutThread_ = jthread([this](const stop_token &token) {
+    //             this->timeoutLoop(token);
+    //         });
+    //
+    //         workers_.reserve(num);
+    //         for (int idx = 0; idx < num; idx++) {
+    //             workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
+    //                 this->workerLoop(token, weight);
+    //             });
+    //         }
+    //     }
+    // }
 
     template<class Ex>
     void DefaultEventLoop<Ex>::shutdownGracefully() {
