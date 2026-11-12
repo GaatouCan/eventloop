@@ -33,12 +33,13 @@ namespace uranus::eventloop {
         [[nodiscard]] virtual int32_t id() const = 0;
 
         virtual void run(int num) = 0;
+        [[nodiscard]] virtual bool isRunning() const = 0;
         // virtual void start(int num) = 0;
 
         // 只请求停机并安排清理，不等待所有工作线程退出。
         virtual void shutdownGracefully() = 0;
 
-        [[nodiscard]] virtual bool isRunning() const = 0;
+        [[nodiscard]] virtual shared_ptr<ExecutorType> find(const ExecutorID &id) const = 0;
 
     protected:
         [[nodiscard]] virtual uint32_t getCurrentTick() const = 0;

@@ -1,10 +1,9 @@
 #pragma once
 
+#include "Envelope.h"
 #include "ServerModule.h"
 
-#include <memory>
-#include <asio/any_io_executor.hpp>
-#include <asio/strand.hpp>
+#include <eventloop/EventLoop.h>
 
 
 namespace uranus::actor {
@@ -12,25 +11,16 @@ namespace uranus::actor {
     using std::unique_ptr;
     using std::make_unique;
     using std::string;
-    using asio::any_io_executor;
-    using asio::strand;
+    using eventloop::EventLoop;
 
 
-    class ACTOR_API GameWorld {
+    class ACTOR_API GameWorld : public virtual EventLoop<Envelope> {
 
     public:
         GameWorld();
-        virtual ~GameWorld();
+        ~GameWorld() override;
 
         DISABLE_COPY_MOVE(GameWorld)
-
-        virtual any_io_executor executor() = 0;
-        virtual strand<any_io_executor> getActorStrand() = 0;
-
-        [[nodiscard]] virtual bool isRunning() const = 0;
-
-        virtual void run() = 0;
-        virtual void terminate() = 0;
 
         virtual void registerModule(unique_ptr<ServerModule> &&module) = 0;
 
@@ -59,3 +49,5 @@ namespace uranus::actor {
         return res != nullptr ? dynamic_cast<T *>(res) : nullptr;
     }
 }
+
+#define GET_MODULE(inst, name) (inst)->getModuleT<name>(#name)

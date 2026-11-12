@@ -1,7 +1,5 @@
 #include "actor/DefaultGameWorld.h"
 
-#include <asio/strand.hpp>
-
 namespace uranus::actor {
     DefaultGameWorld::DefaultGameWorld() {
     }
@@ -9,11 +7,11 @@ namespace uranus::actor {
     DefaultGameWorld::~DefaultGameWorld() {
     }
 
-    any_io_executor DefaultGameWorld::executor() {
-        return ctx_.get_executor();
+    void DefaultGameWorld::run(const int num) {
+        DefaultEventLoop::run(num);
     }
 
-    strand<any_io_executor> DefaultGameWorld::getActorStrand() {
-        return asio::make_strand(*pool_);
+    void DefaultGameWorld::shutdownGracefully() {
+        DefaultEventLoop::shutdownGracefully();
     }
 }

@@ -109,7 +109,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    bool DefaultExecutor<Ex>::process(int weight) {
+    bool DefaultExecutor<Ex>::process(const int weight) {
         // 近似队列长度只用于计算批次预算，不能用于判断是否已排空。
         const size_t length = queue_.size_approx();
         const auto divisor = static_cast<size_t>(weight);
@@ -188,7 +188,7 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    bool DefaultExecutor<Ex>::runInThread() const {
+    bool DefaultExecutor<Ex>::inLoopThread() const {
         return DefaultEventLoop<Ex>::kCurrentExecutor == this;
     }
 }

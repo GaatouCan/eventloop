@@ -54,7 +54,7 @@ add_subdirectory(common-src)
 add_subdirectory(pipeline-src)
 add_subdirectory(eventloop-src)
 add_subdirectory(network-src)
-#add_subdirectory(actor-src)
+add_subdirectory(actor-src)
 #add_subdirectory(runtime-src)
 
 # Configure (Debug; Windows installation prefix):

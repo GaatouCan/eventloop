@@ -4,6 +4,7 @@
 
 #include <common/noncopy.h>
 
+
 namespace uranus::actor {
 
     class GameWorld;
@@ -21,7 +22,7 @@ namespace uranus::actor {
         virtual const char *name() const = 0;
 
         virtual void onStart() = 0;
-        virtual void onStop() = 0;
+        virtual void onTerminate() = 0;
 
         [[nodiscard]] GameWorld *getWorld() const;
 

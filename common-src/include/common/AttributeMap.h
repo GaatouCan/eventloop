@@ -1,6 +1,5 @@
 #pragma once
 
-#include "common.export.h"
 #include "AttributeKey.h"
 
 #include <any>

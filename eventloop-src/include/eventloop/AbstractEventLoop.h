@@ -49,7 +49,8 @@ namespace uranus::eventloop {
         template<class LoopType, class T, class... Args>
         shared_ptr<kClearType<T>> buildExecutor(Args &&... args);
 
-        [[nodiscard]] shared_ptr<ExecutorType> find(const ExecutorID &id);
+        [[nodiscard]] shared_ptr<ExecutorType> findExecutor(const ExecutorID &id);
+        [[nodiscard]] shared_ptr<Executor<ExecutableType>> find(const ExecutorID &id) const override;
 
     protected:
         virtual void emplace(const shared_ptr<ExecutorType> &exec);
@@ -107,13 +108,18 @@ namespace uranus::eventloop {
     }
 
     template<ExecutorType Exec>
-    shared_ptr<typename AbstractEventLoop<Exec>::ExecutorType> AbstractEventLoop<Exec>::find(const ExecutorID &id) {
+    shared_ptr<typename AbstractEventLoop<Exec>::ExecutorType> AbstractEventLoop<Exec>::findExecutor(const ExecutorID &id) {
         shared_lock lock{execMutex_};
         const auto it = executors_.find(id);
         if (it == executors_.end()) {
             return nullptr;
         }
         return it->second;
+    }
+
+    template<ExecutorType Exec>
+    shared_ptr<Executor<typename AbstractEventLoop<Exec>::ExecutableType>> AbstractEventLoop<Exec>::find(const ExecutorID &id) const {
+        return this->findExecutor(id);
     }
 
     template<ExecutorType Ex>

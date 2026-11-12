@@ -52,7 +52,7 @@ namespace uranus::eventloop {
 
         [[nodiscard]] bool isRunning() const override;
         [[nodiscard]] bool isTerminated() const override;
-        [[nodiscard]] bool runInThread() const override;
+        [[nodiscard]] bool inLoopThread() const override;
 
         void execute(ExecutableType &&elem) override;
 

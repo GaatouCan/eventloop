@@ -179,18 +179,16 @@ namespace uranus::eventloop {
             if (initialed_.test_and_set(memory_order_acq_rel))
                 return;
 
+            workers_.reserve(num);
+            for (int idx = 0; idx < num; idx++) {
+                workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
+                    this->workerLoop(token, weight);
+                });
+            }
+
             timeoutThread_ = jthread([this](const stop_token &token) {
                 this->timeoutLoop(token);
             });
-
-            if (num > 1) {
-                workers_.reserve(num);
-                for (int idx = 0; idx < num; idx++) {
-                    workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-                        this->workerLoop(token, weight);
-                    });
-                }
-            }
         }
 
         // this->workerLoop(stopSource_.get_token(), weight[num - 1]);
@@ -393,7 +391,7 @@ namespace uranus::eventloop {
             // 任务工厂可能重入事件循环，调用前必须释放时间轮锁。
             lock.unlock();
 
-            const auto target = this->find(eid);
+            const auto target = this->findExecutor(eid);
             if (target == nullptr)
                 return;
 
@@ -523,9 +521,11 @@ namespace uranus::eventloop {
             // 释放执行权时一次性取回并清除脏标记，保留初始化位和终止位。
             // 此前提交由本线程补排队，此后提交看到执行位已清除后自行请求入队。
             {
+                static constexpr auto kCheckFlag = ~((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kDirty);
+
                 lock_guard lock(dequeMutex_);
 
-                const auto previous = exec->state_.fetch_and(~((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kDirty), memory_order_acq_rel);
+                const auto previous = exec->state_.fetch_and(kCheckFlag, memory_order_acq_rel);
                 if (!drained || (previous & ((unsigned)DefaultExecutorFlag::kDirty | (unsigned)DefaultExecutorFlag::kTerminated)) || !isRunning()) {
                     // 批次取满、出现新提交或请求停机时继续排队，终止节点在下一轮转入清理。
                     // 必须在锁内直接发布，不能经过会拒绝停机请求的外部入队入口。
@@ -664,7 +664,7 @@ namespace uranus::eventloop {
                         // 一次共享加锁完成本批查找，复制强引用以保证解锁后的对象生命周期。
                         shared_lock lock{this->execMutex_};
                         for (const auto &timer : expired) {
-                            const auto it = this->executors_.find(timer.eid);
+                            const auto it = this->executors_.findExecutor(timer.eid);
                             if (it == this->executors_.end()) {
                                 continue;
                             }
