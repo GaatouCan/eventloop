@@ -9,25 +9,16 @@ namespace uranus::actor::service {
     using std::memory_order_release;
     using std::memory_order_acq_rel;
 
-    ServiceShell::ServiceShell(GameWorld *world)
-        : AbstractActorShell(world) {
+    ServiceShell::ServiceShell(GameWorld *world, const ExecutorID &eid)
+        : AbstractActorShell(world, eid) {
         setPipeline<DefaultServiceShellPipeline>(this);
     }
 
     ServiceShell::~ServiceShell() = default;
 
-    void ServiceShell::initial(const ServiceID &sid, ActorHandle &&handle, DataAsset *data) {
-        if (auto expected = State::kCreated; !state_.compare_exchange_strong(
-            expected,
-            State::kInitial,
-            memory_order_relaxed,
-            memory_order_relaxed
-        )) {
-            return;
-        }
-
-        setActor(std::move(handle));
+    void ServiceShell::initialService(const ServiceID &sid, ActorHandle &&handle, DataAsset *data) {
         setServiceID(sid);
+        initialActor(std::move(handle));
 
         if (auto *p = dynamic_cast<ServiceShellPipeline *>(pipeline())) {
             p->fireServiceInitial(data);

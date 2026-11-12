@@ -100,7 +100,8 @@ namespace uranus::eventloop {
 
     template<class Ex>
     uint32_t DefaultExecutor<Ex>::getCurrentTick() const {
-        return this->eventloop()->getCurrentTick();
+        const auto *loop = dynamic_cast<const DefaultEventLoop<ExecutableType> *>(this->eventloop());
+        return loop->getCurrentTick();
     }
 
     template<class Ex>

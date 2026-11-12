@@ -9,10 +9,14 @@ namespace uranus::actor::service {
     class ACTOR_API ServiceShell final : public AbstractActorShell, public ServiceShellOutboundInvoker {
 
     public:
-        explicit ServiceShell(GameWorld *world);
+        ServiceShell() = delete;
+
+        ServiceShell(GameWorld *world, const ExecutorID &eid);
         ~ServiceShell() override;
 
-        void initial(const ServiceID &sid, ActorHandle &&handle, DataAsset *data = nullptr);
+        DISABLE_COPY_MOVE(ServiceShell)
+
+        void initialService(const ServiceID &sid, ActorHandle &&handle, DataAsset *data = nullptr);
 
         void setServiceID(const ServiceID &sid);
         [[nodiscard]] ServiceID getServiceID() const;

@@ -8,16 +8,21 @@
 namespace uranus::actor::player {
 
     using std::weak_ptr;
+    using std::shared_ptr;
 
     class PlayerChannel;
 
     class ACTOR_API PlayerShell final : public AbstractActorShell, public PlayerShellOutboundInvoker {
 
     public:
-        explicit PlayerShell(GameWorld *world);
+        PlayerShell() = delete;
+
+        PlayerShell(GameWorld *world, const ExecutorID &eid);
         ~PlayerShell() override;
 
-        void initial(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, DataAsset *data = nullptr);
+        DISABLE_COPY_MOVE(PlayerShell)
+
+        void initialPlayer(const shared_ptr<PlayerChannel> &ch, const PlayerID &pid, ActorHandle &&actor, DataAsset *data = nullptr);
 
         void setPlayerID(const PlayerID &pid);
         [[nodiscard]] PlayerID getPlayerID() const;

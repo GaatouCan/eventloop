@@ -3,21 +3,16 @@
 #include "ActorShell.h"
 #include "ActorShellPipeline.h"
 
-#include <atomic>
 #include <absl/functional/any_invocable.h>
-#include <asio/as_tuple.hpp>
-#include <asio/strand.hpp>
-#include <asio/experimental/concurrent_channel.hpp>
 #include <common/DefaultAttributeMap.h>
+#include <eventloop/DefaultEventLoop.h>
 
 
 namespace uranus::actor {
 
     using common::DefaultAttributeMap;
-    using asio::awaitable;
-    using asio::strand;
-    using default_token = asio::as_tuple_t<asio::use_awaitable_t<>>;
-    using std::atomic;
+    using eventloop::DefaultExecutor;
+    using eventloop::ExecutorID;
     using std::error_code;
     using std::unique_ptr;
     using std::make_unique;
@@ -26,24 +21,18 @@ namespace uranus::actor {
     class GameWorld;
     class DataAsset;
 
-    class ACTOR_API AbstractActorShell : public ActorShell, public DefaultAttributeMap {
-
+    class ACTOR_API AbstractActorShell : public ActorShell,
+                                         public DefaultAttributeMap,
+                                         public DefaultExecutor<Envelope> {
     public:
-        using ActorHandle = unique_ptr<BaseActor, AnyInvocable<void(BaseActor *)>>;
+        using ActorHandle = unique_ptr<BaseActor, AnyInvocable<void(BaseActor *)> >;
 
         AbstractActorShell() = delete;
 
-        explicit AbstractActorShell(GameWorld *world);
+        AbstractActorShell(GameWorld *world, const ExecutorID &eid);
         ~AbstractActorShell() override;
 
         DISABLE_COPY_MOVE(AbstractActorShell)
-
-        [[nodiscard]] virtual bool isInitial() const;
-        [[nodiscard]] virtual bool isRunning() const;
-        [[nodiscard]] virtual bool isTerminated() const;
-
-        virtual void start();
-        virtual void shutdown();
 
         [[nodiscard]] GameWorld *getWorld() const override;
         [[nodiscard]] ServerModule *getModule(const string &name) const override;
@@ -55,7 +44,7 @@ namespace uranus::actor {
         requires std::derived_from<Derived, ActorShellPipeline>
         void setPipeline(Args &&... args);
 
-        any_io_executor executor() const override;
+        void start() override;
 
         void pushEnvelope(Envelope &&evl) override;
 
@@ -64,35 +53,21 @@ namespace uranus::actor {
         void sendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
     protected:
-        virtual void setActor(ActorHandle &&handle);
+        virtual void initialActor(ActorHandle &&handle);
 
-        virtual awaitable<void> process();
-        virtual void terminate();
+        void dispose() override;
 
-    protected:
-        enum class State {
-            kCreated,
-            kInitial,
-            kStarting,
-            kRunning,
-            kStopping,
-            kTerminated,
-        };
-
-        atomic<State> state_;
+        void handleExecutable(Envelope &&evl) noexcept override;
+        void disposeExecutable(Envelope &&evl) noexcept override;
 
     private:
-        GameWorld *const world_;
-        strand<any_io_executor> strand_;
-        default_token::as_default_on_t<asio::experimental::concurrent_channel<void(std::error_code, Envelope)>> mailbox_;
-
         ActorHandle handle_;
         unique_ptr<ActorShellPipeline> pipeline_;
     };
 
-    template<class Derived, class ... Args>
-    requires std::derived_from<Derived, ActorShellPipeline>
-    void AbstractActorShell::setPipeline(Args &&...args) {
+    template<class Derived, class... Args>
+        requires std::derived_from<Derived, ActorShellPipeline>
+    void AbstractActorShell::setPipeline(Args &&... args) {
         if (pipeline_ != nullptr)
             return;
 

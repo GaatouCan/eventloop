@@ -3,17 +3,16 @@
 #include "ActorContext.h"
 #include "Envelope.h"
 
-#include <memory>
+#include <eventloop/Executor.h>
+
 
 namespace uranus::actor {
 
-    using std::shared_ptr;
-    using std::make_shared;
-    using std::enable_shared_from_this;
+    using eventloop::Executor;
 
     class BaseActor;
 
-    class ACTOR_API ActorShell : public ActorContext, public enable_shared_from_this<ActorShell> {
+    class ACTOR_API ActorShell : public ActorContext, public virtual Executor<Envelope> {
 
     public:
         ActorShell();

@@ -664,7 +664,7 @@ namespace uranus::eventloop {
                         // 一次共享加锁完成本批查找，复制强引用以保证解锁后的对象生命周期。
                         shared_lock lock{this->execMutex_};
                         for (const auto &timer : expired) {
-                            const auto it = this->executors_.findExecutor(timer.eid);
+                            const auto it = this->executors_.find(timer.eid);
                             if (it == this->executors_.end()) {
                                 continue;
                             }
