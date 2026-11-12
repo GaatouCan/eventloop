@@ -278,7 +278,7 @@ namespace uranus::eventloop {
             {
                 // 注册也在此锁内检查停机，扫描覆盖所有已提交注册的执行器。
                 lock_guard exec_lock{this->exec_mtx_};
-                for (const auto &exec: this->executors_) {
+                for (const auto &[id, exec]: this->executors_) {
                     // 只追加终止位，保留并发提交的脏标记和工作线程的执行权。
                     const auto previous = exec->state_.fetch_or(static_cast<unsigned>(DefaultExecutorFlag::kTerminated), std::memory_order_acq_rel);
                     // 已排队的复用原节点；正在执行的由所属线程在批次结束后补清理节点。
@@ -315,7 +315,8 @@ namespace uranus::eventloop {
                 return;
             }
 
-            const auto [it, inserted] = this->executors_.insert(exec);
+            // 按标识去重，重复注册不能覆盖已有执行器。
+            const auto [it, inserted] = this->executors_.try_emplace(exec->id(), exec);
             if (!inserted) {
                 return;
             }

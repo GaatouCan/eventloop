@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ExecutorID.h"
+
 #include <common/noncopy.h>
 
 #include <cstdint>
@@ -29,6 +31,7 @@ namespace uranus::eventloop {
         DISABLE_COPY_MOVE(Executor)
 
         [[nodiscard]] virtual EventLoopType *eventloop() const = 0;
+        [[nodiscard]] virtual ExecutorID id() const = 0;
 
         virtual void start() = 0;
         virtual void shutdown() = 0;

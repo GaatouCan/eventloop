@@ -43,7 +43,7 @@ namespace uranus::eventloop {
 
         DefaultExecutor() = delete;
 
-        explicit DefaultExecutor(EventLoopType *loop);
+        explicit DefaultExecutor(EventLoopType *loop, const ExecutorID &id);
         ~DefaultExecutor() override;
 
         // 启动前由创建者持有强引用并完成配置，注册成功后事件循环接管持有。

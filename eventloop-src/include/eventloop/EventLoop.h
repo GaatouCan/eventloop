@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BaseEventLoop.h"
+#include "ExecutorID.h"
 
 #include <cstdint>
 #include <memory>
