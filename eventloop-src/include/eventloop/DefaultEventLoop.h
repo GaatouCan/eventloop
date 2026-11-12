@@ -26,6 +26,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <csignal>
 #include <Windows.h>
 #elif defined(__linux__) || defined(__APPLE__)
 #include <cerrno>
@@ -64,6 +65,30 @@ namespace uranus::eventloop {
         inline constexpr uint32_t kTimerLevelSize  = 1u << kTimerLevelShift;
         inline constexpr uint32_t kTimerLevelMask  = kTimerLevelSize - 1;
         inline constexpr std::chrono::milliseconds kTimerTick{10};
+
+#if defined(_WIN32) || defined(_WIN64)
+        // 只转换有明确对应关系的事件，无法转换时返回 MAXDWORD。
+        constexpr DWORD SignalToCtrlType(int sig) {
+            switch (sig) {
+                case SIGINT: return CTRL_C_EVENT;
+#ifdef SIGBREAK
+                case SIGBREAK: return CTRL_BREAK_EVENT;
+#endif
+                default: return MAXDWORD;
+            }
+        }
+
+        // SIGTERM 与控制台关闭、注销、关机事件没有一一对应关系，无法转换时返回 0。
+        constexpr int CtrlTypeToSignal(DWORD type) {
+            switch (type) {
+                case CTRL_C_EVENT: return SIGINT;
+#ifdef SIGBREAK
+                case CTRL_BREAK_EVENT: return SIGBREAK;
+#endif
+                default: return 0;
+            }
+        }
+#endif
     }
 
     using std::mutex;
@@ -71,6 +96,7 @@ namespace uranus::eventloop {
     using std::condition_variable_any;
     using std::deque;
     using std::array;
+    using std::vector;
     using std::jthread;
     using std::atomic_flag;
     using std::stop_source;
@@ -104,6 +130,8 @@ namespace uranus::eventloop {
         void shutdownGracefully() override;
 
         [[nodiscard]] bool isRunning() const override;
+
+        void onSignal(const set<int> &signals, AnyInvocable<void()> &&cb) override;
 
     protected:
         void emplace(const shared_ptr<ExecutorType> &exec) override;
@@ -151,7 +179,15 @@ namespace uranus::eventloop {
 #if defined(_WIN32) || defined(_WIN64)
         inline static std::atomic<DWORD> kStopSignal = MAXDWORD;
         inline static HANDLE kStopEvent = nullptr;
+        inline static uint32_t kRegisteredSignal = 0;
+#else
+        uint32_t signals_ = 0;
 #endif
+
+#pragma region signal callback
+        flat_hash_map<int, size_t> signalMapping_;
+        vector<AnyInvocable<void()>> signalCallback_;
+#pragma endregion
     };
 }
 
@@ -236,8 +272,16 @@ namespace uranus::eventloop {
                 exit(error);
             }
 
-            sigaddset(&signals, SIGINT); // == 0
-            sigaddset(&signals, SIGTERM);
+            for (int sig = 1; sig < 32; sig++) {
+                if ((signals_ & (1u << sig)) != 0) {
+                    if (sigaddset(&signals, sig) != 0) {
+                        const auto error = errno;
+                        initialed_.clear(memory_order_release);
+                        SPDLOG_CRITICAL("Signal set initialization failed with error {}", error);
+                        exit(error);
+                    }
+                }
+            }
 
             // 创建线程前屏蔽退出信号，新线程继承屏蔽设置，由调用线程统一等待。
             // run 之前已存在的线程也必须提前屏蔽这些信号。
@@ -261,21 +305,20 @@ namespace uranus::eventloop {
         }
 
 #if defined(_WIN32) || defined(_WIN64)
-        const DWORD result = WaitForSingleObject(kStopEvent, INFINITE);
-        if (result != WAIT_OBJECT_0) {
-            const auto error = GetLastError();
-            SPDLOG_CRITICAL("WaitForSingleObject failed with error {}", error);
-            exit(error);
-        }
-
-        switch (kStopSignal.load(memory_order_acquire)) {
-            case CTRL_C_EVENT:
-            case CTRL_BREAK_EVENT: {
-                // FIXME: 以后使用注册的lambda回调
-                shutdownGracefully();
+        while (!stopSource_.request_stop()) {
+            const DWORD result = WaitForSingleObject(kStopEvent, INFINITE);
+            if (result != WAIT_OBJECT_0) {
+                const auto error = GetLastError();
+                SPDLOG_CRITICAL("WaitForSingleObject failed with error {}", error);
+                exit(error);
             }
-            break;
-            default: break;
+
+            const auto sig = detail::CtrlTypeToSignal(kStopSignal.load(memory_order_acquire));
+            if (const auto it = signalMapping_.find(sig); it != signalMapping_.end()) {
+                if (it->second < signalCallback_.size()) {
+                    std::invoke(signalCallback_[it->second]);
+                }
+            }
         }
 #elif defined(__linux__) || defined(__APPLE__)
         // 在队列锁外同步等待，后续回调直接在调用 run 的线程执行。
@@ -285,14 +328,10 @@ namespace uranus::eventloop {
             exit(error);
         }
 
-        switch (received) {
-            case SIGINT:
-            case SIGTERM: {
-                // FIXME: 以后使用注册的lambda回调
-                shutdownGracefully();
+        if (const auto it = signalMapping_.find(received); it != signalMapping_.end()) {
+            if (it->second < signalCallback_.size()) {
+                std::invoke(signalCallback_[it->second]);
             }
-            break;
-            default: break;
         }
 #endif
     }
@@ -373,6 +412,45 @@ namespace uranus::eventloop {
     template<class Ex>
     bool DefaultEventLoop<Ex>::isRunning() const {
         return initialed_.test(memory_order_acquire) && !stopSource_.stop_requested();
+    }
+
+    template<class Ex>
+    void DefaultEventLoop<Ex>::onSignal(const set<int> &signals, AnyInvocable<void()> &&cb) {
+        if (signals.empty())
+            return;
+
+        if (cb == nullptr)
+            return;
+
+        bool registered = false;
+        const size_t idx = signalCallback_.size();
+
+        for (const auto &sig : signals) {
+            if (signalMapping_.contains(sig))
+                continue;
+
+#if defined(_WIN32) || defined(_WIN64)
+            if (sig < 0 || sig >= 32)
+                continue;
+
+            const auto winEvent = detail::SignalToCtrlType(sig);
+            if (winEvent == MAXDWORD)
+                continue;
+
+            kRegisteredSignal |= 1u << winEvent;
+#else
+            if (sig <= 0 || sig >= 32)
+                continue;
+
+            signals_ |= 1u << sig;
+#endif
+            signalMapping_[sig] = idx;
+            registered = true;
+        }
+
+        if (registered) {
+            signalCallback_.emplace_back(std::move(cb));
+        }
     }
 
     template<class Ex>
@@ -796,15 +874,12 @@ namespace uranus::eventloop {
 #if defined(_WIN32) || defined(_WIN64)
     template<class Ex>
     BOOL WINAPI DefaultEventLoop<Ex>::CtrlHandler(const DWORD type) {
-        switch (type) {
-            case CTRL_C_EVENT:
-            case CTRL_BREAK_EVENT: {
-                kStopSignal.store(type, memory_order_release);
-                SetEvent(kStopEvent);
-                return TRUE;
-            }
-            default: return FALSE;
+        if ((kRegisteredSignal & (1u << type)) != 0) {
+            kStopSignal.store(type, memory_order_release);
+            SetEvent(kStopEvent);
+            return TRUE;
         }
+        return FALSE;
     }
 #endif
 }

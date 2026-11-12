@@ -3,14 +3,16 @@
 #include "ExecutorID.h"
 
 #include <memory>
-#include <vector>
+#include <set>
+#include <absl/functional/any_invocable.h>
 #include <common/noncopy.h>
 
 
 namespace uranus::eventloop {
 
     using std::shared_ptr;
-    using std::vector;
+    using std::set;
+    using absl::AnyInvocable;
 
     template<class T>
     using kClearType = std::remove_cvref_t<std::remove_pointer_t<std::remove_all_extents_t<T>>>;
@@ -40,6 +42,8 @@ namespace uranus::eventloop {
         virtual void shutdownGracefully() = 0;
 
         [[nodiscard]] virtual shared_ptr<ExecutorType> find(const ExecutorID &id) const = 0;
+
+        virtual void onSignal(const set<int> &signals, AnyInvocable<void()> &&cb) = 0;
 
     protected:
         [[nodiscard]] virtual uint32_t getCurrentTick() const = 0;
