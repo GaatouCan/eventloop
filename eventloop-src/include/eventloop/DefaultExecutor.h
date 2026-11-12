@@ -2,6 +2,7 @@
 
 #include "AbstractExecutor.h"
 
+#include <cstddef>
 #include <common/ConcurrentQueue.h>
 
 namespace uranus::eventloop {
@@ -89,8 +90,8 @@ namespace uranus::eventloop {
         void OnTimeout(TimeoutCallback &&func) override;
 
         /**
-         * Processes one batch with positive weight as its size divisor. Returns false for
-         * a full batch or observed shutdown; true permits idling only if no publication requires requeueing.
+         * Processes at most kMaxBatchSize tasks, with positive weight as the batch-size divisor.
+         * Returns false for a full batch; true permits idling only if no publication requires requeueing.
          */
         bool Process(int weight) override;
 
@@ -104,6 +105,8 @@ namespace uranus::eventloop {
         virtual void DisposeExecutable(ExecutableType &&elem);
 
     private:
+
+        static constexpr std::size_t kMaxBatchSize = 64;
 
         /** Primary-queue membership, cleared on worker claim; every access uses EventLoopType::mtx_. */
         bool queued_ = false;

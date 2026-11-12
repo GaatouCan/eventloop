@@ -187,13 +187,13 @@ namespace uranus::eventloop {
         if (initialed_.test(std::memory_order_acquire))
             return;
 
-        if (num < 1)
-            throw std::runtime_error("Number of workers must be greater than 0.");
+        // if (num < 1)
+        //     throw std::runtime_error("Number of workers must be greater than 0.");
+        assert(num > 0);
 
         const auto weight = detail::CalculateWorkerWeight(num);
 
         // Validate and prepare weights before consuming the one-shot startup claim.
-
 
         {
             lock_guard lock{mtx_};

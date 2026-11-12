@@ -2,6 +2,7 @@
 
 #include "eventloop/DefaultExecutor.h"
 
+#include <algorithm>
 #include <cassert>
 #include <spdlog/spdlog.h>
 
@@ -23,9 +24,10 @@ namespace uranus::eventloop {
     void DefaultExecutor<Ex>::Start() {
         using detail::DefaultExecutorFlag;
 
+        assert(timeout_cb_ != nullptr);
+
         // Shutdown before Start permanently abandons this executor without scheduling disposal.
-        if (state_.load(std::memory_order_acquire)
-            & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)
+        if (state_.load(std::memory_order_acquire) & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)
         ) {
             return;
         }
@@ -118,7 +120,7 @@ namespace uranus::eventloop {
         const size_t length = queue_.size_approx();
         const auto divisor = static_cast<size_t>(weight);
         size_t count = length / divisor + (length % divisor != 0);
-        count = count > 1 ? count : 1;
+        count = std::clamp(count, std::size_t{1}, kMaxBatchSize);
 
         std::vector<ExecutableType> bulk;
         bulk.resize(count);
