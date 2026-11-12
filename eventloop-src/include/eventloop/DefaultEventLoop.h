@@ -356,7 +356,7 @@ namespace uranus::eventloop {
     ) {
         using namespace detail;
 
-        if (eid.loop != this->id_)
+        if (eid.loop != this->id())
             return;
 
         if (tick <= 0 || stop_source_.stop_requested())
@@ -401,7 +401,7 @@ namespace uranus::eventloop {
     ) {
         using namespace detail;
 
-        if (eid.loop != this->id_)
+        if (eid.loop != this->id())
             return;
 
         if (tick <= 0 || stop_source_.stop_requested())
