@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "ConcurrentQueue.h"
-#include "LightweightSemaphore.h"
+#include "concurrentqueue.h"
+#include "lightweightsemaphore.h"
 
 #include <type_traits>
 #include <cerrno>
