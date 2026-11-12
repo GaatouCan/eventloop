@@ -781,10 +781,7 @@ namespace uranus::eventloop {
         using std::chrono::steady_clock;
         using namespace detail;
 
-        SPDLOG_INFO("EventLoop[{:p}] timer runs in thread[{}]",
-            static_cast<const void *>(this),
-            std::this_thread::get_id()
-        );
+        SPDLOG_INFO("EventLoop[{}] timer runs in thread[{}]", this->id(), std::this_thread::get_id());
 
         // 以单调时钟累计整刻度推进，避免每轮重新计时造成漂移。
         auto last = steady_clock::now();
