@@ -2,6 +2,8 @@
 
 #include "ExecutorID.h"
 
+#include <common/noncopy.h>
+
 #include <cstdint>
 #include <memory>
 #include <vector>
