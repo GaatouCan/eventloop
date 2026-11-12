@@ -13,7 +13,6 @@
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <stdexcept>
 #include <stop_token>
 #include <thread>
 #include <utility>
@@ -22,6 +21,10 @@
 #include <absl/cleanup/cleanup.h>
 #include <absl/container/flat_hash_map.h>
 #include <spdlog/fmt/std.h>
+
+#if defined(_WIN32) || defined(_WIN64)
+#include <Windows.h>
+#endif
 
 
 namespace uranus::eventloop {
@@ -108,6 +111,10 @@ namespace uranus::eventloop {
         void workerLoop(const stop_token& token, int weight);
         void timeoutLoop(const stop_token &token);
 
+#if defined(_WIN32) || defined(_WIN64)
+        static BOOL WINAPI CtrlHandler(DWORD type);
+#endif
+
     protected:
         vector<jthread> workers_;
         jthread timeoutThread_;
@@ -133,6 +140,11 @@ namespace uranus::eventloop {
         array<vector<TimerNode>, detail::kTimerNearSize> near_;
         array<array<vector<TimerNode>, detail::kTimerLevelSize>, 4> levels_;
 #pragma endregion
+
+#if defined(_WIN32) || defined(_WIN64)
+        inline static std::atomic<DWORD> kStopSignal = MAXDWORD;
+        inline static HANDLE kStopEvent = nullptr;
+#endif
     };
 }
 
@@ -160,6 +172,10 @@ namespace uranus::eventloop {
                 th.join();
             }
         }
+
+#if defined(_WIN32) || defined(_WIN64)
+        SetConsoleCtrlHandler(&DefaultEventLoop::CtrlHandler, FALSE);
+#endif
     }
 
     template<class Ex>
@@ -179,6 +195,30 @@ namespace uranus::eventloop {
             if (initialed_.test_and_set(memory_order_acq_rel))
                 return;
 
+#if defined(_WIN32) || defined(_WIN64)
+            kStopSignal.store(MAXDWORD, memory_order_release);
+            kStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+
+            if (kStopEvent == nullptr) {
+                const auto error = GetLastError();
+                initialed_.clear(memory_order_release);
+
+                SPDLOG_CRITICAL("CreateEventW failed with error {}", error);
+                exit(error);
+            }
+
+            if (!SetConsoleCtrlHandler(&DefaultEventLoop::CtrlHandler, TRUE)) {
+                const auto error = GetLastError();
+
+                CloseHandle(kStopEvent);
+                kStopEvent = nullptr;
+                initialed_.clear(memory_order_release);
+
+                SPDLOG_CRITICAL("SetConsoleCtrlHandler failed with error {}", error);
+                exit(error);
+            }
+#endif
+
             workers_.reserve(num);
             for (int idx = 0; idx < num; idx++) {
                 workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
@@ -191,7 +231,24 @@ namespace uranus::eventloop {
             });
         }
 
-        // this->workerLoop(stopSource_.get_token(), weight[num - 1]);
+#if defined(_WIN32) || defined(_WIN64)
+        const DWORD result = WaitForSingleObject(kStopEvent, INFINITE);
+        if (result != WAIT_OBJECT_0) {
+            const auto error = GetLastError();
+            SPDLOG_CRITICAL("WaitForSingleObject failed with error {}", error);
+            exit(error);
+        }
+
+        switch (kStopSignal.load(memory_order_acquire)) {
+            case CTRL_C_EVENT:
+            case CTRL_BREAK_EVENT: {
+                // FIXME: 以后使用注册的lambda回调
+                shutdownGracefully();
+            }
+            break;
+            default: break;
+        }
+#endif
     }
 
     // template<class Ex>
@@ -689,4 +746,19 @@ namespace uranus::eventloop {
 
         SPDLOG_INFO("EventLoop[{}] timer exits", this->id());
     }
+
+#if defined(_WIN32) || defined(_WIN64)
+    template<class Ex>
+    BOOL WINAPI DefaultEventLoop<Ex>::CtrlHandler(const DWORD type) {
+        switch (type) {
+            case CTRL_C_EVENT:
+            case CTRL_BREAK_EVENT: {
+                kStopSignal.store(type, memory_order_release);
+                SetEvent(kStopEvent);
+                return TRUE;
+            }
+            default: return FALSE;
+        }
+    }
+#endif
 }
