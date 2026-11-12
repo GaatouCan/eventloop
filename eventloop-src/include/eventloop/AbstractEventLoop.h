@@ -137,7 +137,7 @@ namespace uranus::eventloop {
             return;
 
         lock_guard lock{exec_mtx_};
-        executors_.try_emplace(exec->id(), exec);
+        executors_.insert_or_assign(exec->id(), exec);
     }
 
     template<ExecutorType Ex>

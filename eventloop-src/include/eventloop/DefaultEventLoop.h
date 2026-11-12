@@ -315,11 +315,8 @@ namespace uranus::eventloop {
                 return;
             }
 
-            // 按标识去重，重复注册不能覆盖已有执行器。
-            const auto [it, inserted] = this->executors_.try_emplace(exec->id(), exec);
-            if (!inserted) {
-                return;
-            }
+            // 按唯一标识写入注册表，保留迭代器用于注册失败时回滚。
+            const auto it = this->executors_.insert_or_assign(exec->id(), exec).first;
 
             // 比较失败会更新旧值，重试时保留并发置入的脏标记，不能覆盖终止状态。
             // 成功发布初始化位后，工作线程通过获取语义读取启动前完成的配置。

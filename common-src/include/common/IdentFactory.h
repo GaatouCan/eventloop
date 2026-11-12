@@ -2,8 +2,10 @@
 
 #include <atomic>
 #include <concepts>
+#include <limits>
 #include <mutex>
 #include <set>
+#include <stdexcept>
 
 namespace uranus::common {
 
@@ -59,6 +61,10 @@ namespace uranus::common {
             return result;
         }
 
+        // 仅在需要新编号时持锁检查上限，避免递增回绕后重复使用旧标识。
+        if (next_.load() == (std::numeric_limits<T>::max)()) {
+            throw std::overflow_error("IdentFactory ID space exhausted");
+        }
         return next_.fetch_add(1);
     }
 

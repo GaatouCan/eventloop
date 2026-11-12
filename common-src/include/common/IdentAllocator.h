@@ -4,6 +4,8 @@
 #include <atomic>
 #include <mutex>
 #include <concepts>
+#include <limits>
+#include <stdexcept>
 
 
 namespace uranus::common {
@@ -56,21 +58,32 @@ namespace uranus::common {
     Type IdentAllocator<Type, bConcurrent>::acquireID() {
         if constexpr (bConcurrent) {
             std::unique_lock lock{mtx_};
-            ++usage_;
             if (const auto iter = recycled_.begin(); iter != recycled_.end()) {
                 const auto res = *iter;
                 recycled_.erase(iter);
+                ++usage_;
                 return res;
             }
+
+            // 回收池为空才检查上限；检查和递增共用此锁，失败时不增加使用计数。
+            if (next_.load() == (std::numeric_limits<Type>::max)()) {
+                throw std::overflow_error("IdentAllocator ID space exhausted");
+            }
+            ++usage_;
             return next_++;
         }
         else {
-            ++usage_;
             if (const auto iter = recycled_.begin(); iter != recycled_.end()) {
                 const auto res = *iter;
                 recycled_.erase(iter);
+                ++usage_;
                 return res;
             }
+
+            if (next_ == (std::numeric_limits<Type>::max)()) {
+                throw std::overflow_error("IdentAllocator ID space exhausted");
+            }
+            ++usage_;
             return next_++;
         }
     }
