@@ -88,9 +88,9 @@ namespace uranus::eventloop {
         ConcurrentQueue<ExecutableType> queue_;
 
         // 可由不同工作线程接续使用，但执行与清理必须串行，不能并发复用。
-        moodycamel::ConsumerToken consumer_token_;
+        moodycamel::ConsumerToken consumerToken_;
 
         // 启动前必须设置，启动后不再修改；工厂可能在调用线程或计时线程执行。
-        TimeoutCallback timeout_cb_;
+        TimeoutCallback timeoutCallback_;
     };
 }

@@ -12,7 +12,7 @@ namespace uranus::eventloop {
     DefaultExecutor<Ex>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor<ExecutableType>(loop, id),
           state_(0),
-          consumer_token_(queue_) {
+          consumerToken_(queue_) {
         assert(this->getDefaultEventLoop() != nullptr);
     }
 
@@ -25,7 +25,7 @@ namespace uranus::eventloop {
     void DefaultExecutor<Ex>::start() {
         using detail::DefaultExecutorFlag;
 
-        assert(timeout_cb_ != nullptr);
+        assert(timeoutCallback_ != nullptr);
 
         // 初始化位和终止位都不可逆，重复启动或先停机后启动均不再注册。
         if (state_.load(std::memory_order_acquire) & ((unsigned)DefaultExecutorFlag::kInitialed | (unsigned)DefaultExecutorFlag::kTerminated)
@@ -77,12 +77,12 @@ namespace uranus::eventloop {
     void DefaultExecutor<Ex>::expiresAfter(int64_t tick, int64_t id) {
         auto *loop = this->getDefaultEventLoop();
         if (tick <= 0) {
-            ExecutableType elem = std::invoke(timeout_cb_, id, loop->getCurrentTick());
+            ExecutableType elem = std::invoke(timeoutCallback_, id, loop->getCurrentTick());
             this->execute(std::move(elem));
             return;
         }
 
-        loop->expiresAfter(this->shared_from_this(), tick, id);
+        loop->expiresAfter(this->id(), tick, id);
     }
 
     template<class Ex>
@@ -90,12 +90,12 @@ namespace uranus::eventloop {
         auto *loop = this->getDefaultEventLoop();
 
         if (const uint32_t cur = loop->getCurrentTick(); tick <= static_cast<int64_t>(cur)) {
-            ExecutableType elem = std::invoke(timeout_cb_, id, cur);
+            ExecutableType elem = std::invoke(timeoutCallback_, id, cur);
             this->execute(std::move(elem));
             return;
         }
 
-        loop->expiresAt(this->shared_from_this(), tick, id);
+        loop->expiresAt(this->id(), tick, id);
     }
 
     template<class Ex>
@@ -110,7 +110,7 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultExecutor<Ex>::onTimeout(TimeoutCallback &&func) {
-        timeout_cb_ = std::move(func);
+        timeoutCallback_ = std::move(func);
     }
 
     template<class Ex>
@@ -124,7 +124,7 @@ namespace uranus::eventloop {
         // 局部缓冲支持嵌套调度，并在批次结束时释放未被移走的任务资源。
         std::array<ExecutableType, kMaxBatchSize> bulk{};
 
-        const size_t num = queue_.try_dequeue_bulk(consumer_token_, bulk.begin(), count);
+        const size_t num = queue_.try_dequeue_bulk(consumerToken_, bulk.begin(), count);
 
         SPDLOG_TRACE("Executor[{:p}] dequeue {} element(s)",
             static_cast<const void *>(this),
@@ -157,7 +157,7 @@ namespace uranus::eventloop {
         while (ret) {
             // 每个任务在本轮循环结束时销毁，避免资源一直保留到清理结束。
             ExecutableType item;
-            if (ret = queue_.try_dequeue(consumer_token_, item); ret) {
+            if (ret = queue_.try_dequeue(consumerToken_, item); ret) {
                 SPDLOG_TRACE("Executor[{:p}] dispose element...",
                     static_cast<const void *>(this)
                 );

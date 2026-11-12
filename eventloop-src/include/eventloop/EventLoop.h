@@ -32,6 +32,8 @@ namespace uranus::eventloop {
 
         DISABLE_COPY_MOVE(EventLoop)
 
+        [[nodiscard]] virtual int32_t id() const = 0;
+
         virtual void run(int num) = 0;
         virtual void start(int num) = 0;
 
@@ -40,12 +42,10 @@ namespace uranus::eventloop {
 
         [[nodiscard]] virtual bool isRunning() const = 0;
 
-        // [[nodiscard]] virtual vector<shared_ptr<ExecutorType>> getAllExecutors() const = 0;
-
     protected:
         [[nodiscard]] virtual uint32_t getCurrentTick() const = 0;
 
-        virtual void expiresAfter(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
-        virtual void expiresAt(const shared_ptr<ExecutorType> &exec, int64_t tick, int64_t tid) = 0;
+        virtual void expiresAfter(const ExecutorID &eid, int64_t tick, int64_t tid) = 0;
+        virtual void expiresAt(const ExecutorID &eid, int64_t tick, int64_t tid) = 0;
     };
 }

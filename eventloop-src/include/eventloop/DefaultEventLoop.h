@@ -14,7 +14,6 @@
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <set>
 #include <stdexcept>
 #include <stop_token>
 #include <thread>
@@ -90,7 +89,7 @@ namespace uranus::eventloop {
 
     private:
         struct TimerNode final {
-            weak_ptr<ExecutorType> exec;
+            ExecutorID eid = kInvalidExecutorID;
             int64_t tid = -1;
             uint32_t expired = 0;
         };
@@ -109,10 +108,8 @@ namespace uranus::eventloop {
         void emplace(const shared_ptr<ExecutorType> &exec) override;
 
         uint32_t getCurrentTick() const override;
-        void expiresAfter(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
-        void expiresAt(const shared_ptr<Executor<ExecutableType>> &exec, int64_t tick, int64_t tid) override;
-
-        // void OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) override;
+        void expiresAfter(const ExecutorID &eid, int64_t tick, int64_t tid) override;
+        void expiresAt(const ExecutorID &eid, int64_t tick, int64_t tid) override;
 
     private:
         bool enqueue(const shared_ptr<ExecutorType> &exec);
@@ -277,8 +274,8 @@ namespace uranus::eventloop {
 
             {
                 // 注册也在此锁内检查停机，扫描覆盖所有已提交注册的执行器。
-                lock_guard exec_lock{this->exec_mtx_};
-                for (const auto &[id, exec]: this->executors_) {
+                lock_guard exec_lock{this->execMutex_};
+                for (const auto &[id, exec]: this->execMap_) {
                     // 只追加终止位，保留并发提交的脏标记和工作线程的执行权。
                     const auto previous = exec->state_.fetch_or(static_cast<unsigned>(DefaultExecutorFlag::kTerminated), std::memory_order_acq_rel);
                     // 已排队的复用原节点；正在执行的由所属线程在批次结束后补清理节点。
@@ -303,7 +300,7 @@ namespace uranus::eventloop {
         unsigned previous;
         {
             // 注册提交与停机扫描共用注册表锁，使二者形成明确的先后顺序。
-            lock_guard lock{this->exec_mtx_};
+            lock_guard lock{this->execMutex_};
 
             // 停机扫描之后的注册必须拒绝；检查通过后，停机扫描会等待本次注册完成。
             if (stop_source_.stop_requested()) {
@@ -316,7 +313,7 @@ namespace uranus::eventloop {
             }
 
             // 按唯一标识写入注册表，保留迭代器用于注册失败时回滚。
-            const auto it = this->executors_.insert_or_assign(exec->id(), exec).first;
+            const auto it = this->execMap_.insert_or_assign(exec->id(), exec).first;
 
             // 比较失败会更新旧值，重试时保留并发置入的脏标记，不能覆盖终止状态。
             // 成功发布初始化位后，工作线程通过获取语义读取启动前完成的配置。
@@ -327,7 +324,7 @@ namespace uranus::eventloop {
             ) {
                 if (previous & static_cast<unsigned>(DefaultExecutorFlag::kTerminated)) {
                     // 注册尚未向锁外提交，终止先发生时撤销记录，不安排清理。
-                    this->executors_.erase(it);
+                    this->execMap_.erase(it);
                     return;
                 }
             }
@@ -353,17 +350,16 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::expiresAfter(
-        const shared_ptr<Executor<ExecutableType>> &exec,
+        const ExecutorID &eid,
         const int64_t tick,
         const int64_t tid
     ) {
         using namespace detail;
 
-        if (tick <= 0 || stop_source_.stop_requested())
+        if (eid.loop != this->id_)
             return;
 
-        const auto target = std::dynamic_pointer_cast<ExecutorType>(exec);
-        if (target == nullptr)
+        if (tick <= 0 || stop_source_.stop_requested())
             return;
 
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick, std::numeric_limits<int32_t>::max()));
@@ -372,8 +368,8 @@ namespace uranus::eventloop {
         // 启动前当前刻度为零，计时线程启动后才开始推进。
         lock_guard lock{timer_mtx_};
 
-        TimerNode timer{
-            .exec = target,
+        TimerNode timer {
+            .eid = eid,
             .tid = tid,
             .expired = cur_time_ + delta
         };
@@ -399,17 +395,16 @@ namespace uranus::eventloop {
 
     template<class Ex>
     void DefaultEventLoop<Ex>::expiresAt(
-        const shared_ptr<Executor<ExecutableType>> &exec,
+        const ExecutorID &eid,
         const int64_t tick,
         const int64_t tid
     ) {
         using namespace detail;
 
-        if (tick <= 0 || stop_source_.stop_requested())
+        if (eid.loop != this->id_)
             return;
 
-        const auto target = std::dynamic_pointer_cast<ExecutorType>(exec);
-        if (target == nullptr)
+        if (tick <= 0 || stop_source_.stop_requested())
             return;
 
         // 到期判断与选槽使用同一份当前刻度，不能让计时线程在两者之间推进。
@@ -420,15 +415,19 @@ namespace uranus::eventloop {
             // 任务工厂可能重入事件循环，调用前必须释放时间轮锁。
             lock.unlock();
 
-            ExecutableType elem = std::invoke(target->timeout_cb_, tid, cur);
+            const auto target = this->find(eid);
+            if (target == nullptr)
+                return;
+
+            ExecutableType elem = std::invoke(target->timeoutCallback_, tid, cur);
             target->execute(std::move(elem));
             return;
         }
 
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(cur_time_), std::numeric_limits<int32_t>::max()));
 
-        TimerNode timer{
-            .exec = target,
+        TimerNode timer {
+            .eid = eid,
             .tid = tid,
             .expired = cur_time_ + delta
         };
@@ -451,35 +450,6 @@ namespace uranus::eventloop {
 
         levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
     }
-
-    // template<class Ex>
-    // void DefaultEventLoop<Ex>::OnConsoleSignal(const std::set<int> &signals, ConsolSignalHandler &&handler) {
-    //     if (initialed_.test(std::memory_order_acquire)) {
-    //         assert(false && "Signal handler must be registered before the event loop starts.");
-    //         SPDLOG_WARN("EventLoop[{:p}] ignore signal handler registered after startup", static_cast<const void *>(this));
-    //         return;
-    //     }
-    //
-    //     if (!handler) {
-    //         SPDLOG_WARN("EventLoop[{:p}] ignore empty signal handler", static_cast<const void *>(this));
-    //         return;
-    //     }
-    //
-    //     const auto idx = ctrl_cb_.size();
-    //     ctrl_cb_.emplace_back(std::move(handler));
-    //
-    //     for (const auto &sig : signals) {
-    //         if (const auto it = signal_map_.find(sig); it != signal_map_.end()) {
-    //             // 重复注册：路由到最新 handler，旧的保留在 ctrl_cb_ 中不回收。
-    //             SPDLOG_WARN(
-    //                 "EventLoop[{:p}] listen signal[{}] repeated, handler[{}] replaces handler[{}]",
-    //                 static_cast<const void *>(this), sig, idx, it->second);
-    //             it->second = idx;
-    //             continue;
-    //         }
-    //         signal_map_.emplace(sig, idx);
-    //     }
-    // }
 
     template<class Ex>
     bool DefaultEventLoop<Ex>::enqueue(const shared_ptr<ExecutorType> &exec) {
@@ -729,20 +699,39 @@ namespace uranus::eventloop {
                     expired.swap(slot);
                 }
 
-                // 锁外提升弱引用并构造任务，避免任务工厂重入时死锁。
-                // 时间轮不持有执行器强引用，已销毁或停机的执行器直接跳过。
+                // 先批量解析到期执行器，再在注册表锁外构造并提交任务。
                 if (!expired.empty()) {
-                    for (const auto &timer : expired) {
-                        const auto exec = timer.exec.lock();
+                    struct Result {
+                        shared_ptr<ExecutorType> exec;
+                        int64_t tid = -1;
+                        uint32_t expired = 0;
+                    };
 
-                        if (exec == nullptr || !exec->isRunning() || !exec->timeout_cb_)
-                            continue;
+                    vector<Result> result;
+                    result.reserve(expired.size());
 
-                        ExecutableType elem = std::invoke(exec->timeout_cb_, timer.tid, timer.expired);
-                        exec->execute(std::move(elem));
+                    {
+                        // 一次共享加锁完成本批查找，复制强引用以保证解锁后的对象生命周期。
+                        shared_lock lock{this->execMutex_};
+                        for (const auto &timer : expired) {
+                            const auto it = this->execMap_.find(timer.eid);
+                            if (it == this->execMap_.end()) {
+                                continue;
+                            }
+                            result.push_back({it->second, timer.tid, timer.expired});
+                        }
                     }
 
-                    // 释放本轮弱引用，并保持下次换槽时到期缓冲为空。
+                    // 回调可能重入事件循环；调用前已释放时间轮锁和注册表锁。
+                    for (const auto &res : result) {
+                        if (!res.exec->isRunning() || !res.exec->timeoutCallback_)
+                            continue;
+
+                        ExecutableType elem = std::invoke(res.exec->timeoutCallback_, res.tid, res.expired);
+                        res.exec->execute(std::move(elem));
+                    }
+
+                    // 保持下次交换到期槽时缓冲区为空，强引用随本批结果销毁。
                     expired.clear();
                 }
             }

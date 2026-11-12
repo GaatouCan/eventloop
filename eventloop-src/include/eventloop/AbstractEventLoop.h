@@ -49,34 +49,34 @@ namespace uranus::eventloop {
         AbstractEventLoop();
         ~AbstractEventLoop() override;
 
+        [[nodiscard]] int32_t id() const override;
+
         template<class LoopType, class T, class... Args>
         shared_ptr<kClearType<T>> buildExecutor(Args &&... args);
 
-        // [[nodiscard]] vector<shared_ptr<Executor<ExecutableType>>> getAllExecutors() const override;
+        [[nodiscard]] shared_ptr<ExecutorType> find(const ExecutorID &id);
 
     protected:
-        // [[nodiscard]] shared_ptr<ExecutorType> randomExecutor() const;
-
         virtual void emplace(const shared_ptr<ExecutorType> &exec);
 
-        virtual void remove(const shared_ptr<ExecutorType> &exec);
-        virtual void remove(ExecutorType *exec);
         virtual void remove(const ExecutorID &id);
+        virtual void remove(ExecutorType *exec);
+        virtual void remove(const shared_ptr<ExecutorType> &exec);
 
     private:
-        const int32_t loop_id_;
-        IdentAllocator<int32_t, true> id_alloc_;
+        const int32_t id_;
+        IdentAllocator<int32_t, true> idAlloc_;
 
     protected:
         // 保护注册表及其强引用，持锁期间不能调用派生类清理逻辑。
-        mutable shared_mutex exec_mtx_;
-        flat_hash_map<ExecutorID, shared_ptr<ExecutorType>> executors_;
+        mutable shared_mutex execMutex_;
+        flat_hash_map<ExecutorID, shared_ptr<ExecutorType>> execMap_;
     };
 
     template<ExecutorType Ex>
     AbstractEventLoop<Ex>::AbstractEventLoop()
-        : loop_id_(detail::EventLoopIdentFactory::instance()->acquireID()),
-          id_alloc_(1) {
+        : id_(detail::EventLoopIdentFactory::instance()->acquireID()),
+          idAlloc_(1) {
         static_assert(std::derived_from<ExecutorType, Executor<ExecutableType>>);
         SPDLOG_INFO("EventLoop[{:p}] created", static_cast<const void *>(this));
     }
@@ -86,14 +86,19 @@ namespace uranus::eventloop {
         SPDLOG_INFO("EventLoop[{:p}] destroyed", static_cast<const void *>(this));
     }
 
+    template<ExecutorType Exec>
+    int32_t AbstractEventLoop<Exec>::id() const {
+        return id_;
+    }
+
     template<ExecutorType Ex>
     template<class LoopType, class T, class... Args>
     shared_ptr<kClearType<T>> AbstractEventLoop<Ex>::buildExecutor(Args &&...args) {
         static_assert(std::derived_from<kClearType<T>, ExecutorType>);
         static_assert(std::derived_from<LoopType, EventLoop<ExecutableType>>);
 
-        const int32_t idx = id_alloc_.acquireID();
-        const ExecutorID id(loop_id_, idx);
+        const int32_t idx = idAlloc_.acquireID();
+        const ExecutorID id(id_, idx);
 
         auto *self = dynamic_cast<LoopType *>(this);
         if (self == nullptr) {
@@ -107,13 +112,24 @@ namespace uranus::eventloop {
         return exec;
     }
 
+    template<ExecutorType Exec>
+    shared_ptr<typename AbstractEventLoop<Exec>::ExecutorType> AbstractEventLoop<Exec>::find(const ExecutorID &id) {
+        // 在共享锁内查找并复制强引用，保证解锁后执行器仍然存活。
+        shared_lock lock{execMutex_};
+        const auto it = execMap_.find(id);
+        if (it == execMap_.end()) {
+            return nullptr;
+        }
+        return it->second;
+    }
+
     template<ExecutorType Ex>
     void AbstractEventLoop<Ex>::emplace(const shared_ptr<ExecutorType> &exec) {
         if (exec == nullptr)
             return;
 
-        lock_guard lock{exec_mtx_};
-        executors_.insert_or_assign(exec->id(), exec);
+        lock_guard lock{execMutex_};
+        execMap_.insert_or_assign(exec->id(), exec);
     }
 
     template<ExecutorType Ex>
@@ -126,8 +142,8 @@ namespace uranus::eventloop {
 
         {
             // 先在锁内注销，再释放锁执行清理，避免清理回调重入注册表时死锁。
-            lock_guard lock{exec_mtx_};
-            count = executors_.erase(id);
+            lock_guard lock{execMutex_};
+            count = execMap_.erase(id);
         }
 
         // 只有实际移除成功的线程负责清理，避免重复注销导致重复清理。
@@ -150,11 +166,11 @@ namespace uranus::eventloop {
 
         {
             // 注销前先取得强引用，保证释放注册表锁后对象仍然存活。
-            lock_guard lock{exec_mtx_};
-            const auto it = executors_.find(id);
-            if (it != executors_.end()) {
+            lock_guard lock{execMutex_};
+            const auto it = execMap_.find(id);
+            if (it != execMap_.end()) {
                 ptr = it->second;
-                executors_.erase(it);
+                execMap_.erase(it);
             }
         }
 
