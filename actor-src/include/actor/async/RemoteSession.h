@@ -83,6 +83,9 @@ namespace uranus::actor::async {
 
         template<typename Handler>
         void RemoteCallOperate<Handler>::cancel(const error_code ec) noexcept {
+            if (completed_)
+                return;
+
             cancelled_ = true;
             this->dispatch(nullptr, ec ? ec : AsyncErrorCode::kOperationCanceled);
         }
