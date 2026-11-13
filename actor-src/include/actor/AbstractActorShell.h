@@ -67,7 +67,7 @@ namespace uranus::actor {
     };
 
     template<class Derived, class... Args>
-        requires std::derived_from<Derived, ActorShellPipeline>
+    requires std::derived_from<Derived, ActorShellPipeline>
     void AbstractActorShell::setPipeline(Args &&... args) {
         if (pipeline_ != nullptr)
             return;
