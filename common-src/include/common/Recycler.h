@@ -18,7 +18,6 @@ namespace uranus::common {
     using std::unique_ptr;
     using std::make_unique;
     using std::vector;
-    using std::stack;
     using std::shared_mutex;
     using std::unique_lock;
     using std::shared_lock;
@@ -42,8 +41,8 @@ namespace uranus::common {
             using Type = kClearType<T>;
 
             Recycler<Type> *const recycler;
-            stack<RecyclerElement<Type>, vector<RecyclerElement<Type>>> stack;
-            ThreadID tid;
+            std::stack<RecyclerElement<Type>, vector<RecyclerElement<Type>>> stack;
+            std::thread::id tid;
             int64_t usage;
 
             ThreadLocalData() = delete;

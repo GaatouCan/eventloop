@@ -2,8 +2,12 @@
 
 #include "common.export.h"
 
-#include <type_traits>
 #include <new>
+#include <type_traits>
+
+#ifdef __linux__
+#include <cstddef>
+#endif
 
 
 namespace uranus::common {
