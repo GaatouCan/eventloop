@@ -19,6 +19,18 @@ namespace uranus::actor::async {
         }
     }
 
+    void AsyncActorShell::discardAsyncOperate(const int64_t id) {
+        if (operateMap_.erase(id) > 0) {
+            discardSet_.insert(id);
+        }
+    }
+
+    void AsyncActorShell::recycleOperateID(const int64_t id) {
+        if (discardSet_.erase(id) > 0) {
+            idAlloc_.recycleID(id);
+        }
+    }
+
     void AsyncActorShell::dispose() {
         for (auto &op: operateMap_ | std::views::values) {
             if (op != nullptr) {

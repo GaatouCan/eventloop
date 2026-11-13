@@ -15,6 +15,8 @@ namespace uranus::actor::async {
         return "";
     }
 
-    AsyncOperate::AsyncOperate() = default;
+    AsyncOperate::AsyncOperate() {
+    }
+
     AsyncOperate::~AsyncOperate() = default;
 }

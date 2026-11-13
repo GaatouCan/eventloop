@@ -59,8 +59,13 @@ namespace uranus::actor::async {
             void cancel(error_code ec) noexcept override;
             void dispatch(PackageUnique &&pkg, std::error_code ec) override;
 
+            [[nodiscard]] bool cancelled() const noexcept override;
+            [[nodiscard]] bool completed() const noexcept override;
+
         private:
             Handler handler_;
+
+            bool cancelled_;
             bool completed_;
         };
 
@@ -68,6 +73,7 @@ namespace uranus::actor::async {
         RemoteCallOperate<Handler>::RemoteCallOperate(BaseRemoteSession *sess, Handler &&handler)
             : BaseRemoteCallOperate(sess),
               handler_(std::move(handler)),
+              cancelled_(false),
               completed_(false) {
         }
 
@@ -77,6 +83,7 @@ namespace uranus::actor::async {
 
         template<typename Handler>
         void RemoteCallOperate<Handler>::cancel(const error_code ec) noexcept {
+            cancelled_ = true;
             this->dispatch(nullptr, ec ? ec : AsyncErrorCode::kOperationCanceled);
         }
 
@@ -90,6 +97,16 @@ namespace uranus::actor::async {
             }
 
             std::invoke(std::move(handler_), std::move(pkg), ec);
+        }
+
+        template<typename Handler>
+        bool RemoteCallOperate<Handler>::cancelled() const noexcept {
+            return cancelled_;
+        }
+
+        template<typename Handler>
+        bool RemoteCallOperate<Handler>::completed() const noexcept {
+            return completed_;
         }
     }
 }

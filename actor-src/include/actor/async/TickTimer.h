@@ -52,8 +52,13 @@ namespace uranus::actor::async {
             void cancel(error_code ec) noexcept override;
             void dispatch(uint32_t tick, error_code ec) override;
 
+            [[nodiscard]] bool cancelled() const noexcept override;
+            [[nodiscard]] bool completed() const noexcept override;
+
         private:
             Handler handler_;
+
+            bool cancelled_;
             bool completed_;
         };
 
@@ -61,6 +66,7 @@ namespace uranus::actor::async {
         AsyncWaitOperate<Handler>::AsyncWaitOperate(BaseTickTimer *timer, Handler &&handler)
             : BaseAsyncWaitOperate(timer),
               handler_(std::move(handler)),
+              cancelled_(false),
               completed_(false) {
         }
 
@@ -70,6 +76,7 @@ namespace uranus::actor::async {
 
         template<typename Handler>
         void AsyncWaitOperate<Handler>::cancel(const error_code ec) noexcept {
+            cancelled_ = true;
             this->dispatch(0, ec ? ec : AsyncErrorCode::kOperationCanceled);
         }
 
@@ -83,6 +90,16 @@ namespace uranus::actor::async {
             }
 
             std::invoke(std::move(handler_), tick, ec);
+        }
+
+        template<typename Handler>
+        bool AsyncWaitOperate<Handler>::cancelled() const noexcept {
+            return cancelled_;
+        }
+
+        template<typename Handler>
+        bool AsyncWaitOperate<Handler>::completed() const noexcept {
+            return completed_;
         }
     }
 }

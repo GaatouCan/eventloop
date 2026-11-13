@@ -2,6 +2,7 @@
 
 #include "actor/actor.export.h"
 
+#include <cstdint>
 #include <system_error>
 #include <common/noncopy.h>
 
@@ -49,5 +50,8 @@ namespace uranus::actor::async {
         DISABLE_COPY_MOVE(AsyncOperate)
 
         virtual void cancel(error_code = AsyncErrorCode::kOperationCanceled) noexcept = 0;
+
+        [[nodiscard]] virtual bool cancelled() const noexcept = 0;
+        [[nodiscard]] virtual bool completed() const noexcept = 0;
     };
 }

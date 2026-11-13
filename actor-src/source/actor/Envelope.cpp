@@ -61,8 +61,8 @@ namespace uranus::actor {
         Envelope evl;
 
         evl.type = EnvelopeType::kTimeout;
-        evl.source = tid;
-        evl.extend = tick;
+        evl.extend = tid;
+        evl.payload = tick;
 
         return evl;
     }

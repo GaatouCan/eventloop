@@ -5,12 +5,14 @@
 
 #include <common/IdentAllocator.h>
 #include <absl/container/flat_hash_map.h>
+#include <absl/container/flat_hash_set.h>
 
 
 namespace uranus::actor::async {
 
     using common::IdentAllocator;
     using absl::flat_hash_map;
+    using absl::flat_hash_set;
     using std::unique_ptr;
     using std::make_unique;
 
@@ -29,6 +31,8 @@ namespace uranus::actor::async {
         AsyncOperate *findAsyncOperate(int64_t id) const;
 
         void releaseAsyncOperate(int64_t id);
+        void discardAsyncOperate(int64_t id);
+        void recycleOperateID(int64_t id);
 
     protected:
         void dispose() override;
@@ -38,6 +42,7 @@ namespace uranus::actor::async {
     private:
         IdentAllocator<int64_t, false> idAlloc_;
         flat_hash_map<int64_t, unique_ptr<AsyncOperate>> operateMap_;
+        flat_hash_set<int64_t> discardSet_;
     };
 
     template<class Operate, class... Args>

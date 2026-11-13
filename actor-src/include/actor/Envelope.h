@@ -42,7 +42,7 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        std::variant<PackageUnique, Runnable, ActorTask> payload;
+        std::variant<Runnable, PackageUnique, uint32_t, ActorTask> payload;
 
         static Envelope fromPackage(
             int32_t flag,
