@@ -69,7 +69,7 @@ namespace uranus::actor::async {
         }
 
         template<typename Handler>
-        void AsyncWaitOperate<Handler>::cancel(error_code ec) noexcept {
+        void AsyncWaitOperate<Handler>::cancel(const error_code ec) noexcept {
             this->dispatch(0, ec ? ec : AsyncErrorCode::kOperationCanceled);
         }
 
