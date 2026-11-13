@@ -61,7 +61,7 @@ add_subdirectory(pipeline-src)
 add_subdirectory(eventloop-src)
 add_subdirectory(network-src)
 add_subdirectory(actor-src)
-#add_subdirectory(runtime-src)
+add_subdirectory(runtime-src)
 
 if (BUILD_TESTING)
     add_subdirectory(tests/eventloop)
