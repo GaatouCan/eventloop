@@ -3,28 +3,49 @@
 
 #include <csignal>
 #include <iostream>
+#include <absl/functional/any_invocable.h>
 
 namespace {
     using uranus::eventloop::DefaultEventLoop;
     using uranus::eventloop::DefaultExecutor;
     using uranus::eventloop::ExecutorID;
+    using absl::AnyInvocable;
+    using Runnable = AnyInvocable<void()>;
 
-    class TestExecutor final : public DefaultExecutor<int> {
+    class RunnableEventLoop final : public DefaultEventLoop<Runnable> {
+
     public:
-        TestExecutor(EventLoopType *loop, const ExecutorID &id)
+        RunnableEventLoop() {}
+        ~RunnableEventLoop() override {}
+    };
+
+    class RunnableExecutor final : public DefaultExecutor<Runnable> {
+
+    public:
+        RunnableExecutor(RunnableEventLoop *loop, const ExecutorID &id)
             : DefaultExecutor(loop, id) {
-            DefaultExecutor::onTimeout([](int64_t, uint32_t) { return 0; });
+            DefaultExecutor::onTimeout([](int64_t, uint32_t tick) {
+                return [] {
+                    std::cout << "onTimeout" << std::endl;
+                };
+            });
         }
 
+        ~RunnableExecutor() override {}
+
     protected:
-        void handleExecutable(int &&) noexcept override {}
-        void disposeExecutable(int &&) noexcept override {}
+        void handleExecutable(Runnable &&elem) noexcept override {
+            std::invoke(elem);
+        }
+
+        void disposeExecutable(Runnable &&elem) noexcept override {
+
+        }
     };
 
     TEST(DefaultEventLoopTest, FindsExecutorAfterRegistration) {
-        using Loop = DefaultEventLoop<int>;
-        Loop loop;
-        const auto executor = loop.buildExecutor<Loop, TestExecutor>();
+        RunnableEventLoop loop;
+        const auto executor = loop.buildExecutor<RunnableEventLoop, RunnableExecutor>();
 
         EXPECT_EQ(loop.findExecutor(executor->id()), nullptr);
         EXPECT_EQ(loop.find(executor->id()), nullptr);
@@ -40,7 +61,7 @@ namespace {
         bool received = false;
 
         {
-            DefaultEventLoop<int> loop;
+            RunnableEventLoop loop;
 
             loop.onSignal({SIGINT}, [&] {
                 received = true;

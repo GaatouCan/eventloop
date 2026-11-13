@@ -56,4 +56,14 @@ namespace uranus::actor {
 
         return evl;
     }
+
+    Envelope Envelope::fromTimeout(const int64_t tid, const uint32_t tick) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kTimeout;
+        evl.source = tid;
+        evl.extend = tick;
+
+        return evl;
+    }
 }
