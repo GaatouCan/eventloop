@@ -50,6 +50,10 @@ namespace uranus::actor {
         this->execute(std::move(evl));
     }
 
+    void AbstractActorShell::runInThread(Runnable &&func) {
+        this->execute(Envelope::fromRunnable(std::move(func)));
+    }
+
     void AbstractActorShell::sendPackage(
         const int flag,
         const int64_t target,

@@ -19,6 +19,7 @@ namespace uranus::actor {
         ~ActorShell() override;
 
         virtual void pushEnvelope(Envelope &&) = 0;
+        virtual void runInThread(Runnable &&) = 0;
 
         [[nodiscard]] virtual BaseActor *getActor() const = 0;
     };

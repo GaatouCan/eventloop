@@ -47,6 +47,7 @@ namespace uranus::actor {
         void start() override;
 
         void pushEnvelope(Envelope &&evl) override;
+        void runInThread(Runnable &&func) override;
 
         void sendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
         void sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;

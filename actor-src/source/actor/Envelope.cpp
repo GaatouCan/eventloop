@@ -47,4 +47,13 @@ namespace uranus::actor {
 
         return evl;
     }
+
+    Envelope Envelope::fromRunnable(Runnable &&func) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kRunnable;
+        evl.payload = std::move(func);
+
+        return evl;
+    }
 }
