@@ -7,17 +7,21 @@
 
 namespace uranus::actor {
 
+    class BaseActor;
+
     using absl::AnyInvocable;
     using PackageUnique = Package::PackageUnique;
     using Runnable = AnyInvocable<void()>;
+    using ActorTask = AnyInvocable<void(BaseActor *)>;
 
     enum class EnvelopeType : uint16_t {
         kInvalid    = 0,
-        kPackage    = 1,
-        kRequest    = 2,
-        kResponse   = 3,
-        kRunnable   = 4,
+        kRunnable   = 1,
+        kPackage    = 2,
+        kRequest    = 3,
+        kResponse   = 4,
         kTimeout    = 5,
+        kTask       = 6,
     };
 
     enum class EnvelopeFlag {
@@ -38,7 +42,7 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        std::variant<PackageUnique, Runnable> payload;
+        std::variant<PackageUnique, Runnable, ActorTask> payload;
 
         static Envelope fromPackage(
             int32_t flag,
@@ -63,5 +67,7 @@ namespace uranus::actor {
         static Envelope fromRunnable(Runnable &&func);
 
         static Envelope fromTimeout(int64_t tid, uint32_t tick);
+
+        static Envelope fromTask(int32_t flag, int64_t src, ActorTask &&task);
     };
 }

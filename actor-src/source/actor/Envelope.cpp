@@ -66,4 +66,20 @@ namespace uranus::actor {
 
         return evl;
     }
+
+    Envelope Envelope::fromTask(
+        const int32_t flag,
+        const int64_t src,
+        ActorTask &&task
+    ) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kTask;
+        evl.flag = flag;
+        evl.source = src;
+        evl.extend = 0;
+        evl.payload = std::move(task);
+
+        return evl;
+    }
 }
