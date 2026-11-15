@@ -21,7 +21,8 @@ namespace uranus::actor {
         kRequest    = 3,
         kResponse   = 4,
         kTimeout    = 5,
-        kTask       = 6,
+        kRepeate    = 6,
+        kTask       = 7,
     };
 
     enum class EnvelopeFlag {
@@ -67,6 +68,8 @@ namespace uranus::actor {
         static Envelope fromRunnable(Runnable &&func);
 
         static Envelope fromTimeout(int64_t tid, uint32_t tick);
+
+        static Envelope fromRepeate(uint32_t tick);
 
         static Envelope fromTask(int32_t flag, int64_t src, ActorTask &&task);
     };

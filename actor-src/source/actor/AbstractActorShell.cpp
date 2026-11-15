@@ -11,9 +11,12 @@ namespace uranus::actor {
     using std::memory_order_release;
     using std::memory_order_acq_rel;
 
+    static constexpr auto kActorRepeatedTick = 30;
+
     AbstractActorShell::AbstractActorShell(GameWorld *world, const ExecutorID &eid)
         : DefaultExecutor(world, eid) {
         DefaultExecutor::onTimeout(&Envelope::fromTimeout);
+        DefaultExecutor::onRepeatedTick(&Envelope::fromRepeate);
     }
 
     AbstractActorShell::~AbstractActorShell() {
@@ -43,6 +46,10 @@ namespace uranus::actor {
     }
 
     void AbstractActorShell::start() {
+        if (getActor()->enableTick_) {
+            setRepeatedTick(kActorRepeatedTick);
+        }
+
         DefaultExecutor::start();
         pipeline_->fireShellActive();
     }

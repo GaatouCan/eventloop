@@ -36,6 +36,9 @@ namespace uranus::actor {
 
     private:
         ActorContext * const ctx_;
+
+    public:
+        bool enableTick_;
     };
 
     template<class T>

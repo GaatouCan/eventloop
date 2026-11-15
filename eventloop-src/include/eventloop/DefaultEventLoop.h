@@ -817,14 +817,14 @@ namespace uranus::eventloop {
         // 以单调时钟累计整刻度推进，避免每轮重新计时造成漂移。
         auto last = steady_clock::now();
 
-        struct NextRequeue {
+        struct RequeueRepeatedData {
             int64_t next = 0;
             ExecutorID eid = kInvalidExecutorID;
         };
 
         vector<TimeoutNode> expired;
         vector<RepeatedTickNode> repeated;
-        vector<NextRequeue> requeue;
+        vector<RequeueRepeatedData> requeue;
 
         while (!token.stop_requested() && !stopSource_.stop_requested()) {
             {
@@ -851,7 +851,7 @@ namespace uranus::eventloop {
 
                     // 推进刻度、级联和摘取到期槽与插入任务共用此锁。
                     // 当前刻度回绕为零时，先重新分配最高层零号槽中的任务。
-                    if (const uint32_t ct = ++curTick_;ct == 0) {
+                    if (const uint32_t ct = ++curTick_; ct == 0) {
                         vector<TimeoutNode> list;
                         list.swap(levels_[3][0]);
 
@@ -874,6 +874,7 @@ namespace uranus::eventloop {
                             levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
                         }
 
+                        // 交换定时触发堆数据
                         repeated_.swap(nextRepeated_);
                     } else {
                         uint32_t mask = kTimerNearSize;
@@ -918,8 +919,9 @@ namespace uranus::eventloop {
                     auto &slot = near_[curTick_ & kTimerNearMask];
                     expired.swap(slot);
 
+                    // 出堆所有到达的定时触发
                     while (!repeated_.empty() && repeated_.top().tick == curTick_) {
-                        const RepeatedTickNode &node = repeated_.top();
+                        const auto &node = repeated_.top();
                         repeated.push_back(node);
                         repeated_.pop();
                     }
@@ -969,6 +971,7 @@ namespace uranus::eventloop {
 
                     vector<Result> result;
                     result.reserve(repeated.size());
+                    requeue.reserve(repeated.size());
 
                     {
                         // 一次共享加锁完成本批查找，复制强引用以保证解锁后的对象生命周期。
@@ -989,7 +992,7 @@ namespace uranus::eventloop {
                         ExecutableType elem = std::invoke(res.exec->repeatedCallback_, res.tick);
                         res.exec->execute(std::move(elem));
 
-                        requeue.emplace_back(NextRequeue{
+                        requeue.emplace_back(RequeueRepeatedData{
                             .next = (int64_t)curTick_ + res.exec->repeatedTick_,
                             .eid = res.exec->id()
                         });
@@ -999,19 +1002,20 @@ namespace uranus::eventloop {
 
                     if (!requeue.empty()) {
                         unique_lock lock{this->timerMutex_};
+
                         for (const auto &temp: requeue) {
+                            RepeatedTickNode node{
+                                .tick = (uint32_t)temp.next,
+                                .eid = temp.eid
+                            };
+
                             if (temp.next > std::numeric_limits<uint32_t>::max()) {
-                                nextRepeated_.emplace(RepeatedTickNode{
-                                    .tick = (uint32_t)temp.next,
-                                    .eid = temp.eid
-                                });
+                                nextRepeated_.emplace(std::move(node));
                             } else {
-                                repeated_.emplace(RepeatedTickNode{
-                                    .tick = (uint32_t)temp.next,
-                                    .eid = temp.eid
-                                });
+                                repeated_.emplace(std::move(node));
                             }
                         }
+
                         requeue.clear();
                     }
                 }

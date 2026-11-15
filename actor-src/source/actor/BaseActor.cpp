@@ -2,8 +2,8 @@
 
 namespace uranus::actor {
     BaseActor::BaseActor(ActorContext *ctx)
-        : ctx_(ctx) {
-
+        : ctx_(ctx),
+          enableTick_(false) {
     }
 
     BaseActor::~BaseActor() = default;
