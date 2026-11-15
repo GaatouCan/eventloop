@@ -1,0 +1,95 @@
+#include "runtime/gateway/ClientInboundHandler.h"
+#include "runtime/player/PlayerManager.h"
+
+#include <actor/GameWorld.h>
+#include <actor/PackageCodec.h>
+#include <actor/player/PlayerChannel.h>
+#include <actor/player/PlayerShell.h>
+#include <network/ChannelHandlerContext.h>
+
+#include <asio/error.hpp>
+#include <spdlog/spdlog.h>
+
+
+namespace uranus::runtime {
+
+    using network::ChannelHandlerMask;
+    using actor::PlayerChannel;
+    using actor::kPlayerIDKey;
+    using actor::EnvelopeFlag;
+    using actor::Envelope;
+
+    int ClientInboundHandler::GetInboundMask() const {
+        return static_cast<int>(ChannelHandlerMask::kRead) |
+               static_cast<int>(ChannelHandlerMask::kErrorCode) |
+               static_cast<int>(ChannelHandlerMask::kException);
+    }
+
+    awaitable<void> ClientInboundHandler::ChannelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
+        const auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
+        if (ch == nullptr) {
+            co_await ctx->FireChannelRead(std::move(pkg));
+            co_return;
+        }
+
+        const auto pid_op = ch->Attribute(kPlayerIDKey);
+        if (!pid_op)
+            co_return;
+
+        const auto pid = pid_op.value();
+        shared_ptr<PlayerShell> plr;
+
+        if (!player_.expired()) {
+            plr = player_.lock();
+        } else {
+            if (const auto *plr_mgr = GET_MODULE(ch, PlayerManager)) {
+                plr = plr_mgr->Find(pid);
+                player_ = plr;
+            }
+        }
+
+        if (plr != nullptr) {
+            static constexpr auto kFlag = static_cast<int>(EnvelopeFlag::kFromClient) | static_cast<int>(EnvelopeFlag::kToPlayer);
+            auto evl = Envelope::FromPackage(kFlag, pid, std::move(pkg));
+            plr->PushEnvelope(std::move(evl));
+        }
+    }
+
+    void ClientInboundHandler::HandleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) {
+        if (!ec || ec == asio::error::operation_aborted)
+            return;
+
+        if (ec.category() == actor::PackageCodecErrorCategory::category()) {
+            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->GetChannel()), ec.message(), ec.value());
+            return;
+        }
+
+        if (ec == asio::error::eof
+            || ec == asio::error::connection_reset
+            || ec == asio::error::connection_aborted
+            || ec == asio::error::broken_pipe
+            || ec == asio::error::timed_out
+            || ec == asio::error::not_connected
+#ifdef URANUS_SSL
+            || ec == asio::ssl::error::stream_truncated
+#endif
+        ) {
+            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->GetChannel()), ec.message(), ec.value());
+            ctx->Disconnect();
+            return;
+        }
+
+        ctx->FireErrorCode(ec);
+    }
+
+    void ClientInboundHandler::CaughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) {
+        const auto *ch = ctx->GetChannel();
+        if (const auto pid_op = ch->Attribute(kPlayerIDKey); pid_op.has_value()) {
+            const auto pid = pid_op.value();
+            SPDLOG_ERROR("Channel[player_id: {}] has exception: {}", static_cast<int64_t>(pid), e.what());
+            return;
+        }
+
+        SPDLOG_ERROR("Channel[{}-{}] has exception: {}", ch->GetRemoteAddress().to_string(), ch->GetRemotePort(), e.what());
+    }
+}
