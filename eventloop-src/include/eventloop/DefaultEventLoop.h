@@ -124,7 +124,7 @@ namespace uranus::eventloop {
         };
 
         struct RepeatedTickNode final {
-            uint32_t tick = 0;
+            int64_t tick = -1;
             ExecutorID eid = kInvalidExecutorID;
 
             auto operator<=>(const RepeatedTickNode &rhs) const;
