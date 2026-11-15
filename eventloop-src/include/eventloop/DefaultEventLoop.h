@@ -124,7 +124,7 @@ namespace uranus::eventloop {
         };
 
         struct RepeatedTickNode final {
-            int64_t tick = -1;
+            uint32_t tick = 0;
             ExecutorID eid = kInvalidExecutorID;
 
             auto operator<=>(const RepeatedTickNode &rhs) const;
@@ -184,7 +184,8 @@ namespace uranus::eventloop {
         array<vector<TimeoutNode>, detail::kTimerNearSize> near_;
         array<array<vector<TimeoutNode>, detail::kTimerLevelSize>, 4> levels_;
 
-        priority_queue<RepeatedTickNode, vector<RepeatedTickNode>, std::greater<RepeatedTickNode>> repeatedQueue_;
+        priority_queue<RepeatedTickNode, vector<RepeatedTickNode>, std::greater<RepeatedTickNode>> repeated_;
+        priority_queue<RepeatedTickNode, vector<RepeatedTickNode>, std::greater<RepeatedTickNode>> nextRepeated_;
 #pragma endregion
 
 #if defined(_WIN32) || defined(_WIN64)
@@ -557,6 +558,21 @@ namespace uranus::eventloop {
             }
 
             SPDLOG_INFO("EventLoop[{}] add executor[{}]", this->id(), exec->id().index);
+
+            if (exec->repeatedTick_ > 0 && exec->repeatedCallback_ != nullptr) {
+                const auto tick = (int64_t)curTick_ + exec->repeatedTick_;
+                RepeatedTickNode node{
+                    .tick = (uint32_t)tick,
+                    .eid = exec->id(),
+                };
+
+                if (tick >= std::numeric_limits<uint32_t>::max()) {
+                    nextRepeated_.emplace(node);
+                } else {
+                    repeated_.emplace(node);
+                }
+
+            }
         }
 
         // 必须先释放注册表锁再申请一级队列锁，避免与停机的加锁顺序相反。
@@ -801,7 +817,14 @@ namespace uranus::eventloop {
         // 以单调时钟累计整刻度推进，避免每轮重新计时造成漂移。
         auto last = steady_clock::now();
 
+        struct NextRequeue {
+            int64_t next = 0;
+            ExecutorID eid = kInvalidExecutorID;
+        };
+
         vector<TimeoutNode> expired;
+        vector<RepeatedTickNode> repeated;
+        vector<NextRequeue> requeue;
 
         while (!token.stop_requested() && !stopSource_.stop_requested()) {
             {
@@ -828,7 +851,7 @@ namespace uranus::eventloop {
 
                     // 推进刻度、级联和摘取到期槽与插入任务共用此锁。
                     // 当前刻度回绕为零时，先重新分配最高层零号槽中的任务。
-                    if (const uint32_t ct = ++curTick_; ct == 0) {
+                    if (const uint32_t ct = ++curTick_;ct == 0) {
                         vector<TimeoutNode> list;
                         list.swap(levels_[3][0]);
 
@@ -850,6 +873,8 @@ namespace uranus::eventloop {
 
                             levels_[level][(expire >> (kTimerNearShift + level * kTimerLevelShift)) & kTimerLevelMask].push_back(std::move(timer));
                         }
+
+                        repeated_.swap(nextRepeated_);
                     } else {
                         uint32_t mask = kTimerNearSize;
                         uint32_t time = ct >> kTimerNearShift;
@@ -892,6 +917,12 @@ namespace uranus::eventloop {
                     // 到期缓冲在每轮处理后已清空，交换整个槽使锁内只需转移缓冲区。
                     auto &slot = near_[curTick_ & kTimerNearMask];
                     expired.swap(slot);
+
+                    while (!repeated_.empty() && repeated_.top().tick == curTick_) {
+                        const RepeatedTickNode &node = repeated_.top();
+                        repeated.push_back(node);
+                        repeated_.pop();
+                    }
                 }
 
                 // 先批量解析到期执行器，再在注册表锁外构造并提交任务。
@@ -928,6 +959,61 @@ namespace uranus::eventloop {
 
                     // 保持下次交换到期槽时缓冲区为空，强引用随本批结果销毁。
                     expired.clear();
+                }
+
+                if (!repeated.empty()) {
+                    struct Result {
+                        shared_ptr<ExecutorType> exec;
+                        uint32_t tick = 0;
+                    };
+
+                    vector<Result> result;
+                    result.reserve(repeated.size());
+
+                    {
+                        // 一次共享加锁完成本批查找，复制强引用以保证解锁后的对象生命周期。
+                        shared_lock lock{this->execMutex_};
+                        for (const auto &temp : repeated) {
+                            const auto it = this->executors_.find(temp.eid);
+                            if (it == this->executors_.end()) {
+                                continue;
+                            }
+                            result.push_back({it->second, temp.tick});
+                        }
+                    }
+
+                    for (const auto &res : result) {
+                        if (!res.exec->isRunning() || !res.exec->repeatedCallback_)
+                            continue;
+
+                        ExecutableType elem = std::invoke(res.exec->repeatedCallback_, res.tick);
+                        res.exec->execute(std::move(elem));
+
+                        requeue.emplace_back(NextRequeue{
+                            .next = (int64_t)curTick_ + res.exec->repeatedTick_,
+                            .eid = res.exec->id()
+                        });
+                    }
+
+                    repeated.clear();
+
+                    if (!requeue.empty()) {
+                        unique_lock lock{this->timerMutex_};
+                        for (const auto &temp: requeue) {
+                            if (temp.next >= std::numeric_limits<uint32_t>::max()) {
+                                nextRepeated_.emplace(RepeatedTickNode{
+                                    .tick = (uint32_t)temp.tick,
+                                    .eid = temp.eid
+                                });
+                            } else {
+                                repeated_.emplace(RepeatedTickNode{
+                                    .tick = (uint32_t)temp.tick,
+                                    .eid = temp.eid
+                                });
+                            }
+                        }
+                        requeue.clear();
+                    }
                 }
             }
         }
