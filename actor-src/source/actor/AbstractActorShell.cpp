@@ -94,13 +94,6 @@ namespace uranus::actor {
     }
 
     void AbstractActorShell::handleExecutable(Envelope &&evl) noexcept {
-        // Runnable直接执行 不进入pipeline调用链
-        if (evl.type == EnvelopeType::kRunnable) {
-            if (auto *runnable = std::get_if<Runnable>(&evl.payload)) {
-                std::invoke(*runnable);
-            }
-            return;
-        }
         pipeline_->fireEnvelope(std::move(evl));
     }
 

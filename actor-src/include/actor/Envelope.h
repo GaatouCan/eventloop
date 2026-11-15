@@ -17,11 +17,11 @@ namespace uranus::actor {
     enum class EnvelopeType : uint16_t {
         kInvalid    = 0,
         kRunnable   = 1,
-        kPackage    = 2,
-        kRequest    = 3,
-        kResponse   = 4,
-        kTimeout    = 5,
-        kRepeate    = 6,
+        kRepeate    = 2,
+        kPackage    = 3,
+        kRequest    = 4,
+        kResponse   = 5,
+        kTimeout    = 6,
         kTask       = 7,
     };
 
