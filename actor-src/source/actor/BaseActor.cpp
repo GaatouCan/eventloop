@@ -16,4 +16,7 @@ namespace uranus::actor {
 
     void BaseActor::onTerminate() {
     }
+
+    void BaseActor::onTick(uint32_t tick) {
+    }
 }
