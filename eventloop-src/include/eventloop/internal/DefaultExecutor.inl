@@ -18,7 +18,8 @@ namespace uranus::eventloop {
     DefaultExecutor<Ex>::DefaultExecutor(EventLoopType *loop, const ExecutorID &id)
         : AbstractExecutor<ExecutableType>(loop, id),
           state_(0),
-          token_(queue_) {
+          token_(queue_),
+          repeatedTick_(-1) {
         assert(dynamic_cast<DefaultEventLoop<ExecutableType> *>(this->eventloop()) != nullptr);
     }
 
@@ -107,6 +108,16 @@ namespace uranus::eventloop {
     template<class Ex>
     void DefaultExecutor<Ex>::onTimeout(TimeoutCallback &&func) {
         timeout_ = std::move(func);
+    }
+
+    template<class Ex>
+    void DefaultExecutor<Ex>::onRepeatedTick(RepeatedCallback &&func) {
+        repeatedCallback_ = std::move(func);
+    }
+
+    template<class Ex>
+    void DefaultExecutor<Ex>::setRepeatedTick(const int64_t tick) {
+        repeatedTick_ = tick;
     }
 
     template<class Ex>

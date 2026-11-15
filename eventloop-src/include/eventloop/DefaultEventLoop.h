@@ -13,6 +13,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <queue>
 #include <stop_token>
 #include <thread>
 #include <utility>
@@ -102,6 +103,7 @@ namespace uranus::eventloop {
     using std::stop_source;
     using std::stop_token;
     using std::atomic_uint32_t;
+    using std::priority_queue;
     using absl::flat_hash_map;
     
     template<class Ex>
@@ -115,10 +117,17 @@ namespace uranus::eventloop {
         using ExecutorType = DefaultExecutor<ExecutableType>;
 
     private:
-        struct TimerNode final {
+        struct TimeoutNode final {
             ExecutorID eid = kInvalidExecutorID;
             int64_t tid = -1;
             uint32_t expired = 0;
+        };
+
+        struct RepeatedTickNode final {
+            uint32_t tick = 0;
+            ExecutorID eid = kInvalidExecutorID;
+
+            auto operator<=>(const RepeatedTickNode &rhs) const;
         };
 
     public:
@@ -172,8 +181,10 @@ namespace uranus::eventloop {
         condition_variable_any timerCondVar_;
 
         uint32_t curTick_;
-        array<vector<TimerNode>, detail::kTimerNearSize> near_;
-        array<array<vector<TimerNode>, detail::kTimerLevelSize>, 4> levels_;
+        array<vector<TimeoutNode>, detail::kTimerNearSize> near_;
+        array<array<vector<TimeoutNode>, detail::kTimerLevelSize>, 4> levels_;
+
+        priority_queue<RepeatedTickNode, vector<RepeatedTickNode>, std::greater<RepeatedTickNode>> repeatedQueue_;
 #pragma endregion
 
 #if defined(_WIN32) || defined(_WIN64)
@@ -195,6 +206,10 @@ namespace uranus::eventloop {
 #include "eventloop/internal/DefaultExecutor.inl"
 
 namespace uranus::eventloop {
+    template<class Ex>
+    auto DefaultEventLoop<Ex>::RepeatedTickNode::operator<=>(const RepeatedTickNode &rhs) const {
+        return this->tick <= rhs.tick;
+    }
 
     template<class Ex>
     DefaultEventLoop<Ex>::DefaultEventLoop()
@@ -577,7 +592,7 @@ namespace uranus::eventloop {
         // 启动前当前刻度为零，计时线程启动后才开始推进。
         lock_guard lock{timerMutex_};
 
-        TimerNode timer {
+        TimeoutNode timer {
             .eid = eid,
             .tid = tid,
             .expired = curTick_ + delta
@@ -635,7 +650,7 @@ namespace uranus::eventloop {
 
         const auto delta = static_cast<uint32_t>(std::min<int64_t>(tick - static_cast<int64_t>(curTick_), std::numeric_limits<int32_t>::max()));
 
-        TimerNode timer {
+        TimeoutNode timer {
             .eid = eid,
             .tid = tid,
             .expired = curTick_ + delta
@@ -786,7 +801,7 @@ namespace uranus::eventloop {
         // 以单调时钟累计整刻度推进，避免每轮重新计时造成漂移。
         auto last = steady_clock::now();
 
-        vector<TimerNode> expired;
+        vector<TimeoutNode> expired;
 
         while (!token.stop_requested() && !stopSource_.stop_requested()) {
             {
@@ -814,7 +829,7 @@ namespace uranus::eventloop {
                     // 推进刻度、级联和摘取到期槽与插入任务共用此锁。
                     // 当前刻度回绕为零时，先重新分配最高层零号槽中的任务。
                     if (const uint32_t ct = ++curTick_; ct == 0) {
-                        vector<TimerNode> list;
+                        vector<TimeoutNode> list;
                         list.swap(levels_[3][0]);
 
                         for (auto &timer : list) {
@@ -844,7 +859,7 @@ namespace uranus::eventloop {
                         // 级联到最高层时，非零刻度的该层索引必不为零，不会继续访问第五层。
                         while ((ct & (mask - 1)) == 0) {
                             if (const uint32_t idx = time & kTimerLevelMask; idx != 0) {
-                                vector<TimerNode> list;
+                                vector<TimeoutNode> list;
                                 list.swap(levels_[level][idx]);
 
                                 for (auto &timer : list) {

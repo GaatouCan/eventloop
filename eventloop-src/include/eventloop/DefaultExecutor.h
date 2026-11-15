@@ -41,6 +41,8 @@ namespace uranus::eventloop {
         using ExecutableType = kClearType<Ex>;
         using EventLoopType = EventLoop<ExecutableType>;
         using TimeoutCallback = Executor<Ex>::TimeoutCallback;
+        using RepeatedCallback = AnyInvocable<ExecutableType(uint32_t)>;
+
 
         DefaultExecutor() = delete;
 
@@ -64,6 +66,9 @@ namespace uranus::eventloop {
     protected:
         void onTimeout(TimeoutCallback &&func) override;
 
+        void onRepeatedTick(RepeatedCallback &&func);
+        void setRepeatedTick(int64_t tick);
+
         bool process(int weight) override;
         void dispose() override;
 
@@ -81,5 +86,10 @@ namespace uranus::eventloop {
 
         // 启动前必须设置，启动后不再修改；工厂可能在调用线程或计时线程执行。
         TimeoutCallback timeout_;
+
+#pragma region Repeated tick defintions
+        int64_t repeatedTick_;
+        RepeatedCallback repeatedCallback_;
+#pragma endregion
     };
 }
