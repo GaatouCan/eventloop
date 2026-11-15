@@ -209,7 +209,7 @@ namespace uranus::eventloop {
 namespace uranus::eventloop {
     template<class Ex>
     auto DefaultEventLoop<Ex>::RepeatedTickNode::operator<=>(const RepeatedTickNode &rhs) const {
-        return this->tick <= rhs.tick;
+        return this->tick <=> rhs.tick;
     }
 
     template<class Ex>
@@ -558,20 +558,20 @@ namespace uranus::eventloop {
             }
 
             SPDLOG_INFO("EventLoop[{}] add executor[{}]", this->id(), exec->id().index);
+        }
 
-            if (exec->repeatedTick_ > 0 && exec->repeatedCallback_ != nullptr) {
-                const auto tick = (int64_t)curTick_ + exec->repeatedTick_;
-                RepeatedTickNode node{
-                    .tick = (uint32_t)tick,
-                    .eid = exec->id(),
-                };
+        if (exec->repeatedTick_ > 0 && exec->repeatedCallback_ != nullptr) {
+            unique_lock lock{this->timerMutex_};
+            const auto tick = (int64_t)curTick_ + exec->repeatedTick_;
+            RepeatedTickNode node{
+                .tick = (uint32_t)tick,
+                .eid = exec->id(),
+            };
 
-                if (tick >= std::numeric_limits<uint32_t>::max()) {
-                    nextRepeated_.emplace(node);
-                } else {
-                    repeated_.emplace(node);
-                }
-
+            if (tick > std::numeric_limits<uint32_t>::max()) {
+                nextRepeated_.emplace(node);
+            } else {
+                repeated_.emplace(node);
             }
         }
 
@@ -1000,14 +1000,14 @@ namespace uranus::eventloop {
                     if (!requeue.empty()) {
                         unique_lock lock{this->timerMutex_};
                         for (const auto &temp: requeue) {
-                            if (temp.next >= std::numeric_limits<uint32_t>::max()) {
+                            if (temp.next > std::numeric_limits<uint32_t>::max()) {
                                 nextRepeated_.emplace(RepeatedTickNode{
-                                    .tick = (uint32_t)temp.tick,
+                                    .tick = (uint32_t)temp.next,
                                     .eid = temp.eid
                                 });
                             } else {
                                 repeated_.emplace(RepeatedTickNode{
-                                    .tick = (uint32_t)temp.tick,
+                                    .tick = (uint32_t)temp.next,
                                     .eid = temp.eid
                                 });
                             }
