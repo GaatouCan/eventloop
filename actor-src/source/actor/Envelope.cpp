@@ -70,7 +70,7 @@ namespace uranus::actor {
     Envelope Envelope::fromRepeate(uint32_t tick) {
         Envelope evl;
 
-        evl.type = EnvelopeType::kTimeout;
+        evl.type = EnvelopeType::kRepeate;
         evl.payload = tick;
 
         return evl;
