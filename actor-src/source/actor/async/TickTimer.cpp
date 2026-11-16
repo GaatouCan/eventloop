@@ -1,4 +1,5 @@
 #include "actor/async/TickTimer.h"
+#include "actor/async/AsyncActorShell.h"
 
 namespace uranus::actor::async {
     namespace detail {
@@ -8,6 +9,13 @@ namespace uranus::actor::async {
         }
 
         BaseTickTimer::~BaseTickTimer() {
+            if (id_ > 0) {
+                if (auto *op = shell_->findAsyncOperate(id_)) {
+                    if (auto *temp = dynamic_cast<BaseAsyncWaitOperate *>(op)) {
+                        temp->timer_ = nullptr;
+                    }
+                }
+            }
         }
 
         BaseAsyncWaitOperate::BaseAsyncWaitOperate(BaseTickTimer *timer)

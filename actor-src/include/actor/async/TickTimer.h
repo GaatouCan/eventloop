@@ -34,6 +34,9 @@ namespace uranus::actor::async {
         };
 
         class ACTOR_API BaseAsyncWaitOperate : public AsyncOperate {
+
+            friend class BaseTickTimer;
+
         public:
             BaseAsyncWaitOperate() = delete;
 

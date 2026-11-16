@@ -39,6 +39,8 @@ namespace uranus::actor::async {
 
         class ACTOR_API BaseRemoteCallOperate : public AsyncOperate {
 
+            friend class BaseRemoteSession;
+
         public:
             BaseRemoteCallOperate() = delete;
 
