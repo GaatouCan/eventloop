@@ -3,8 +3,10 @@
 #include "actor/actor.export.h"
 
 #include <common/noncopy.h>
+#include <cassert>
 #include <coroutine>
 #include <optional>
+
 
 namespace uranus::actor::async {
     using std::suspend_always;
@@ -73,7 +75,7 @@ namespace uranus::actor::async {
                     handle_.destroy();
                     handle_ = nullptr;
                 } else {
-                    auto res = std::move(handle_.promise().get());
+                    auto res = std::move(handle_.promise()).get();
                     handle_.destroy();
                     handle_ = nullptr;
                     return res;
@@ -109,11 +111,13 @@ namespace uranus::actor::async {
 
         template<class T>
         T & Promise<T>::get() & {
+            assert(value_);
             return *value_;
         }
 
         template<class T>
         T && Promise<T>::get() && {
+            assert(value_);
             return std::move(*value_);
         }
 
