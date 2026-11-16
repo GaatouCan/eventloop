@@ -8,6 +8,7 @@
 #include <network/Channel.h>
 
 #include <mutex>
+#include <thread>
 #include <shared_mutex>
 #include <absl/container/flat_hash_map.h>
 #include <asio/io_context.hpp>
