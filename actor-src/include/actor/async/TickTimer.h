@@ -28,6 +28,8 @@ namespace uranus::actor::async {
 
             DISABLE_COPY(BaseTickTimer)
 
+            void cancel();
+
         private:
             AsyncActorShell *const shell_;
             int64_t id_;

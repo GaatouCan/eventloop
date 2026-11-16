@@ -31,6 +31,8 @@ namespace uranus::actor::async {
 
             DISABLE_COPY_MOVE(BaseRemoteSession)
 
+            void cancel();
+
         private:
             AsyncActorShell * const shell_;
             int64_t id_;
