@@ -38,10 +38,10 @@ namespace uranus::runtime {
         const auto pid = pid_op.value();
 
         auto *gateway = GET_MODULE(ch, Gateway);
-        const auto *plr_mgr = GET_MODULE(ch, PlayerManager);
+        const auto *plrMgr = GET_MODULE(ch, PlayerManager);
 
         gateway->onClientLogout(std::dynamic_pointer_cast<PlayerChannel>(ch->shared_from_this()));
-        [[maybe_unused]] const auto ret = plr_mgr->tryRebindChannel(pid, nullptr);
+        [[maybe_unused]] const auto ret = plrMgr->tryRebindChannel(pid, nullptr);
     }
 
     awaitable<void> ClientLoginHandler::channelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
@@ -49,7 +49,7 @@ namespace uranus::runtime {
 
         auto *auth = GET_MODULE(ch, LoginAuth);
         auto *gateway = GET_MODULE(ch, Gateway);
-        auto *plr_mgr = GET_MODULE(ch, PlayerManager);
+        auto *plrMgr = GET_MODULE(ch, PlayerManager);
 
         if (const auto pid_op = ch->attr(kPlayerIDKey)) {
             const auto pid = pid_op.value();
@@ -58,7 +58,7 @@ namespace uranus::runtime {
                 ch->setAttr(kChannelLogoutKey, true);
 
                 gateway->onClientLogout(std::dynamic_pointer_cast<PlayerChannel>(ch->shared_from_this()));
-                plr_mgr->removePlayer(pid);
+                plrMgr->removePlayer(pid);
                 auth->onLogoutRequest(std::dynamic_pointer_cast<PlayerChannel>(ch->shared_from_this()), std::move(pkg));
 
                 co_return;
