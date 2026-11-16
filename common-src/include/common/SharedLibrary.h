@@ -7,7 +7,7 @@
 #include <string>
 
 #if defined(_WIN32) || defined(_WIN64)
-#include <WinSock2.h>
+#include <windows.h>
 #else
 #include <dlfcn.h>
 #endif

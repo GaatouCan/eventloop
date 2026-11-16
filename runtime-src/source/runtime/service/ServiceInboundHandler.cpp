@@ -77,6 +77,9 @@ namespace uranus::runtime {
         }
     }
 
+    void ServiceInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) {
+    }
+
     void ServiceInboundHandler::caughtException(ActorShellHandlerContext *ctx, const std::exception &e) {
         const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getServiceShell();
         if (const auto sid = shell->getServiceID()) {

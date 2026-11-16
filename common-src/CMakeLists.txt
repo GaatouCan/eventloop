@@ -37,6 +37,10 @@ generate_export_header(common
 )
 
 target_compile_definitions(common PRIVATE common_EXPORTS)
+if (WIN32)
+    # Prevent windows.h from including Winsock 1 before Asio includes Winsock 2.
+    target_compile_definitions(common PUBLIC WIN32_LEAN_AND_MEAN)
+endif ()
 target_include_directories(common
         PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include/common
         PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
