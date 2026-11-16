@@ -13,15 +13,16 @@ namespace uranus::runtime {
     using PackageUnique = Package::PackageUnique;
     using asio::awaitable;
 
+
     class RUNTIME_API ClientLoginHandler final : public ChannelInboundAdapter<Package> {
 
     public:
-        [[nodiscard]] int GetInboundMask() const override;
+        [[nodiscard]] int getInboundMask() const override;
 
-        void ChannelActive(ChannelHandlerContext<Package> *ctx) override;
-        void ChannelInactive(ChannelHandlerContext<Package> *ctx) override;
+        void channelActive(ChannelHandlerContext<Package> *ctx) override;
+        void channelInactive(ChannelHandlerContext<Package> *ctx) override;
 
-        awaitable<void> ChannelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
+        awaitable<void> channelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
     };
 }
 

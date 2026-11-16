@@ -20,6 +20,7 @@ namespace uranus::network {
 #else
     using TcpSocket = default_token::as_default_on_t<asio::ip::tcp::socket>;
 #endif
+    using TcpAcceptor = default_token::as_default_on_t<asio::ip::tcp::acceptor>;
 
     using common::AttributeMap;
 

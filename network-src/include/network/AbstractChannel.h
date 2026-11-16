@@ -41,6 +41,7 @@ namespace uranus::network {
         [[nodiscard]] asio::ip::address getRemoteAddress() const override;
         [[nodiscard]] uint16_t getRemotePort() const override;
 
+        void connect() override;
         void disconnect() override;
 
         [[nodiscard]] bool isRunning() const override;
@@ -59,8 +60,6 @@ namespace uranus::network {
         awaitable<void> writeImmediately(Type *msg) override;
         awaitable<void> writeImmediately(Wrapper &&msg) override;
 
-    private:
-        void connect() override;
 
     protected:
 #ifdef URANUS_SSL

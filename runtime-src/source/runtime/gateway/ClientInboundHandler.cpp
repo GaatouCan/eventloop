@@ -14,25 +14,25 @@
 namespace uranus::runtime {
 
     using network::ChannelHandlerMask;
-    using actor::PlayerChannel;
-    using actor::kPlayerIDKey;
+    using actor::player::PlayerChannel;
+    using actor::player::kPlayerIDKey;
     using actor::EnvelopeFlag;
     using actor::Envelope;
 
-    int ClientInboundHandler::GetInboundMask() const {
+    int ClientInboundHandler::getInboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kRead) |
                static_cast<int>(ChannelHandlerMask::kErrorCode) |
                static_cast<int>(ChannelHandlerMask::kException);
     }
 
-    awaitable<void> ClientInboundHandler::ChannelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
-        const auto *ch = dynamic_cast<PlayerChannel *>(ctx->GetChannel());
+    awaitable<void> ClientInboundHandler::channelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
+        const auto *ch = dynamic_cast<PlayerChannel *>(ctx->channel());
         if (ch == nullptr) {
-            co_await ctx->FireChannelRead(std::move(pkg));
+            co_await ctx->fireChannelRead(std::move(pkg));
             co_return;
         }
 
-        const auto pid_op = ch->Attribute(kPlayerIDKey);
+        const auto pid_op = ch->attr(kPlayerIDKey);
         if (!pid_op)
             co_return;
 
@@ -50,17 +50,17 @@ namespace uranus::runtime {
 
         if (plr != nullptr) {
             static constexpr auto kFlag = static_cast<int>(EnvelopeFlag::kFromClient) | static_cast<int>(EnvelopeFlag::kToPlayer);
-            auto evl = Envelope::FromPackage(kFlag, pid, std::move(pkg));
-            plr->PushEnvelope(std::move(evl));
+            auto evl = Envelope::fromPackage(kFlag, pid, std::move(pkg));
+            plr->pushEnvelope(std::move(evl));
         }
     }
 
-    void ClientInboundHandler::HandleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) {
+    void ClientInboundHandler::handleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) {
         if (!ec || ec == asio::error::operation_aborted)
             return;
 
         if (ec.category() == actor::PackageCodecErrorCategory::category()) {
-            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->GetChannel()), ec.message(), ec.value());
+            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->channel()), ec.message(), ec.value());
             return;
         }
 
@@ -74,22 +74,22 @@ namespace uranus::runtime {
             || ec == asio::ssl::error::stream_truncated
 #endif
         ) {
-            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->GetChannel()), ec.message(), ec.value());
-            ctx->Disconnect();
+            SPDLOG_WARN("Channel[{:p}] codec error: {} ({})", static_cast<const void *>(ctx->channel()), ec.message(), ec.value());
+            ctx->disconnect();
             return;
         }
 
-        ctx->FireErrorCode(ec);
+        ctx->fireErrorCode(ec);
     }
 
-    void ClientInboundHandler::CaughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) {
-        const auto *ch = ctx->GetChannel();
-        if (const auto pid_op = ch->Attribute(kPlayerIDKey); pid_op.has_value()) {
+    void ClientInboundHandler::caughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) {
+        const auto *ch = ctx->channel();
+        if (const auto pid_op = ch->attr(kPlayerIDKey); pid_op.has_value()) {
             const auto pid = pid_op.value();
             SPDLOG_ERROR("Channel[player_id: {}] has exception: {}", static_cast<int64_t>(pid), e.what());
             return;
         }
 
-        SPDLOG_ERROR("Channel[{}-{}] has exception: {}", ch->GetRemoteAddress().to_string(), ch->GetRemotePort(), e.what());
+        SPDLOG_ERROR("Channel[{}-{}] has exception: {}", ch->getRemoteAddress().to_string(), ch->getRemotePort(), e.what());
     }
 }

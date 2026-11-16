@@ -4,11 +4,16 @@
 
 #include <actor/ServerModule.h>
 #include <actor/player/PlayerID.h>
-#include <network/ServerBootstrap.h>
+#include <common/AttributeKey.h>
+#include <network/Channel.h>
 
 #include <mutex>
 #include <shared_mutex>
 #include <absl/container/flat_hash_map.h>
+#include <asio/io_context.hpp>
+#include <asio/ssl/context.hpp>
+#include <asio/ip/tcp.hpp>
+
 
 
 namespace uranus::actor::player {
@@ -22,7 +27,9 @@ namespace uranus::runtime {
     using actor::player::PlayerID;
     using actor::player::PlayerChannel;
     using common::AttributeKey;
-    using network::ServerBootstrap;
+    using network::default_token;
+    using network::TcpSocket;
+    using network::TcpAcceptor;
     using std::unique_ptr;
     using std::shared_ptr;
     using std::make_unique;
@@ -32,7 +39,7 @@ namespace uranus::runtime {
     using std::unique_lock;
     using std::pair;
     using absl::flat_hash_map;
-
+    using asio::awaitable;
 
     inline const auto kChannelRepeatedKey = AttributeKey<bool>();
     inline const auto kChannelLogoutKey = AttributeKey<bool>();
@@ -55,7 +62,16 @@ namespace uranus::runtime {
         [[nodiscard]] shared_ptr<PlayerChannel> FindChannel(PlayerID pid) const;
 
     private:
-        ServerBootstrap bootstrap_;
+        awaitable<void> waitForChannel(uint16_t port);
+
+    private:
+        asio::io_context ctx_;
+        asio::executor_work_guard<asio::io_context::executor_type> guard_;
+#ifdef URANUS_SSL
+        asio::ssl::context sslCtx_;
+#endif
+        TcpAcceptor acceptor_;
+        std::vector<std::jthread> pool_;
 
         mutable shared_mutex mtx_;
         flat_hash_map<PlayerID, shared_ptr<PlayerChannel>> channel_map_;

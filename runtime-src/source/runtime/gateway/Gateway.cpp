@@ -8,21 +8,44 @@
 #include <actor/PackageCodec.h>
 #include <actor/player/BasePlayer.h>
 #include <actor/player/PlayerChannel.h>
-#include <network/ChannelHandlerContext.h>
 
+#include <asio/strand.hpp>
 #include <spdlog/spdlog.h>
+
 
 namespace uranus::runtime {
 
     using actor::PackageCodec;
     using actor::player::PlayerChannel;
     using actor::player::kPlayerIDKey;
+    using asio::detached;
 
     Gateway::Gateway(GameWorld *world)
-        : ServerModule(world) {
+        : ServerModule(world),
+          guard_(asio::make_work_guard(ctx_)),
+#ifdef URANUS_SSL
+          sslCtx_(asio::ssl::context::tlsv13_server),
+#endif
+          acceptor_(ctx_) {
+
+#ifdef URANUS_SSL
+        sslCtx_.set_options(
+            asio::ssl::context::no_sslv2 |
+            asio::ssl::context::no_sslv3 |
+            asio::ssl::context::default_workarounds |
+            asio::ssl::context::single_dh_use
+        );
+#endif
     }
 
     Gateway::~Gateway() {
+        this->onTerminate();
+
+        for (auto &val: pool_) {
+            if (val.joinable()) {
+                val.join();
+            }
+        }
     }
 
     void Gateway::onStart() {
@@ -34,33 +57,34 @@ namespace uranus::runtime {
 
 #ifdef URANUS_SSL
         SPDLOG_INFO("Using certificate chain file: {}", "config/server.crt");
-        SPDLOG_INFO("Using private key file: {}", "config/server.key");
+        sslCtx_.use_certificate_chain_file("config/server.crt");
 
-        bootstrap_.useCertificateChainFile("config/server.crt");
-        bootstrap_.usePrivateKeyFile("config/server.key");
+        SPDLOG_INFO("Using private key file: {}", "config/server.key");
+        sslCtx_.use_private_key_file("config/server.key", asio::ssl::context::pem);
 #endif
 
-        bootstrap_.acceptChannel<PlayerChannel>([](const PlayerChannel &ch) {
-            ch.pipeline()->pushBack("codec", new PackageCodec())
-                    .pushBack("login", new ClientLoginHandler())
-                    .pushBack("inbound", new ClientInboundHandler())
-                    .pushBack("outbound", new ClientOutboundHandler());
-        }, getWorld());
+        for (auto i = 0; i < threads; i++) {
+            pool_.emplace_back([this](const std::stop_token &token) {
+                ctx_.run();
+            });
+        }
 
-        bootstrap_.handleErrorCode([](const std::error_code ec) {
-            spdlog::warn("Server bootstrap error: {}", ec.message());
-        });
-
-        bootstrap_.handleException([](const std::exception &e) {
-            spdlog::error("Server bootstrap exception: {}", e.what());
-        });
-
-        bootstrap_.start(port, threads);
+        co_spawn(ctx_, waitForChannel(port), detached);
         SPDLOG_INFO("Server is listening on port: {}", port);
     }
 
     void Gateway::onTerminate() {
-        bootstrap_.shutdownGracefully();
+        // bootstrap_.shutdownGracefully();
+        if (ctx_.stopped())
+            return;
+
+        acceptor_.close();
+        guard_.reset();
+        ctx_.stop();
+
+        for (auto &th : pool_) {
+            th.request_stop();
+        }
     }
 
     pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel> > Gateway::OnClientLogin(
@@ -86,8 +110,10 @@ namespace uranus::runtime {
         } while (false);
 
         if (old != nullptr) {
-            SPDLOG_WARN("Player[{}] login repeated, redirect from[{}] to [{}]", pid,
-                        old->getRemoteAddress().to_string(), ch->getRemoteAddress().to_string());
+            SPDLOG_WARN(
+                "Player[{}] login repeated, redirect from[{}] to [{}]",
+                pid, old->getRemoteAddress().to_string(), ch->getRemoteAddress().to_string()
+            );
 
             old->setAttr(kChannelRepeatedKey, true);
             old->removeAttr(kPlayerIDKey);
@@ -133,5 +159,41 @@ namespace uranus::runtime {
         shared_lock lock{mtx_};
         const auto it = channel_map_.find(pid);
         return it != channel_map_.end() ? it->second : nullptr;
+    }
+
+    awaitable<void> Gateway::waitForChannel(uint16_t port) {
+        try {
+            acceptor_.open(asio::ip::tcp::v4());
+            acceptor_.bind({asio::ip::tcp::v4(), port});
+            acceptor_.listen();
+
+            while (!ctx_.stopped()) {
+                asio::ip::tcp::socket socket(asio::make_strand(ctx_));
+                auto [ec] = co_await acceptor_.async_accept(socket);
+
+                if (ec && ec != asio::error::operation_aborted) {
+                    SPDLOG_ERROR("Tcp acceptor returned error: {}", ec.message());
+                    continue;
+                }
+
+                if (!socket.is_open()) {
+                    continue;
+                }
+
+                const auto ch = make_shared<PlayerChannel>(TcpSocket(std::move(socket), sslCtx_), this->getWorld());
+                if (!ch)
+                    continue;
+
+                ch->pipeline()->pushBack("codec", new PackageCodec())
+                    .pushBack("login", new ClientLoginHandler())
+                    .pushBack("inbound", new ClientInboundHandler())
+                    .pushBack("outbound", new ClientOutboundHandler());
+
+                ch->connect();
+            }
+        } catch (std::exception &e) {
+            SPDLOG_CRITICAL("Tcp acceptor caught exception: {}", e.what());
+            exit(-1);
+        }
     }
 }

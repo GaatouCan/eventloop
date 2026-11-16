@@ -9,30 +9,30 @@
 namespace uranus::runtime {
     using network::ChannelHandlerMask;
 
-    int ClientOutboundHandler::GetOutboundMask() const {
+    int ClientOutboundHandler::getOutboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kWrite);
     }
 
-    awaitable<void> ClientOutboundHandler::Write(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
-        auto *ch = ctx->GetChannel();
-        const auto id = pkg->GetID();
+    awaitable<void> ClientOutboundHandler::write(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
+        auto *ch = ctx->channel();
+        const auto id = pkg->getID();
 
-        co_await ctx->WriteImmediately(std::move(pkg));
+        co_await ctx->writeImmediately(std::move(pkg));
 
         switch (static_cast<LoginProtocol>(id)) {
             case LoginProtocol::kLoginFailure: {
-                SPDLOG_WARN("Client from [{}] login repeated", ch->GetRemoteAddress().to_string());
-                ch->Disconnect();
+                SPDLOG_WARN("Client from [{}] login repeated", ch->getRemoteAddress().to_string());
+                ch->disconnect();
             }
             break;
             case LoginProtocol::kLoginRepeated: {
-                SPDLOG_WARN("Client from [{}] login failed", ch->GetRemoteAddress().to_string());
-                ch->Disconnect();
+                SPDLOG_WARN("Client from [{}] login failed", ch->getRemoteAddress().to_string());
+                ch->disconnect();
             }
             break;
             case LoginProtocol::kLogoutResponse: {
-                SPDLOG_INFO("Client from [{}] request to logout", ch->GetRemoteAddress().to_string());
-                ch->Disconnect();
+                SPDLOG_INFO("Client from [{}] request to logout", ch->getRemoteAddress().to_string());
+                ch->disconnect();
             }
             break;
             default: break;

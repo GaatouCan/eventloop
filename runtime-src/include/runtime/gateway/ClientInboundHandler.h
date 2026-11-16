@@ -23,11 +23,11 @@ namespace uranus::runtime {
     class RUNTIME_API ClientInboundHandler final : public ChannelInboundAdapter<Package> {
 
     public:
-        [[nodiscard]] int GetInboundMask() const override;
+        [[nodiscard]] int getInboundMask() const override;
 
-        awaitable<void> ChannelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
-        void HandleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) override;
-        void CaughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) override;
+        awaitable<void> channelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
+        void handleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) override;
+        void caughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) override;
 
     private:
         weak_ptr<PlayerShell> player_;
