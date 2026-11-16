@@ -1,6 +1,6 @@
 #pragma once
 
-#include "actor/AbstractActorShell.h"
+#include "actor/async/AsyncActorShell.h"
 #include "actor/player/BasePlayer.h"
 #include "actor/player/PlayerShellOutboundInboker.h"
 
@@ -9,10 +9,11 @@ namespace uranus::actor::player {
 
     using std::weak_ptr;
     using std::shared_ptr;
+    using async::AsyncActorShell;
 
     class PlayerChannel;
 
-    class ACTOR_API PlayerShell final : public AbstractActorShell, public PlayerShellOutboundInvoker {
+    class ACTOR_API PlayerShell final : public AsyncActorShell, public PlayerShellOutboundInvoker {
 
     public:
         PlayerShell() = delete;

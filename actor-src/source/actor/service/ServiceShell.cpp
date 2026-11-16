@@ -10,7 +10,7 @@ namespace uranus::actor::service {
     using std::memory_order_acq_rel;
 
     ServiceShell::ServiceShell(GameWorld *world, const ExecutorID &eid)
-        : AbstractActorShell(world, eid) {
+        : AsyncActorShell(world, eid) {
         setPipeline<DefaultServiceShellPipeline>(this);
     }
 

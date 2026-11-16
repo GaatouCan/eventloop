@@ -4,16 +4,19 @@
 #include "runtime/player/PlayerInboundHandler.h"
 #include "runtime/player/PlayerOutboundHandler.h"
 
+#include <actor/ActorCommonInboundHandler.h>
 #include <actor/async/AsyncInboundHandler.h>
 #include <actor/player/PlayerChannel.h>
 #include <common/utils.h>
 
 #include <spdlog/spdlog.h>
 
+
 namespace uranus::runtime {
 
     using actor::player::kPlayerIDKey;
     using actor::player::kInvalidPlayerID;
+    using actor::ActorCommonInboundHandler;
     using actor::async::AsyncInboundHandler;
 
     namespace fs = std::filesystem;
@@ -123,7 +126,8 @@ namespace uranus::runtime {
         auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
         const auto shell = world->buildExecutor<GameWorld, PlayerShell>();
 
-        shell->pipeline()->pushBack("timer", new AsyncInboundHandler())
+        shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
+                .pushBack("timer", new AsyncInboundHandler())
                 .pushBack("inbound", new PlayerInboundHandler())
                 .pushBack("outbound", new PlayerOutboundHandler());
 

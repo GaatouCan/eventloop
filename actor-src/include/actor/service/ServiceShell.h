@@ -1,12 +1,15 @@
 #pragma once
 
-#include "actor/AbstractActorShell.h"
+#include "actor/async/AsyncActorShell.h"
 #include "actor/service/BaseService.h"
 #include "actor/service/ServiceShellOutboundInvoker.h"
 
+
 namespace uranus::actor::service {
 
-    class ACTOR_API ServiceShell final : public AbstractActorShell, public ServiceShellOutboundInvoker {
+    using async::AsyncActorShell;
+
+    class ACTOR_API ServiceShell final : public AsyncActorShell, public ServiceShellOutboundInvoker {
 
     public:
         ServiceShell() = delete;

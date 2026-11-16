@@ -9,7 +9,7 @@ namespace uranus::actor::player {
     using std::memory_order_acq_rel;
 
     PlayerShell::PlayerShell(GameWorld *world, const ExecutorID &eid)
-        : AbstractActorShell(world, eid) {
+        : AsyncActorShell(world, eid) {
         setPipeline<DefaultPlayerShellPipeline>(this);
     }
 

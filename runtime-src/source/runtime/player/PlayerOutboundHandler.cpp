@@ -38,9 +38,9 @@ namespace uranus::runtime {
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
             const auto *ser_mgr = GET_MODULE(shell, ServiceManager);
-            if (const auto ser = ser_mgr->Find(target)) {
+            if (const auto ser = ser_mgr->findService(target)) {
                 auto evl = Envelope::fromPackage((static_cast<int>(EnvelopeFlag::kFromPlayer) | flag), pid, std::move(pkg));
-                ser->PushEnvelope(std::move(evl));
+                ser->pushEnvelope(std::move(evl));
             }
         } else if ((flag & static_cast<int>(EnvelopeFlag::kToClient)) != 0) {
             if (const auto ch = shell->getBoundChannel()) {
@@ -68,7 +68,7 @@ namespace uranus::runtime {
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
             const auto *ser_mgr = GET_MODULE(shell, ServiceManager);
-            if (const auto ser = ser_mgr->Find(target)) {
+            if (const auto ser = ser_mgr->findService(target)) {
                 auto evl = Envelope::fromRequest((static_cast<int>(EnvelopeFlag::kFromPlayer) | flag), pid, sess, std::move(pkg));
                 ser->pushEnvelope(std::move(evl));
             }
@@ -92,7 +92,7 @@ namespace uranus::runtime {
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
             if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
-                if (const auto ser = mgr->Find(target)) {
+                if (const auto ser = mgr->findService(target)) {
                     auto evl = Envelope::fromResponse((flag | static_cast<int>(EnvelopeFlag::kFromService)), pid, sess, std::move(pkg));
                     ser->pushEnvelope(std::move(evl));
                 }

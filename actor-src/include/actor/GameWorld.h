@@ -38,7 +38,7 @@ namespace uranus::actor {
     template<class T, class... Args>
     requires std::derived_from<T, ServerModule>
     void GameWorld::registerModule(Args &&...args) {
-        auto module = make_unique<T>(std::forward<Args>(args)...);
+        auto module = make_unique<T>(this, std::forward<Args>(args)...);
         this->registerModule(std::move(module));
     }
 
