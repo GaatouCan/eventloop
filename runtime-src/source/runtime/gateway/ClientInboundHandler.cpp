@@ -43,7 +43,7 @@ namespace uranus::runtime {
             plr = player_.lock();
         } else {
             if (const auto *plr_mgr = GET_MODULE(ch, PlayerManager)) {
-                plr = plr_mgr->Find(pid);
+                plr = plr_mgr->findPlayer(pid);
                 player_ = plr;
             }
         }

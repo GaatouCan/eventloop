@@ -24,12 +24,12 @@ namespace uranus::runtime {
         : ServerModule(world),
           guard_(asio::make_work_guard(ctx_)),
 #ifdef URANUS_SSL
-          sslCtx_(asio::ssl::context::tlsv13_server),
+          sslContext_(asio::ssl::context::tlsv13_server),
 #endif
           acceptor_(ctx_) {
 
 #ifdef URANUS_SSL
-        sslCtx_.set_options(
+        sslContext_.set_options(
             asio::ssl::context::no_sslv2 |
             asio::ssl::context::no_sslv3 |
             asio::ssl::context::default_workarounds |
@@ -57,10 +57,10 @@ namespace uranus::runtime {
 
 #ifdef URANUS_SSL
         SPDLOG_INFO("Using certificate chain file: {}", "config/server.crt");
-        sslCtx_.use_certificate_chain_file("config/server.crt");
+        sslContext_.use_certificate_chain_file("config/server.crt");
 
         SPDLOG_INFO("Using private key file: {}", "config/server.key");
-        sslCtx_.use_private_key_file("config/server.key", asio::ssl::context::pem);
+        sslContext_.use_private_key_file("config/server.key", asio::ssl::context::pem);
 #endif
 
         for (auto i = 0; i < threads; i++) {
@@ -87,11 +87,11 @@ namespace uranus::runtime {
         }
     }
 
-    pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel> > Gateway::OnClientLogin(
+    pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel> > Gateway::onPlayerLogin(
         const PlayerID pid,
         const shared_ptr<PlayerChannel> &ch
     ) {
-        pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel> > result;
+        pair<shared_ptr<PlayerChannel>, shared_ptr<PlayerChannel>> result;
 
         if (!getWorld()->isRunning())
             return result;
@@ -99,13 +99,13 @@ namespace uranus::runtime {
         shared_ptr<PlayerChannel> old;
 
         do {
-            std::lock_guard lock{mtx_};
+            std::lock_guard lock{mutex_};
 
-            if (const auto it = channel_map_.find(pid); it != channel_map_.end()) {
+            if (const auto it = channelMap_.find(pid); it != channelMap_.end()) {
                 old = it->second;
-                channel_map_.insert_or_assign(it, pid, ch);
+                channelMap_.insert_or_assign(it, pid, ch);
             } else {
-                channel_map_.insert_or_assign(pid, ch);
+                channelMap_.insert_or_assign(pid, ch);
             }
         } while (false);
 
@@ -128,37 +128,37 @@ namespace uranus::runtime {
         return result;
     }
 
-    void Gateway::OnClientLogout(const shared_ptr<PlayerChannel> &ch) {
+    void Gateway::onClientLogout(const shared_ptr<PlayerChannel> &ch) {
         if (!getWorld()->isRunning())
             return;
 
         if (ch == nullptr)
             return;
 
-        std::lock_guard lock{mtx_};
+        std::lock_guard lock{mutex_};
         const auto pid_op = ch->attr(kPlayerIDKey);
         if (!pid_op.has_value())
             return;
 
         const auto pid = pid_op.value();
-        const auto it = channel_map_.find(pid);
-        if (it == channel_map_.end())
+        const auto it = channelMap_.find(pid);
+        if (it == channelMap_.end())
             return;
 
         if (it->second.get() != ch.get())
             return;
 
         ch->removeAttr(kPlayerIDKey);
-        channel_map_.erase(it);
+        channelMap_.erase(it);
     }
 
-    shared_ptr<PlayerChannel> Gateway::FindChannel(const PlayerID pid) const {
+    shared_ptr<PlayerChannel> Gateway::findChannel(const PlayerID pid) const {
         if (!getWorld()->isRunning())
             return nullptr;
 
-        shared_lock lock{mtx_};
-        const auto it = channel_map_.find(pid);
-        return it != channel_map_.end() ? it->second : nullptr;
+        shared_lock lock{mutex_};
+        const auto it = channelMap_.find(pid);
+        return it != channelMap_.end() ? it->second : nullptr;
     }
 
     awaitable<void> Gateway::waitForChannel(uint16_t port) {
@@ -180,7 +180,7 @@ namespace uranus::runtime {
                     continue;
                 }
 
-                const auto ch = make_shared<PlayerChannel>(TcpSocket(std::move(socket), sslCtx_), this->getWorld());
+                const auto ch = make_shared<PlayerChannel>(TcpSocket(std::move(socket), sslContext_), this->getWorld());
                 if (!ch)
                     continue;
 

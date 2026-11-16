@@ -175,7 +175,7 @@ namespace uranus::eventloop {
         atomic_flag initialed_;
         stop_source stopSource_;
 
-#pragma region Timer definations
+#pragma region Timeout & repeated tick definations
         // 保护当前刻度和时间轮槽位；调用任务工厂前必须释放此锁。
         mutable shared_mutex timerMutex_;
         condition_variable_any timerCondVar_;
@@ -384,36 +384,6 @@ namespace uranus::eventloop {
         }
 #endif
     }
-
-    // template<class Ex>
-    // void DefaultEventLoop<Ex>::start(const int num) {
-    //     if (initialed_.test(memory_order_acquire))
-    //         return;
-    //
-    //     assert(num > 0);
-    //
-    //     const auto weight = detail::calculateWorkerWeight(num);
-    //
-    //     {
-    //         // 与停机串行，启动资格确认和线程创建不可拆分。
-    //         lock_guard lock{dequeMutex_};
-    //
-    //         // 原子取得唯一启动资格，重复调用不能再次创建线程。
-    //         if (initialed_.test_and_set(memory_order_acq_rel))
-    //             return;
-    //
-    //         timeoutThread_ = jthread([this](const stop_token &token) {
-    //             this->timeoutLoop(token);
-    //         });
-    //
-    //         workers_.reserve(num);
-    //         for (int idx = 0; idx < num; idx++) {
-    //             workers_.emplace_back([this, weight = weight[idx]](const stop_token &token) {
-    //                 this->workerLoop(token, weight);
-    //             });
-    //         }
-    //     }
-    // }
 
     template<class Ex>
     void DefaultEventLoop<Ex>::shutdownGracefully() {
