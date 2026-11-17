@@ -319,6 +319,8 @@ namespace uranus::actor::async {
 
                 DetachedCoroutine get_return_object() noexcept;
             };
+
+            coroutine_handle<promise_type> handle;
         };
     }
 

@@ -44,7 +44,7 @@ namespace uranus::actor::async {
         }
 
         DetachedCoroutine DetachedCoroutine::promise_type::get_return_object() noexcept {
-            return {};
+            return {coroutine_handle<promise_type>::from_promise(*this)};
         }
 
         // void BasePromise::unhandled_exception() noexcept {
