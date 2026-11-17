@@ -22,7 +22,6 @@ namespace uranus::actor::async {
 
         public:
             suspend_always initial_suspend() noexcept;
-            suspend_always final_suspend() noexcept;
             void unhandled_exception() noexcept;
 
         protected:
@@ -33,6 +32,17 @@ namespace uranus::actor::async {
         class Promise final : public BasePromise {
         public:
             Awaitable<T> get_return_object() noexcept;
+
+            auto final_suspend() noexcept {
+                struct Awaiter final {
+                    bool await_ready() noexcept { return false; }
+                    auto await_suspend(coroutine_handle<Promise> coro) noexcept {
+                        return coro.promise().continuation_;
+                    }
+                    void await_resume() noexcept {}
+                };
+                return Awaiter{};
+            }
 
             template<class U = T>
             void return_value(U &&val);
@@ -47,6 +57,16 @@ namespace uranus::actor::async {
         template<>
         class Promise<void> final : public BasePromise {
         public:
+            auto final_suspend() noexcept {
+                struct FinalAwaiter final {
+                    bool await_ready() noexcept { return false; }
+                    auto await_suspend(coroutine_handle<Promise> coro) noexcept {
+                        return coro.promise().continuation_;
+                    }
+                    void await_resume() noexcept {}
+                };
+                return FinalAwaiter{};
+            }
             Awaitable<void> get_return_object() noexcept;
             void return_void() noexcept;
         };
@@ -121,6 +141,12 @@ namespace uranus::actor::async {
             return std::move(*value_);
         }
 
+        inline Awaitable<void> Promise<void>::get_return_object() noexcept {
+            // TODO:
+        }
+
+        inline void Promise<void>::return_void() noexcept {}
+
         template<class T>
         BaseAwaiter<T>::BaseAwaiter(coroutine_handle<Promise<T>> coro)
             : handle_(coro) {
@@ -143,11 +169,5 @@ namespace uranus::actor::async {
             std::swap(handle_, rhs.handle_);
             return *this;
         }
-
-        Awaitable<void> Promise<void>::get_return_object() noexcept {
-            // TODO
-        }
-
-        void Promise<void>::return_void() noexcept {}
     }
 }
