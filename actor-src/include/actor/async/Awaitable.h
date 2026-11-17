@@ -5,8 +5,10 @@
 #include <cassert>
 #include <concepts>
 #include <coroutine>
+#include <exception>
 #include <optional>
 #include <utility>
+#include <variant>
 #include <common/noncopy.h>
 
 
@@ -15,7 +17,7 @@ namespace uranus::actor::async {
     using std::suspend_always;
     using std::suspend_never;
     using std::coroutine_handle;
-    using std::optional;
+    using std::variant;
     using std::exception_ptr;
 
     class AsyncActorShell;
@@ -33,12 +35,10 @@ namespace uranus::actor::async {
             DISABLE_COPY_MOVE(BasePromise)
 
             suspend_always initial_suspend() noexcept;
-            void unhandled_exception() noexcept;
 
         public:
             AsyncActorShell *shell_;
             coroutine_handle<> continuation_;
-            exception_ptr exception_;
         };
 
         template<class T>
@@ -58,22 +58,32 @@ namespace uranus::actor::async {
             }
 
             template<class U = T>
-            void return_value(U &&val) {
-                value_.emplace(std::forward<U>(val));
+            void return_value(U &&val) noexcept(std::is_nothrow_constructible_v<T, U&&>) requires std::is_convertible_v<U&&, T> {
+                value_.template emplace<T>(std::forward<U>(val));
+            }
+
+            void unhandled_exception() noexcept {
+                value_.template emplace<exception_ptr>(std::current_exception());
             }
 
             T & result() & {
-                assert(value_);
-                return *value_;
+                if (std::holds_alternative<exception_ptr>(value_)) [[unlikely]] {
+                    std::rethrow_exception(std::get<exception_ptr>(value_));
+                }
+                assert(std::holds_alternative<T>(value_));
+                return std::get<T>(value_);
             }
 
             T && result() && {
-                assert(value_);
-                return std::move(*value_);
+                if (std::holds_alternative<exception_ptr>(value_)) [[unlikely]] {
+                    std::rethrow_exception(std::get<exception_ptr>(value_));
+                }
+                assert(std::holds_alternative<T>(value_));
+                return std::move(std::get<T>(value_));
             }
 
         private:
-            optional<T> value_;
+            variant<std::monostate, T, exception_ptr> value_;
         };
 
         template<>
@@ -130,7 +140,7 @@ namespace uranus::actor::async {
                 return false;
             }
 
-            auto await_resume() noexcept {
+            auto await_resume()  {
                 if constexpr (std::is_void_v<T>) {
                     handle.promise().result();
                     handle.destroy();
@@ -146,8 +156,9 @@ namespace uranus::actor::async {
             template<typename PromiseType>
             inline auto await_suspend(coroutine_handle<PromiseType> coro) noexcept {
                 static_assert(std::derived_from<PromiseType, BasePromise>);
-                this->handle.promise().continuation_ = coro;
-                return this->handle;
+                handle.promise().continuation_ = coro;
+                handle.promise().shell_ = coro.promise().shell_;
+                return handle;
             }
 
         public:

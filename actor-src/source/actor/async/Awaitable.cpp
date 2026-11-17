@@ -11,8 +11,8 @@ namespace uranus::actor::async {
             return {};
         }
 
-        void BasePromise::unhandled_exception() noexcept {
-            exception_ = std::current_exception();
-        }
+        // void BasePromise::unhandled_exception() noexcept {
+        //     exception_ = std::current_exception();
+        // }
     }
 }
