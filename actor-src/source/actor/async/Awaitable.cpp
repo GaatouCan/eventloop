@@ -16,7 +16,7 @@ namespace uranus::actor::async {
         void BasePromise::await_complete() {
             if (id_ > 0 && shell_ != nullptr) {
                 shell_->runInThread([shell = shell_, id = id_] {
-                    shell->completeCoroutine(id);
+                    shell->onCoroutineCompleted(id);
                 });
             }
         }

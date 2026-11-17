@@ -39,7 +39,7 @@ namespace uranus::actor::async {
         // TODO: register
     }
 
-    void AsyncActorShell::completeCoroutine(int64_t id) {
+    void AsyncActorShell::onCoroutineCompleted(int64_t id) {
         // TODO
     }
 
