@@ -3,13 +3,8 @@
 namespace uranus::actor::async {
     namespace detail {
         BasePromise::BasePromise()
-            : shell_(nullptr) {
-        }
-
-        BasePromise::BasePromise(BasePromise &&rhs) noexcept {
-        }
-
-        BasePromise &BasePromise::operator=(BasePromise &&rhs) noexcept {
+            : shell_(nullptr),
+              continuation_(std::noop_coroutine()) {
         }
 
         suspend_always BasePromise::initial_suspend() noexcept {

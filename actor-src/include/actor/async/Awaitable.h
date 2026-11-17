@@ -27,10 +27,7 @@ namespace uranus::actor::async {
         public:
             BasePromise();
 
-            DISABLE_COPY(BasePromise);
-
-            BasePromise(BasePromise &&rhs) noexcept;
-            BasePromise &operator=(BasePromise &&rhs) noexcept;
+            DISABLE_COPY_MOVE(BasePromise)
 
             suspend_always initial_suspend() noexcept;
             void unhandled_exception() noexcept;
