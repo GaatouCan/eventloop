@@ -34,12 +34,15 @@ namespace uranus::actor::async {
     void AsyncActorShell::spawnCoroutine(Awaitable<> &&coro) {
         auto &promise = coro.coro_.promise();
         promise.shell_ = this;
-        promise.id_ = 1; // FIXME
 
         // TODO: register
     }
 
-    void AsyncActorShell::onCoroutineCompleted(int64_t id) {
+    void AsyncActorShell::emplaceCoroutineHandle(coroutine_handle<> handle) {
+        // TODO
+    }
+
+    void AsyncActorShell::eraseCoroutineHandle(coroutine_handle<> handle) {
         // TODO
     }
 

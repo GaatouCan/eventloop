@@ -43,7 +43,8 @@ namespace uranus::actor::async {
             this->spawnCoroutine(getAwaitable(std::move(func)));
         }
 
-        void onCoroutineCompleted(int64_t id);
+        void emplaceCoroutineHandle(coroutine_handle<> handle);
+        void eraseCoroutineHandle(coroutine_handle<> handle);
 
     protected:
         void dispose() override;

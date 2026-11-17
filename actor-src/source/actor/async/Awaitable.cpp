@@ -5,7 +5,6 @@ namespace uranus::actor::async {
     namespace detail {
         BasePromise::BasePromise()
             : shell_(nullptr),
-              id_(-1),
               continuation_(std::noop_coroutine()) {
         }
 
@@ -13,12 +12,39 @@ namespace uranus::actor::async {
             return {};
         }
 
-        void BasePromise::await_complete() {
-            if (id_ > 0 && shell_ != nullptr) {
-                shell_->runInThread([shell = shell_, id = id_] {
-                    shell->onCoroutineCompleted(id);
-                });
-            }
+        void DetachedCoroutine::promise_type::InitialAwaiter::await_suspend(coroutine_handle<promise_type> coro) noexcept {
+            coro.promise().shell->emplaceCoroutineHandle(coro);
+        }
+
+        void DetachedCoroutine::promise_type::InitialAwaiter::await_resume() noexcept {
+
+        }
+
+        void DetachedCoroutine::promise_type::FinalAwaiter::await_suspend(coroutine_handle<promise_type> coro) noexcept {
+            coro.promise().shell->eraseCoroutineHandle(coro);
+        }
+
+        void DetachedCoroutine::promise_type::FinalAwaiter::await_resume() noexcept {
+
+        }
+
+        DetachedCoroutine::promise_type::InitialAwaiter DetachedCoroutine::promise_type::initial_suspend() noexcept {
+            return {};
+        }
+
+        DetachedCoroutine::promise_type::FinalAwaiter DetachedCoroutine::promise_type::final_suspend() noexcept {
+            return {};
+        }
+
+        void DetachedCoroutine::promise_type::return_void() noexcept {
+        }
+
+        void DetachedCoroutine::promise_type::unhandled_exception() noexcept {
+            // TODO:
+        }
+
+        DetachedCoroutine DetachedCoroutine::promise_type::get_return_object() noexcept {
+            return {};
         }
 
         // void BasePromise::unhandled_exception() noexcept {

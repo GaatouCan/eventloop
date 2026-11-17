@@ -41,7 +41,7 @@ namespace uranus::actor::async {
 
             suspend_always initial_suspend() noexcept;
 
-            void await_complete();
+            // void await_complete();
 
             template<class U>
             Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
@@ -98,7 +98,6 @@ namespace uranus::actor::async {
 
         public:
             AsyncActorShell *shell_;
-            int64_t id_;
             coroutine_handle<> continuation_;
         };
 
@@ -111,7 +110,6 @@ namespace uranus::actor::async {
                 struct Awaiter final {
                     bool await_ready() noexcept { return false; }
                     auto await_suspend(coroutine_handle<Promise> coro) noexcept {
-                        coro.promise().await_complete();
                         return coro.promise().continuation_;
                     }
                     void await_resume() noexcept {}
@@ -154,8 +152,7 @@ namespace uranus::actor::async {
             auto final_suspend() noexcept {
                 struct FinalAwaiter final {
                     bool await_ready() noexcept { return false; }
-                    auto await_suspend(coroutine_handle<Promise> coro) noexcept {
-                        coro.promise().await_complete();
+                    auto await_suspend(const coroutine_handle<Promise> coro) noexcept {
                         return coro.promise().continuation_;
                     }
                     void await_resume() noexcept {}
@@ -296,6 +293,32 @@ namespace uranus::actor::async {
 
         protected:
             coroutine_handle<promise_type> coro_;
+        };
+
+        struct ACTOR_API DetachedCoroutine final {
+            struct promise_type final {
+                AsyncActorShell *shell = nullptr;
+
+                struct InitialAwaiter final {
+                    [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
+                    void await_suspend(coroutine_handle<promise_type> coro) noexcept;
+                    void await_resume() noexcept;
+                };
+
+                struct FinalAwaiter final {
+                    [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
+                    void await_suspend(coroutine_handle<promise_type> coro) noexcept;
+                    void await_resume() noexcept;
+                };
+
+                InitialAwaiter initial_suspend() noexcept;
+                FinalAwaiter final_suspend() noexcept;
+
+                void return_void() noexcept;
+                void unhandled_exception() noexcept;
+
+                DetachedCoroutine get_return_object() noexcept;
+            };
         };
     }
 
