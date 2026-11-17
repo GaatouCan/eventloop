@@ -32,16 +32,15 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::spawnCoroutine(Awaitable<> &&coro) {
-        coro.coro_.promise().shell_ = this;
+        auto &promise = coro.coro_.promise();
+        promise.shell_ = this;
+        promise.id_ = 1; // FIXME
+
         // TODO: register
-        // TODO: 首次恢复前接管帧所有权并登记为根任务；完成通知由根任务的
-        // final_suspend 安排，不能只在这里 resume() 后检查 done()。
     }
 
     void AsyncActorShell::completeCoroutine(int64_t id) {
-        // TODO: 在所属 Shell 的后续完成事件中调用；事件由根任务的 final_suspend 安排。
-        // 确认任务仍被登记且已最终挂起，读取并处理结果/异常，再移除句柄并销毁根帧。
-        // 只处理根任务；子帧由父协程中的 awaiter 负责回收。
+        // TODO
     }
 
     void AsyncActorShell::dispose() {

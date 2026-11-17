@@ -35,9 +35,12 @@ namespace uranus::actor::async {
             DISABLE_COPY_MOVE(BasePromise)
 
             suspend_always initial_suspend() noexcept;
+            
+            void await_complete();
 
         public:
             AsyncActorShell *shell_;
+            int64_t id_;
             coroutine_handle<> continuation_;
         };
 
@@ -50,6 +53,7 @@ namespace uranus::actor::async {
                 struct Awaiter final {
                     bool await_ready() noexcept { return false; }
                     auto await_suspend(coroutine_handle<Promise> coro) noexcept {
+                        coro.promise().await_complete();
                         return coro.promise().continuation_;
                     }
                     void await_resume() noexcept {}
@@ -93,6 +97,7 @@ namespace uranus::actor::async {
                 struct FinalAwaiter final {
                     bool await_ready() noexcept { return false; }
                     auto await_suspend(coroutine_handle<Promise> coro) noexcept {
+                        coro.promise().await_complete();
                         return coro.promise().continuation_;
                     }
                     void await_resume() noexcept {}
