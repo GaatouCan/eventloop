@@ -105,13 +105,13 @@ namespace uranus::actor::async {
 
             Awaitable<void> get_return_object() noexcept;
 
-            void unhandled_exception() noexcept {
+            inline void unhandled_exception() noexcept {
                 exception_ = std::current_exception();
             }
 
             inline void return_void() noexcept {}
 
-            void result() noexcept {
+            inline void result() noexcept {
                 if (exception_ != nullptr) [[unlikely]] {
                     std::rethrow_exception(exception_);
                 }
@@ -269,7 +269,7 @@ namespace uranus::actor::async {
 
     namespace detail {
         template<class T>
-        Awaitable<T> Promise<T>::get_return_object() noexcept {
+        inline Awaitable<T> Promise<T>::get_return_object() noexcept {
             return Awaitable<T>{coroutine_handle<Promise>::from_promise(*this)};
         }
 
