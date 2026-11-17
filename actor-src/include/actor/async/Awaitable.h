@@ -93,9 +93,6 @@ namespace uranus::actor::async {
                 struct FinalAwaiter final {
                     bool await_ready() noexcept { return false; }
                     auto await_suspend(coroutine_handle<Promise> coro) noexcept {
-                        if (coro.promise().continuation_ == std::noop_coroutine() && coro.promise().shell_!= nullptr) {
-                            // TODO shell_->completeCoroutine();
-                        }
                         return coro.promise().continuation_;
                     }
                     void await_resume() noexcept {}
