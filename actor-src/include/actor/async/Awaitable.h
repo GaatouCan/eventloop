@@ -93,6 +93,9 @@ namespace uranus::actor::async {
                 struct FinalAwaiter final {
                     bool await_ready() noexcept { return false; }
                     auto await_suspend(coroutine_handle<Promise> coro) noexcept {
+                        if (coro.promise().continuation_ == std::noop_coroutine() && coro.promise().shell_!= nullptr) {
+                            // TODO shell_->completeCoroutine();
+                        }
                         return coro.promise().continuation_;
                     }
                     void await_resume() noexcept {}
@@ -102,7 +105,20 @@ namespace uranus::actor::async {
 
             Awaitable<void> get_return_object() noexcept;
 
+            void unhandled_exception() noexcept {
+                exception_ = std::current_exception();
+            }
+
             inline void return_void() noexcept {}
+
+            void result() noexcept {
+                if (exception_ != nullptr) [[unlikely]] {
+                    std::rethrow_exception(exception_);
+                }
+            }
+
+        private:
+            exception_ptr exception_;
         };
 
         template<class T>
@@ -167,6 +183,9 @@ namespace uranus::actor::async {
 
         template<class T>
         class BaseAwaitable {
+
+            friend class async::AsyncActorShell;
+
         public:
             using promise_type = Promise<T>;
 

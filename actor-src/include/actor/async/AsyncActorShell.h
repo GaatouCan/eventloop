@@ -2,10 +2,11 @@
 
 #include "actor/AbstractActorShell.h"
 #include "actor/async/AsyncOperate.h"
+#include "actor/async/Awaitable.h"
 
-#include <common/IdentAllocator.h>
 #include <absl/container/flat_hash_map.h>
 #include <absl/container/flat_hash_set.h>
+#include <common/IdentAllocator.h>
 
 
 namespace uranus::actor::async {
@@ -34,10 +35,26 @@ namespace uranus::actor::async {
         void discardAsyncOperate(int64_t id);
         void recycleOperateID(int64_t id);
 
+        void spawnCoroutine(Awaitable<> &&coro);
+
+        template<class Func>
+        requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<>>
+        void spawnCoroutine(Func func) {
+            this->spawnCoroutine(getAwaitable(std::move(func)));
+        }
+
+        void completeCoroutine(int64_t id);
+
     protected:
         void dispose() override;
 
         void handleExecutable(Envelope &&evl) noexcept override;
+
+    private:
+        template<class Func>
+        static Awaitable<> getAwaitable(Func &&func) {
+            co_await std::invoke(func);
+        }
 
     private:
         IdentAllocator<int64_t, false> idAlloc_;
