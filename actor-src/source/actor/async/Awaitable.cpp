@@ -11,12 +11,8 @@ namespace uranus::actor::async {
             return {};
         }
 
-        // suspend_always BasePromise::final_suspend() noexcept {
-        //     return {};
-        // }
-
         void BasePromise::unhandled_exception() noexcept {
-            // TODO:
+            exception_ = std::current_exception();
         }
     }
 }
