@@ -2,17 +2,21 @@
 
 #include "actor/actor.export.h"
 
-#include <common/noncopy.h>
 #include <cassert>
 #include <coroutine>
 #include <optional>
+#include <utility>
+#include <common/noncopy.h>
 
 
 namespace uranus::actor::async {
+
     using std::suspend_always;
     using std::suspend_never;
     using std::coroutine_handle;
     using std::optional;
+
+    class AsyncActorShell;
 
     template<class T>
     class Awaitable;
@@ -21,10 +25,18 @@ namespace uranus::actor::async {
         class ACTOR_API BasePromise {
 
         public:
+            BasePromise();
+
+            DISABLE_COPY(BasePromise);
+
+            BasePromise(BasePromise &&rhs) noexcept;
+            BasePromise &operator=(BasePromise &&rhs) noexcept;
+
             suspend_always initial_suspend() noexcept;
             void unhandled_exception() noexcept;
 
         protected:
+            AsyncActorShell *shell_;
             coroutine_handle<> continuation_;
         };
 
