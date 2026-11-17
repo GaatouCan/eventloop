@@ -12,39 +12,43 @@ namespace uranus::actor::async {
             return {};
         }
 
-        void DetachedCoroutine::promise_type::InitialAwaiter::await_suspend(coroutine_handle<promise_type> coro) noexcept {
+        DetachedCoroutine::DetachedPromise::DetachedPromise(AsyncActorShell *owner, Awaitable<> &) noexcept
+            : shell(owner) {
+        }
+
+        bool DetachedCoroutine::DetachedPromise::InitialAwaiter::await_suspend(coroutine_handle<DetachedPromise> coro) noexcept {
             coro.promise().shell->emplaceCoroutineHandle(coro);
+            return false;
         }
 
-        void DetachedCoroutine::promise_type::InitialAwaiter::await_resume() noexcept {
-
+        void DetachedCoroutine::DetachedPromise::InitialAwaiter::await_resume() noexcept {
         }
 
-        void DetachedCoroutine::promise_type::FinalAwaiter::await_suspend(coroutine_handle<promise_type> coro) noexcept {
+        void DetachedCoroutine::DetachedPromise::FinalAwaiter::await_suspend(
+            coroutine_handle<DetachedPromise> coro) noexcept {
             coro.promise().shell->eraseCoroutineHandle(coro);
         }
 
-        void DetachedCoroutine::promise_type::FinalAwaiter::await_resume() noexcept {
-
+        void DetachedCoroutine::DetachedPromise::FinalAwaiter::await_resume() noexcept {
         }
 
-        DetachedCoroutine::promise_type::InitialAwaiter DetachedCoroutine::promise_type::initial_suspend() noexcept {
+        DetachedCoroutine::DetachedPromise::InitialAwaiter DetachedCoroutine::DetachedPromise::initial_suspend() noexcept {
             return {};
         }
 
-        DetachedCoroutine::promise_type::FinalAwaiter DetachedCoroutine::promise_type::final_suspend() noexcept {
+        DetachedCoroutine::DetachedPromise::FinalAwaiter DetachedCoroutine::DetachedPromise::final_suspend() noexcept {
             return {};
         }
 
-        void DetachedCoroutine::promise_type::return_void() noexcept {
+        void DetachedCoroutine::DetachedPromise::return_void() noexcept {
         }
 
-        void DetachedCoroutine::promise_type::unhandled_exception() noexcept {
+        void DetachedCoroutine::DetachedPromise::unhandled_exception() noexcept {
             // TODO:
         }
 
-        DetachedCoroutine DetachedCoroutine::promise_type::get_return_object() noexcept {
-            return {coroutine_handle<promise_type>::from_promise(*this)};
+        DetachedCoroutine DetachedCoroutine::DetachedPromise::get_return_object() noexcept {
+            return {coroutine_handle<DetachedPromise>::from_promise(*this)};
         }
 
         // void BasePromise::unhandled_exception() noexcept {

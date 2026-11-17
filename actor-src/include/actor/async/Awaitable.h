@@ -296,18 +296,20 @@ namespace uranus::actor::async {
         };
 
         struct ACTOR_API DetachedCoroutine final {
-            struct promise_type final {
-                AsyncActorShell *shell = nullptr;
+            struct DetachedPromise final {
+                AsyncActorShell *const shell;
+
+                DetachedPromise(AsyncActorShell *owner, Awaitable<void> &) noexcept;
 
                 struct InitialAwaiter final {
                     [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-                    void await_suspend(coroutine_handle<promise_type> coro) noexcept;
+                    bool await_suspend(coroutine_handle<DetachedPromise> coro) noexcept;
                     void await_resume() noexcept;
                 };
 
                 struct FinalAwaiter final {
                     [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-                    void await_suspend(coroutine_handle<promise_type> coro) noexcept;
+                    void await_suspend(coroutine_handle<DetachedPromise> coro) noexcept;
                     void await_resume() noexcept;
                 };
 
@@ -320,7 +322,9 @@ namespace uranus::actor::async {
                 DetachedCoroutine get_return_object() noexcept;
             };
 
-            coroutine_handle<promise_type> handle;
+            using promise_type = DetachedPromise;
+
+            coroutine_handle<DetachedPromise> handle;
         };
     }
 
