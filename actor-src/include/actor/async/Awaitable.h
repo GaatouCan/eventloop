@@ -108,7 +108,7 @@ namespace uranus::actor::async {
 
             inline void return_void() noexcept {}
 
-            inline void result() noexcept {
+            inline void result() {
                 if (exception_ != nullptr) [[unlikely]] {
                     std::rethrow_exception(exception_);
                 }
