@@ -2,10 +2,6 @@
 #include "actor/async/AsyncActorShell.h"
 
 namespace uranus::actor::async::detail {
-    // DetachedPromise::DetachedPromise(AsyncActorShell *shell)
-    //     : BasePromise(shell) {
-    // }
-
     DetachedPromise::InitialAwaiter DetachedPromise::initial_suspend() noexcept {
         return {};
     }

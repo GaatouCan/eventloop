@@ -8,6 +8,9 @@
 
 namespace uranus::actor::async {
     class AsyncActorShell;
+
+    template<class T>
+    class Awaitable;
 }
 
 namespace uranus::actor::async::detail {
@@ -26,15 +29,15 @@ namespace uranus::actor::async::detail {
 
         suspend_always initial_suspend() noexcept;
 
-        // template<class U>
-        // Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
-        //     return awaitable;
-        // }
-        //
-        // template<class U>
-        // Awaitable<U> &&await_transform(Awaitable<U> &&awaitable) noexcept {
-        //     return std::move(awaitable);
-        // }
+        template<class U>
+        Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
+            return awaitable;
+        }
+
+        template<class U>
+        Awaitable<U> &&await_transform(Awaitable<U> &&awaitable) noexcept {
+            return std::move(awaitable);
+        }
 
         // template<class T>
         // auto await_transform(CurrentActorShell<T>) noexcept {

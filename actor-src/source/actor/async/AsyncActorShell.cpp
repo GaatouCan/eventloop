@@ -1,4 +1,5 @@
 #include "actor/async/AsyncActorShell.h"
+#include "actor/async/detail/Detached.h"
 
 namespace uranus::actor::async {
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
@@ -32,10 +33,11 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::spawnCoroutine(Awaitable<> &&coro) {
-        auto &promise = coro.coro_.promise();
-        promise.shell_ = this;
+        auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> detail::Detached {
+            co_await std::move(await);
+        };
 
-        // TODO: register
+        [[maybe_unused]] auto detached = launch(this, std::move(coro));
     }
 
     void AsyncActorShell::emplaceCoroutineHandle(coroutine_handle<> handle) {
