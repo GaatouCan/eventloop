@@ -2,6 +2,7 @@
 
 #include "actor/async/detail/BasePromise.h"
 
+#include <exception>
 
 namespace uranus::actor::async {
     template<class T>
@@ -39,8 +40,12 @@ namespace uranus::actor::async::detail {
 
         void return_void() noexcept;
         void unhandled_exception() noexcept;
+        void result();
 
         Detached get_return_object();
+
+    private:
+        std::exception_ptr exception_;
     };
 
     class ACTOR_API Detached final {

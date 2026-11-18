@@ -14,7 +14,13 @@ namespace uranus::actor::async::detail {
     }
 
     void DetachedPromise::unhandled_exception() noexcept {
-        // TODO
+        exception_ = std::current_exception();
+    }
+
+    void DetachedPromise::result() {
+        if (exception_ != nullptr) [[unlikely]] {
+            std::rethrow_exception(exception_);
+        }
     }
 
     Detached DetachedPromise::get_return_object() {
