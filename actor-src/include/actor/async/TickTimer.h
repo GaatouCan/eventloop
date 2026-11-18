@@ -124,7 +124,7 @@ namespace uranus::actor::async {
 
         inline auto asyncWait(const uint32_t tick) {
             auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
-                assert(id_ <= 0);
+                assert(id_ < 0);
 
                 const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
                 if (id < 0)
@@ -139,7 +139,7 @@ namespace uranus::actor::async {
 
         inline auto asyncWaitAt(const uint32_t tick) {
             auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
-                assert(id_ <= 0);
+                assert(id_ < 0);
 
                 const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
                 if (id < 0)

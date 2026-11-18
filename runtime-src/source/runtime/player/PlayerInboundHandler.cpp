@@ -73,14 +73,14 @@ namespace uranus::runtime {
         if (ch != nullptr)
             return;
 
-        auto *plr_mgr = GET_MODULE(shell, PlayerManager);
+        auto *mgr = GET_MODULE(shell, PlayerManager);
         timer_ = make_unique<TickTimer>(shell);
         shell->spawnCoroutine([=, this]() mutable -> Awaitable<void> {
             const auto [tick, ec] = co_await timer_->asyncWait(5 * 100);
             if (ec) {
                 co_return;
             }
-            plr_mgr->removePlayer(pid);
+            mgr->removePlayer(pid);
         });
     }
 
