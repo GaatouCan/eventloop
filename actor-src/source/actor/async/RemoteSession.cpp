@@ -41,4 +41,11 @@ namespace uranus::actor::async {
             this->dispatch(std::move(pkg), ec);
         }
     }
+
+    RemoteSession::RemoteSession(AsyncActorShell *shell)
+        : BaseRemoteSession(shell) {
+    }
+
+    RemoteSession::~RemoteSession() {
+    }
 }

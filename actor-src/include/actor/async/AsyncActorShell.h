@@ -381,6 +381,8 @@ namespace uranus::actor::async {
 
         void dispatch(Results... values);
 
+        void operator()(Results... values);
+
     private:
         weak_ptr<AsyncActorShell> shell_;
         CoroutineHandle handle_;
@@ -500,6 +502,11 @@ namespace uranus::actor::async {
         });
     }
 
+    template<class ... Results>
+    void CompletionHandler<Results...>::operator()(Results... values) {
+        this->dispatch(std::forward<Results>(values)...);
+    }
+
     template<class Operate, class... Args>
     requires std::derived_from<Operate, AsyncOperate>
     int64_t AsyncActorShell::createAsyncOpearte(Args &&...args) {
@@ -547,5 +554,11 @@ namespace uranus::actor::async {
         };
 
         std::unreachable();
+
+#if defined(_MSC_VER) && !defined(__clang__)
+        co_return []() -> detail::CompletionResult<Results...> {
+            std::terminate();
+        }();
+#endif
     };
 }

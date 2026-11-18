@@ -2,6 +2,7 @@
 
 #include "runtime/runtime.export.h"
 
+#include <actor/async/TickTimer.h>
 #include <actor/player/PlayerChannel.h>
 #include <actor/player/PlayerShellInboundHandler.h>
 
@@ -19,6 +20,7 @@ namespace uranus::runtime {
     using actor::player::PlayerShellInboundHandler;
     using actor::player::PlayerShellHandlerContext;
     using actor::ActorShellHandlerContext;
+    using actor::async::TickTimer;
 
     class RUNTIME_API PlayerInboundHandler final : public PlayerShellInboundHandler {
 
@@ -40,7 +42,7 @@ namespace uranus::runtime {
         void handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) override;
         void caughtException(ActorShellHandlerContext *ctx, const exception &e) override;
 
-        // private:
-    //     unique_ptr<TickTimer> timer_;
+    private:
+        unique_ptr<TickTimer> timer_;
     };
 }

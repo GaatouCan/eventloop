@@ -1,5 +1,6 @@
 #pragma once
 
+#include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncOperate.h"
 
 #include <functional>
@@ -30,7 +31,7 @@ namespace uranus::actor::async {
 
             void cancel();
 
-        private:
+        protected:
             AsyncActorShell *const shell_;
             int64_t id_;
         };
@@ -114,4 +115,41 @@ namespace uranus::actor::async {
             return completed_;
         }
     }
+
+    class ACTOR_API TickTimer final : public detail::BaseTickTimer {
+
+    public:
+        explicit TickTimer(AsyncActorShell *shell);
+        ~TickTimer() override;
+
+        inline auto asyncWait(const uint32_t tick) {
+            auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
+                assert(id_ <= 0);
+
+                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
+                if (id < 0)
+                    throw std::runtime_error("Failed to allocate async operate ident");
+
+                id_ = id;
+                shell_->expiresAfter(t, id_);
+            };
+
+            return asyncInitiate<uint32_t, error_code>(std::move(init), tick);
+        }
+
+        inline auto asyncWaitAt(const uint32_t tick) {
+            auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
+                assert(id_ <= 0);
+
+                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
+                if (id < 0)
+                    throw std::runtime_error("Failed to allocate async operate ident");
+
+                id_ = id;
+                shell_->expiresAt(t, id_);
+            };
+
+            return asyncInitiate<uint32_t, error_code>(std::move(init), tick);
+        }
+    };
 }

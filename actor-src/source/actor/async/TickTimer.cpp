@@ -41,4 +41,11 @@ namespace uranus::actor::async {
             this->dispatch(tick, ec);
         }
     }
+
+    TickTimer::TickTimer(AsyncActorShell *shell)
+        : BaseTickTimer(shell) {
+    }
+
+    TickTimer::~TickTimer() {
+    }
 }
