@@ -2,6 +2,12 @@
 
 #include "actor/async/detail/BasePromise.h"
 
+
+namespace uranus::actor::async {
+    template<class T>
+    class Awaitable;
+}
+
 namespace uranus::actor::async::detail {
 
     class Detached;
@@ -11,7 +17,10 @@ namespace uranus::actor::async::detail {
     public:
         DetachedPromise() = delete;
 
-        explicit DetachedPromise(AsyncActorShell *shell);
+        template<class T = void>
+        DetachedPromise(AsyncActorShell *shell, Awaitable<T> &)
+            : BasePromise(shell) {
+        }
 
         struct InitialAwaiter final {
             [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }

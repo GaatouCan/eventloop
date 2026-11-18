@@ -1,17 +1,11 @@
 #pragma once
 
-#include "actor/actor.export.h"
+#include "actor/async/detail/BasePromise.h"
 
 #include <cassert>
 #include <concepts>
-#include <coroutine>
 #include <exception>
-#include <optional>
-#include <utility>
 #include <variant>
-#include <common/noncopy.h>
-
-#include "actor/async/detail/BasePromise.h"
 
 
 namespace uranus::actor::async {
@@ -22,8 +16,6 @@ namespace uranus::actor::async {
     using std::variant;
     using std::exception_ptr;
 
-    class AsyncActorShell;
-
     template<class T>
     class Awaitable;
 
@@ -33,75 +25,6 @@ namespace uranus::actor::async {
         struct CurrentActorShell {
             constexpr CurrentActorShell() noexcept = default;
         };
-
-        // class ACTOR_API BasePromise {
-        //
-        // public:
-        //     BasePromise();
-        //
-        //     explicit BasePromise(AsyncActorShell *shell);
-        //
-        //     DISABLE_COPY_MOVE(BasePromise)
-        //
-        //     suspend_always initial_suspend() noexcept;
-        //
-        //     template<class U>
-        //     Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
-        //         return awaitable;
-        //     }
-        //
-        //     template<class U>
-        //     Awaitable<U> &&await_transform(Awaitable<U> &&awaitable) noexcept {
-        //         return std::move(awaitable);
-        //     }
-        //
-        //     template<class T>
-        //     auto await_transform(CurrentActorShell<T>) noexcept {
-        //         static_assert(std::derived_from<T, AsyncActorShell>);
-        //
-        //         struct Result final {
-        //             BasePromise *promise;
-        //             bool await_ready() noexcept { return true; }
-        //             void await_suspend(coroutine_handle<>) noexcept {}
-        //             T *await_resume() noexcept {
-        //                 if constexpr (std::is_same_v<T, AsyncActorShell>) {
-        //                     return promise->shell_;
-        //                 }
-        //                 return dynamic_cast<T *>(promise->shell_);
-        //             }
-        //         };
-        //
-        //         return Result{this};
-        //     }
-        //
-        //     template<class Fn>
-        //     requires std::invocable<Fn &, BasePromise *> && std::same_as<std::invoke_result_t<Fn &, BasePromise *>, void>
-        //     auto await_transform(Fn func) {
-        //         struct Result {
-        //             Fn func;
-        //             BasePromise *promise;
-        //
-        //             [[nodiscard]] bool await_ready() const noexcept {
-        //                 return false;
-        //             }
-        //
-        //             void await_suspend(coroutine_handle<>) {
-        //                 std::invoke(func, promise);
-        //             }
-        //
-        //             void await_resume() const noexcept {}
-        //         };
-        //
-        //         return Result{
-        //             .func = std::move(func),
-        //             .promise = this
-        //         };
-        //     }
-        //
-        // public:
-        //     AsyncActorShell *shell_;
-        //     coroutine_handle<> continuation_;
-        // };
 
         template<class T>
         class Promise final : public BasePromise {
@@ -149,32 +72,21 @@ namespace uranus::actor::async {
         };
 
         template<>
-        class Promise<void> final : public BasePromise {
+        class ACTOR_API Promise<void> final : public BasePromise {
         public:
-            auto final_suspend() noexcept {
-                struct FinalAwaiter final {
-                    bool await_ready() noexcept { return false; }
-                    auto await_suspend(const coroutine_handle<Promise> coro) noexcept {
-                        return coro.promise().continuation_;
-                    }
-                    void await_resume() noexcept {}
-                };
-                return FinalAwaiter{};
-            }
+            struct FinalAwaiter final {
+                [[nodiscard]] constexpr bool await_ready() noexcept { return false; }
+                coroutine_handle<> await_suspend(coroutine_handle<Promise> coro) noexcept;
+                void await_resume() noexcept;
+            };
+
+            FinalAwaiter final_suspend() noexcept;
 
             Awaitable<void> get_return_object() noexcept;
 
-            inline void unhandled_exception() noexcept {
-                exception_ = std::current_exception();
-            }
-
-            inline void return_void() noexcept {}
-
-            inline void result() {
-                if (exception_ != nullptr) [[unlikely]] {
-                    std::rethrow_exception(exception_);
-                }
-            }
+            void unhandled_exception() noexcept;
+            void return_void() noexcept;
+            void result();
 
         private:
             exception_ptr exception_;
@@ -296,38 +208,6 @@ namespace uranus::actor::async {
         protected:
             coroutine_handle<promise_type> coro_;
         };
-
-        // struct ACTOR_API DetachedCoroutine final {
-        //     struct DetachedPromise final {
-        //         AsyncActorShell *const shell;
-        //
-        //         DetachedPromise(AsyncActorShell *owner, Awaitable<void> &) noexcept;
-        //
-        //         struct InitialAwaiter final {
-        //             [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-        //             bool await_suspend(coroutine_handle<DetachedPromise> coro) noexcept;
-        //             void await_resume() noexcept;
-        //         };
-        //
-        //         struct FinalAwaiter final {
-        //             [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-        //             void await_suspend(coroutine_handle<DetachedPromise> coro) noexcept;
-        //             void await_resume() noexcept;
-        //         };
-        //
-        //         InitialAwaiter initial_suspend() noexcept;
-        //         FinalAwaiter final_suspend() noexcept;
-        //
-        //         void return_void() noexcept;
-        //         void unhandled_exception() noexcept;
-        //
-        //         DetachedCoroutine get_return_object() noexcept;
-        //     };
-        //
-        //     using promise_type = DetachedPromise;
-        //
-        //     coroutine_handle<DetachedPromise> handle;
-        // };
     }
 
     template<class T = void>
@@ -362,10 +242,6 @@ namespace uranus::actor::async {
         template<class T>
         inline Awaitable<T> Promise<T>::get_return_object() noexcept {
             return Awaitable<T>{coroutine_handle<Promise>::from_promise(*this)};
-        }
-
-        inline Awaitable<> Promise<void>::get_return_object() noexcept {
-            return Awaitable{coroutine_handle<Promise>::from_promise(*this)};
         }
     }
 }

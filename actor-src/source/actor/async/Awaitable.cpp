@@ -3,60 +3,32 @@
 
 namespace uranus::actor::async {
     namespace detail {
-        // BasePromise::BasePromise()
-        //     : shell_(nullptr),
-        //       continuation_(std::noop_coroutine()) {
-        // }
-        //
-        // BasePromise::BasePromise(AsyncActorShell *shell)
-        //     : shell_(shell) {
-        // }
-        //
-        // suspend_always BasePromise::initial_suspend() noexcept {
-        //     return {};
-        // }
+        coroutine_handle<> Promise<void>::FinalAwaiter::await_suspend(const coroutine_handle<Promise> coro) noexcept {
+            return coro.promise().continuation_;
+        }
 
-        // DetachedCoroutine::DetachedPromise::DetachedPromise(AsyncActorShell *owner, Awaitable<> &) noexcept
-        //     : shell(owner) {
-        // }
-        //
-        // bool DetachedCoroutine::DetachedPromise::InitialAwaiter::await_suspend(coroutine_handle<DetachedPromise> coro) noexcept {
-        //     coro.promise().shell->emplaceCoroutineHandle(coro);
-        //     return false;
-        // }
-        //
-        // void DetachedCoroutine::DetachedPromise::InitialAwaiter::await_resume() noexcept {
-        // }
-        //
-        // void DetachedCoroutine::DetachedPromise::FinalAwaiter::await_suspend(
-        //     coroutine_handle<DetachedPromise> coro) noexcept {
-        //     coro.promise().shell->eraseCoroutineHandle(coro);
-        // }
-        //
-        // void DetachedCoroutine::DetachedPromise::FinalAwaiter::await_resume() noexcept {
-        // }
-        //
-        // DetachedCoroutine::DetachedPromise::InitialAwaiter DetachedCoroutine::DetachedPromise::initial_suspend() noexcept {
-        //     return {};
-        // }
-        //
-        // DetachedCoroutine::DetachedPromise::FinalAwaiter DetachedCoroutine::DetachedPromise::final_suspend() noexcept {
-        //     return {};
-        // }
-        //
-        // void DetachedCoroutine::DetachedPromise::return_void() noexcept {
-        // }
-        //
-        // void DetachedCoroutine::DetachedPromise::unhandled_exception() noexcept {
-        //     // TODO:
-        // }
-        //
-        // DetachedCoroutine DetachedCoroutine::DetachedPromise::get_return_object() noexcept {
-        //     return {coroutine_handle<DetachedPromise>::from_promise(*this)};
-        // }
+        void Promise<void>::FinalAwaiter::await_resume() noexcept {
+        }
 
-        // void BasePromise::unhandled_exception() noexcept {
-        //     exception_ = std::current_exception();
-        // }
+        Promise<void>::FinalAwaiter Promise<void>::final_suspend() noexcept {
+            return {};
+        }
+
+        Awaitable<> Promise<void>::get_return_object() noexcept {
+            return Awaitable{coroutine_handle<Promise>::from_promise(*this)};
+        }
+
+        void Promise<void>::unhandled_exception() noexcept {
+            exception_ = std::current_exception();
+        }
+
+        void Promise<void>::return_void() noexcept {
+        }
+
+        void Promise<void>::result() {
+            if (exception_ != nullptr) [[unlikely]] {
+                std::rethrow_exception(exception_);
+            }
+        }
     }
 }
