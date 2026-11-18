@@ -18,6 +18,7 @@ namespace uranus::actor::async {
     using absl::flat_hash_map;
     using absl::flat_hash_set;
     using std::unique_ptr;
+    using std::weak_ptr;
     using std::make_unique;
     using std::coroutine_handle;
 
@@ -333,6 +334,29 @@ namespace uranus::actor::async {
         coroutine_handle<promise_type> coro_;
     };
 
+    template<class T>
+    class CompletionHandler final {
+
+        using CoroutineHandle = coroutine_handle<detail::Promise<T>>;
+
+    public:
+        CompletionHandler() = delete;
+
+        CompletionHandler(AsyncActorShell *shell, CoroutineHandle coro);
+        ~CompletionHandler();
+
+        DISABLE_COPY(CompletionHandler)
+
+        CompletionHandler(CompletionHandler &&rhs) noexcept;
+        CompletionHandler &operator=(CompletionHandler &&rhs) noexcept;
+
+        void dispatch(T value);
+
+    private:
+        weak_ptr<AsyncActorShell> shell_;
+        CoroutineHandle handle_;
+    };
+
     class ACTOR_API AsyncActorShell : public AbstractActorShell {
 
     public:
@@ -377,6 +401,51 @@ namespace uranus::actor::async {
 
         flat_hash_set<coroutine_handle<>> coros_;
     };
+
+    template<class T>
+    CompletionHandler<T>::CompletionHandler(AsyncActorShell *shell, CoroutineHandle coro)
+        : shell_(std::dynamic_pointer_cast<AsyncActorShell>(shell->shared_from_this())),
+          handle_(coro) {
+    }
+
+    template<class T>
+    CompletionHandler<T>::~CompletionHandler() {
+    }
+
+    template<class T>
+    CompletionHandler<T>::CompletionHandler(CompletionHandler &&rhs) noexcept
+        : shell_(rhs.shell_),
+          handle_(std::exchange(rhs.handle_, nullptr)) {
+        rhs.shell_.reset();
+    }
+
+    template<class T>
+    CompletionHandler<T> &CompletionHandler<T>::operator=(CompletionHandler &&rhs) noexcept {
+        if (this != &rhs) {
+            shell_ = rhs.shell_;
+            handle_ = std::exchange(rhs.handle_, nullptr);
+            rhs.shell_.reset();
+        }
+        return *this;
+    }
+
+    template<class T>
+    void CompletionHandler<T>::dispatch(T value) {
+        const auto shell = shell_.lock();
+        if (shell == nullptr)
+            return;
+
+        if (shell->inLoopThread()) {
+            handle_.promise().return_value(std::move(value));
+            handle_.resume();
+            return;
+        }
+
+        shell->runInThread([handle = std::exchange(handle_, nullptr), res = std::move(value)]() mutable {
+            handle.promise().dispatch(std::move(res));
+            handle.resume();
+        });
+    }
 
     template<class Operate, class... Args>
     requires std::derived_from<Operate, AsyncOperate>
