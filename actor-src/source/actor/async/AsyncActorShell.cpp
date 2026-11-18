@@ -3,43 +3,16 @@
 
 namespace uranus::actor::async {
     namespace detail {
-        coroutine_handle<> Promise<void>::FinalAwaiter::await_suspend(coroutine_handle<Promise> h) noexcept {
-            // auto &promise = h.promise();
-            // if (promise.root_) {
-            //     promise.shell_->eraseCoroutineHandle(h);
-            // }
-            return h.promise().continuation_;
-        }
-
-        void Promise<void>::FinalAwaiter::await_resume() noexcept {
-
-        }
-
         Promise<void>::Promise()
-            : shell_(nullptr),
-              root_(false){
+            : shell_(nullptr) {
         }
 
         Awaitable<> Promise<void>::get_return_object() {
             return Awaitable{coroutine_handle<Promise>::from_promise(*this)};
         }
 
-        suspend_always Promise<void>::initial_suspend() noexcept {
-            return {};
-        }
-
-        Promise<void>::FinalAwaiter Promise<void>::final_suspend() noexcept {
-            if (root_) {
-                shell_->eraseCoroutineHandle(coroutine_handle<Promise>::from_promise(*this));
-            }
-            return {root_};
-        }
-
         void Promise<void>::unhandled_exception() noexcept {
             exception_ = std::current_exception();
-        }
-
-        void Promise<void>::return_void() noexcept {
         }
 
         void Promise<void>::result() {
@@ -47,6 +20,31 @@ namespace uranus::actor::async {
                 std::rethrow_exception(exception_);
             }
         }
+
+        bool DetachedPromise::InitialAwaiter::await_suspend(coroutine_handle<DetachedPromise> handle) noexcept {
+            handle.promise().shell_->emplaceCoroutineHandle(handle);
+            return false;
+        }
+
+        bool DetachedPromise::FinalAwaiter::await_suspend(coroutine_handle<DetachedPromise> handle) noexcept {
+            handle.promise().shell_->eraseCoroutineHandle(handle);
+            return false;
+        }
+
+        Detached DetachedPromise::get_return_object() noexcept {
+            return Detached{coroutine_handle<DetachedPromise>::from_promise(*this)};
+        }
+
+        void DetachedPromise::unhandled_exception() noexcept {
+            exception_ = std::current_exception();
+        }
+
+        void DetachedPromise::result() {
+            if (exception_) [[unlikely]] {
+                std::rethrow_exception(exception_);
+            }
+        }
+
     }
 
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
@@ -80,16 +78,11 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::spawnCoroutine(Awaitable<> coro) {
-        const auto handle = coro.coro_;
-        auto &promise = handle.promise();
+        auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> detail::Detached {
+            co_await std::move(await);
+        };
 
-        promise.shell_ = this;
-        promise.root_ = true;
-
-        this->emplaceCoroutineHandle(handle);
-        coro.coro_ = nullptr;
-
-        handle.resume();
+        [[maybe_unused]] auto detached = launch(this, std::move(coro));
     }
 
     void AsyncActorShell::emplaceCoroutineHandle(coroutine_handle<> handle) {
