@@ -80,10 +80,6 @@ namespace uranus::actor::async {
                 return std::move(std::get<T>(value_));
             }
 
-            template<class RetType, class Initiate, class ...Args>
-            requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
-            void initiate(Initiate &&init, Args &&...args);
-
             template<class U>
             constexpr Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
                 return awaitable;
@@ -113,6 +109,30 @@ namespace uranus::actor::async {
 
                 return Result{this};
             }
+
+            template<class Func>
+            requires std::invocable<Func &, Promise *> && std::same_as<std::invoke_result_t<Func &, Promise *>, void>
+            auto await_transform(Func func) noexcept {
+                struct Result final {
+                    Func func;
+                    Promise *promise;
+
+                    [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
+                    void await_suspend(coroutine_handle<>) noexcept {
+                        std::invoke(func, promise);
+                    }
+                    void await_resume() noexcept {}
+                };
+
+                return Result{
+                    .func = func,
+                    .promise = this
+                };
+            }
+
+            template<class RetType, class Initiate, class ...Args>
+            requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
+            void initiate(Initiate &&init, Args &&...args);
 
         public:
             AsyncActorShell *shell_;
@@ -507,8 +527,8 @@ namespace uranus::actor::async {
     template<class RetType, class Initiate, class... Args>
     requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
     Awaitable<RetType> asyncInitiate(Initiate &&init, Args &&...args) {
-        co_await [&](/** detail::Promise<RetType> *promise **/) {
-            // promise->template initiate<RetType>(std::forward<Initiate>(init), std::forward<Args>(args)...);
+        co_await [&](detail::Promise<RetType> *promise) {
+            promise->template initiate<RetType>(std::forward<Initiate>(init), std::forward<Args>(args)...);
         };
 
         std::unreachable();
