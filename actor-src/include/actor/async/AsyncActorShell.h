@@ -134,6 +134,12 @@ namespace uranus::actor::async {
         struct Awaiter final {
             coroutine_handle<promise_type> handle;
 
+            explicit Awaiter(coroutine_handle<promise_type> coro) noexcept
+                : handle(coro) {
+            }
+
+            DISABLE_COPY_MOVE(Awaiter)
+
             ~Awaiter() {
                 if (handle) {
                     handle.destroy();
@@ -150,7 +156,7 @@ namespace uranus::actor::async {
                 return handle;
             }
 
-            auto await_resume() noexcept {
+            auto await_resume() {
                 if constexpr (std::is_void_v<T>) {
                     handle.promise().result();
                     handle.destroy();
@@ -224,7 +230,7 @@ namespace uranus::actor::async {
         void discardAsyncOperate(int64_t id);
         void recycleOperateID(int64_t id);
 
-        void spawnCoroutine(Awaitable<> &&coro);
+        void spawnCoroutine(Awaitable<> coro);
 
         template<class Func>
         requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<>>

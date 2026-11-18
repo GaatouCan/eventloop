@@ -79,7 +79,7 @@ namespace uranus::actor::async {
         }
     }
 
-    void AsyncActorShell::spawnCoroutine(Awaitable<> &&coro) {
+    void AsyncActorShell::spawnCoroutine(Awaitable<> coro) {
         const auto handle = coro.coro_;
         auto &promise = handle.promise();
 
