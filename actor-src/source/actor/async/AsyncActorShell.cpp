@@ -1,5 +1,4 @@
 #include "actor/async/AsyncActorShell.h"
-#include "actor/async/detail/Detached.h"
 
 namespace uranus::actor::async {
     namespace detail {
