@@ -1,24 +1,75 @@
 #include "actor/async/AsyncActorShell.h"
 
 namespace uranus::actor::async {
-    namespace detail {
-        Promise<void>::Promise()
-            : shell_(nullptr) {
-        }
 
-        Awaitable<> Promise<void>::get_return_object() {
-            return Awaitable{coroutine_handle<Promise>::from_promise(*this)};
-        }
+    using std::exception_ptr;
 
-        void Promise<void>::unhandled_exception() noexcept {
-            exception_ = std::current_exception();
-        }
+    namespace {
+        class Detached;
 
-        void Promise<void>::result() {
-            if (exception_) [[unlikely]] {
-                std::rethrow_exception(exception_);
+        class DetachedPromise final {
+
+        public:
+            struct InitialAwaiter final {
+                [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
+                bool await_suspend(coroutine_handle<DetachedPromise> handle) noexcept;
+                constexpr void await_resume() const noexcept {}
+            };
+
+            struct FinalAwaiter final {
+                [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
+                bool await_suspend(coroutine_handle<DetachedPromise> handle) noexcept;
+                constexpr void await_resume() const noexcept {}
+            };
+
+            DetachedPromise() = delete;
+
+            template<class T = void>
+            DetachedPromise(AsyncActorShell *shell, Awaitable<T> &)
+                : shell_(shell) {
             }
-        }
+
+            Detached get_return_object() noexcept;
+
+            constexpr InitialAwaiter initial_suspend() noexcept { return {}; }
+            constexpr FinalAwaiter final_suspend() noexcept { return {}; }
+
+            constexpr void return_void() noexcept {}
+            void unhandled_exception() noexcept;
+            void result();
+
+            template<class U>
+            constexpr Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
+                return awaitable;
+            }
+
+            template<class U>
+            constexpr Awaitable<U> &&await_transform(Awaitable<U> &&awaitable) noexcept {
+                return std::move(awaitable);
+            }
+
+        public:
+            AsyncActorShell *shell_;
+            coroutine_handle<> continuation_;
+
+        private:
+            exception_ptr exception_;
+        };
+
+        class Detached final {
+
+        public:
+            using promise_type = DetachedPromise;
+
+            Detached() = delete;
+
+            explicit constexpr Detached(coroutine_handle<promise_type> coro) noexcept
+                : coro_(coro) {
+            }
+
+        private:
+            coroutine_handle<promise_type> coro_;
+        };
 
         bool DetachedPromise::InitialAwaiter::await_suspend(coroutine_handle<DetachedPromise> handle) noexcept {
             handle.promise().shell_->emplaceCoroutineHandle(handle);
@@ -43,7 +94,6 @@ namespace uranus::actor::async {
                 std::rethrow_exception(exception_);
             }
         }
-
     }
 
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
@@ -77,7 +127,7 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::spawnCoroutine(Awaitable<> coro) {
-        auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> detail::Detached {
+        auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> Detached {
             try {
                 co_await std::move(await);
             } catch (std::exception &e) {
