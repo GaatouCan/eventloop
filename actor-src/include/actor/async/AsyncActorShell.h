@@ -25,6 +25,9 @@ namespace uranus::actor::async {
     template<class T>
     class Awaitable;
 
+    template<class T>
+    class CompletionHandler;
+
     class AsyncActorShell;
 
     namespace detail {
@@ -76,6 +79,10 @@ namespace uranus::actor::async {
                 assert(std::holds_alternative<T>(value_));
                 return std::move(std::get<T>(value_));
             }
+
+            template<class RetType, class Initiate, class ...Args>
+            requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
+            void initiate(Initiate &&init, Args &&...args);
 
             template<class U>
             constexpr Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
@@ -473,6 +480,17 @@ namespace uranus::actor::async {
         }
 
         template<class T>
+        template<class RetType, class Initiate, class ... Args>
+        requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
+        void Promise<T>::initiate(Initiate &&init, Args &&...args) {
+            try {
+                std::invoke(std::move(init), CompletionHandler<RetType>(shell_, this), std::forward<Args>(args)...);
+            } catch (...) {
+
+            }
+        }
+
+        template<class T>
         constexpr auto Promise<T>::final_suspend() noexcept {
             struct Result final {
                 [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
@@ -487,10 +505,10 @@ namespace uranus::actor::async {
     }
 
     template<class RetType, class Initiate, class... Args>
-    requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>>
+    requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
     Awaitable<RetType> asyncInitiate(Initiate &&init, Args &&...args) {
-        co_await [&](/*  */) {
-            // TODO:
+        co_await [&](/** detail::Promise<RetType> *promise **/) {
+            // promise->template initiate<RetType>(std::forward<Initiate>(init), std::forward<Args>(args)...);
         };
 
         std::unreachable();
