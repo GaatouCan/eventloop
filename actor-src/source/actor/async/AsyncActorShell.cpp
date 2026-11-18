@@ -2,6 +2,53 @@
 #include "actor/async/detail/Detached.h"
 
 namespace uranus::actor::async {
+    namespace detail {
+        coroutine_handle<> Promise<void>::FinalAwaiter::await_suspend(coroutine_handle<Promise> h) noexcept {
+            // auto &promise = h.promise();
+            // if (promise.root_) {
+            //     promise.shell_->eraseCoroutineHandle(h);
+            // }
+            return h.promise().continuation_;
+        }
+
+        void Promise<void>::FinalAwaiter::await_resume() noexcept {
+
+        }
+
+        Promise<void>::Promise()
+            : shell_(nullptr),
+              root_(false){
+        }
+
+        Awaitable<> Promise<void>::get_return_object() {
+            return Awaitable{coroutine_handle<Promise>::from_promise(*this)};
+        }
+
+        suspend_always Promise<void>::initial_suspend() noexcept {
+            return {};
+        }
+
+        Promise<void>::FinalAwaiter Promise<void>::final_suspend() noexcept {
+            if (root_) {
+                shell_->eraseCoroutineHandle(coroutine_handle<Promise>::from_promise(*this));
+            }
+            return {root_};
+        }
+
+        void Promise<void>::unhandled_exception() noexcept {
+            exception_ = std::current_exception();
+        }
+
+        void Promise<void>::return_void() noexcept {
+        }
+
+        void Promise<void>::result() {
+            if (exception_) [[unlikely]] {
+                std::rethrow_exception(exception_);
+            }
+        }
+    }
+
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id) {
     }
@@ -33,11 +80,16 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::spawnCoroutine(Awaitable<> &&coro) {
-        auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> detail::Detached {
-            co_await std::move(await);
-        };
+        const auto handle = coro.coro_;
+        auto &promise = handle.promise();
 
-        [[maybe_unused]] auto detached = launch(this, std::move(coro));
+        promise.shell_ = this;
+        promise.root_ = true;
+
+        this->emplaceCoroutineHandle(handle);
+        coro.coro_ = nullptr;
+
+        handle.resume();
     }
 
     void AsyncActorShell::emplaceCoroutineHandle(coroutine_handle<> handle) {
