@@ -78,7 +78,11 @@ namespace uranus::actor::async {
 
     void AsyncActorShell::spawnCoroutine(Awaitable<> coro) {
         auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> detail::Detached {
-            co_await std::move(await);
+            try {
+                co_await std::move(await);
+            } catch (std::exception &e) {
+                shell->pipeline()->fireException(e);
+            }
         };
 
         [[maybe_unused]] auto detached = launch(this, std::move(coro));
