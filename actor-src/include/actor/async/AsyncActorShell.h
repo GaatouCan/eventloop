@@ -504,7 +504,7 @@ namespace uranus::actor::async {
         requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
         void Promise<T>::initiate(Initiate &&init, Args &&...args) {
             try {
-                std::invoke(std::move(init), CompletionHandler<RetType>(shell_, this), std::forward<Args>(args)...);
+                std::invoke(std::move(init), CompletionHandler<RetType>(shell_, coroutine_handle<Promise>::from_promise(*this)), std::forward<Args>(args)...);
             } catch (...) {
 
             }
