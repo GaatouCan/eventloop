@@ -112,20 +112,20 @@ namespace uranus::actor::async {
 
             template<class Func>
             requires std::invocable<Func &, Promise *> && std::same_as<std::invoke_result_t<Func &, Promise *>, void>
-            auto await_transform(Func func) noexcept {
+            auto await_transform(Func func) noexcept(std::is_nothrow_move_constructible_v<Func>) {
                 struct Result final {
                     Func func;
                     Promise *promise;
 
                     [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-                    void await_suspend(coroutine_handle<>) noexcept {
+                    void await_suspend(coroutine_handle<>) {
                         std::invoke(func, promise);
                     }
                     void await_resume() noexcept {}
                 };
 
                 return Result{
-                    .func = func,
+                    .func = std::move(func),
                     .promise = this
                 };
             }
@@ -370,7 +370,6 @@ namespace uranus::actor::async {
         CompletionHandler() = delete;
 
         CompletionHandler(AsyncActorShell *shell, CoroutineHandle coro);
-        ~CompletionHandler();
 
         DISABLE_COPY(CompletionHandler)
 
@@ -436,41 +435,57 @@ namespace uranus::actor::async {
     }
 
     template<class T>
-    CompletionHandler<T>::~CompletionHandler() {
-    }
-
-    template<class T>
     CompletionHandler<T>::CompletionHandler(CompletionHandler &&rhs) noexcept
-        : shell_(rhs.shell_),
+        : shell_(std::move(rhs.shell_)),
           handle_(std::exchange(rhs.handle_, nullptr)) {
-        rhs.shell_.reset();
     }
 
     template<class T>
     CompletionHandler<T> &CompletionHandler<T>::operator=(CompletionHandler &&rhs) noexcept {
         if (this != &rhs) {
-            shell_ = rhs.shell_;
+            shell_ = std::move(rhs.shell_);
             handle_ = std::exchange(rhs.handle_, nullptr);
-            rhs.shell_.reset();
         }
         return *this;
     }
 
     template<class T>
     void CompletionHandler<T>::dispatch(T value) {
+        const auto leaf = std::exchange(handle_, nullptr);
+        if (!leaf)
+            return;
+
         const auto shell = shell_.lock();
         if (shell == nullptr)
             return;
 
         if (shell->inLoopThread()) {
-            handle_.promise().return_value(std::move(value));
-            handle_.resume();
+            // if (shell->isTerminated())
+            //     return;
+
+            auto &promise = leaf.promise();
+            const auto parent = promise.continuation_;
+            try {
+                promise.return_value(std::move(value));
+            } catch (...) {
+                promise.unhandled_exception();
+            }
+            parent.resume();
             return;
         }
 
-        shell->runInThread([handle = std::exchange(handle_, nullptr), res = std::move(value)]() mutable {
-            handle.promise().return_value(std::move(res));
-            handle.resume();
+        shell->runInThread([leaf, value = std::move(value)]() mutable {
+            // if (shell->isTerminated())
+            //     return;
+
+            auto &promise = leaf.promise();
+            const auto parent = promise.continuation_;
+            try {
+                promise.return_value(std::move(value));
+            } catch (...) {
+                promise.unhandled_exception();
+            }
+            parent.resume();
         });
     }
 
@@ -503,11 +518,11 @@ namespace uranus::actor::async {
         template<class RetType, class Initiate, class ... Args>
         requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
         void Promise<T>::initiate(Initiate &&init, Args &&...args) {
-            try {
-                std::invoke(std::move(init), CompletionHandler<RetType>(shell_, coroutine_handle<Promise>::from_promise(*this)), std::forward<Args>(args)...);
-            } catch (...) {
-
-            }
+            std::invoke(
+                std::forward<Initiate>(init),
+                CompletionHandler<RetType>(shell_, coroutine_handle<Promise>::from_promise(*this)),
+                std::forward<Args>(args)...
+            );
         }
 
         template<class T>
@@ -526,7 +541,7 @@ namespace uranus::actor::async {
 
     template<class RetType, class Initiate, class... Args>
     requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>
-    Awaitable<RetType> asyncInitiate(Initiate &&init, Args &&...args) {
+    Awaitable<RetType> asyncInitiate(Initiate init, Args... args) {
         co_await [&](detail::Promise<RetType> *promise) {
             promise->template initiate<RetType>(std::forward<Initiate>(init), std::forward<Args>(args)...);
         };
