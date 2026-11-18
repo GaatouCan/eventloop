@@ -442,7 +442,7 @@ namespace uranus::actor::async {
         }
 
         shell->runInThread([handle = std::exchange(handle_, nullptr), res = std::move(value)]() mutable {
-            handle.promise().dispatch(std::move(res));
+            handle.promise().return_value(std::move(res));
             handle.resume();
         });
     }
@@ -485,4 +485,14 @@ namespace uranus::actor::async {
             return Result{};
         }
     }
+
+    template<class RetType, class Initiate, class... Args>
+    requires std::invocable<Initiate, CompletionHandler<RetType>, Args...>>
+    Awaitable<RetType> asyncInitiate(Initiate &&init, Args &&...args) {
+        co_await [&](/*  */) {
+            // TODO:
+        };
+
+        std::unreachable();
+    };
 }
