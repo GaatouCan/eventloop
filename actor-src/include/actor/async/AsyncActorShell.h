@@ -59,6 +59,8 @@ namespace uranus::actor::async {
         IdentAllocator<int64_t, false> idAlloc_;
         flat_hash_map<int64_t, unique_ptr<AsyncOperate>> operateMap_;
         flat_hash_set<int64_t> discardSet_;
+
+        flat_hash_set<coroutine_handle<>> coros_;
     };
 
     template<class Operate, class... Args>

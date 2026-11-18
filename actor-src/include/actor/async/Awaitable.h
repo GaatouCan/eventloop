@@ -22,11 +22,6 @@ namespace uranus::actor::async {
     namespace detail {
 
         template<class T>
-        struct CurrentActorShell {
-            constexpr CurrentActorShell() noexcept = default;
-        };
-
-        template<class T>
         class Promise final : public BasePromise {
         public:
             Awaitable<T> get_return_object() noexcept;

@@ -19,6 +19,11 @@ namespace uranus::actor::async::detail {
     using std::suspend_always;
     using std::suspend_never;
 
+    template<class T>
+        struct CurrentActorShell {
+        constexpr CurrentActorShell() noexcept = default;
+    };
+
     class ACTOR_API BasePromise {
     public:
         BasePromise();
@@ -39,24 +44,24 @@ namespace uranus::actor::async::detail {
             return std::move(awaitable);
         }
 
-        // template<class T>
-        // auto await_transform(CurrentActorShell<T>) noexcept {
-        //     static_assert(std::derived_from<T, AsyncActorShell>);
-        //
-        //     struct Result final {
-        //         BasePromise *promise;
-        //         bool await_ready() noexcept { return true; }
-        //         void await_suspend(coroutine_handle<>) noexcept {}
-        //         T *await_resume() noexcept {
-        //             if constexpr (std::is_same_v<T, AsyncActorShell>) {
-        //                 return promise->shell_;
-        //             }
-        //             return dynamic_cast<T *>(promise->shell_);
-        //         }
-        //     };
-        //
-        //     return Result{this};
-        // }
+        template<class T>
+        auto await_transform(CurrentActorShell<T>) noexcept {
+            static_assert(std::derived_from<T, AsyncActorShell>);
+
+            struct Result final {
+                BasePromise *promise;
+                bool await_ready() noexcept { return true; }
+                void await_suspend(coroutine_handle<>) noexcept {}
+                T *await_resume() noexcept {
+                    if constexpr (std::is_same_v<T, AsyncActorShell>) {
+                        return promise->shell_;
+                    }
+                    return dynamic_cast<T *>(promise->shell_);
+                }
+            };
+
+            return Result{this};
+        }
 
         template<class Fn>
         requires std::invocable<Fn &, BasePromise *> && std::same_as<std::invoke_result_t<Fn &, BasePromise *>, void>

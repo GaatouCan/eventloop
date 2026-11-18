@@ -41,11 +41,11 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::emplaceCoroutineHandle(coroutine_handle<> handle) {
-        // TODO
+        coros_.emplace(handle);
     }
 
-    void AsyncActorShell::eraseCoroutineHandle(coroutine_handle<> handle) {
-        // TODO
+    void AsyncActorShell::eraseCoroutineHandle(const coroutine_handle<> handle) {
+        coros_.erase(handle);
     }
 
     void AsyncActorShell::dispose() {
@@ -55,6 +55,14 @@ namespace uranus::actor::async {
             }
         }
         operateMap_.clear();
+
+        while (!coros_.empty()) {
+            const auto it = coros_.begin();
+            const auto handle = *it;
+            coros_.erase(it);
+            handle.destroy();
+        }
+
         AbstractActorShell::dispose();
     }
 
