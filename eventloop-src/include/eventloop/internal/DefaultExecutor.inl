@@ -51,7 +51,10 @@ namespace uranus::eventloop {
 
         // 未注册时允许缓存，终止后或所属事件循环已停止时拒绝提交。
         const auto state = state_.load(memory_order_acquire);
-        if ((state & (unsigned)DefaultExecutorFlag::kTerminated) || ((state & (unsigned)DefaultExecutorFlag::kInitialed) && !this->eventloop()->isRunning())) {
+        if (
+            (state & (unsigned)DefaultExecutorFlag::kTerminated) ||
+            ((state & (unsigned)DefaultExecutorFlag::kInitialed) && this->eventloop()->isTerminated())
+        ) {
             return;
         }
 
@@ -62,7 +65,10 @@ namespace uranus::eventloop {
 
         // 即使脏标记已置位也要执行原子读改写，发布本次入队并观察执行权交接。
         const auto previous = state_.fetch_or((unsigned) DefaultExecutorFlag::kDirty, memory_order_acq_rel);
-        if (!(previous & (unsigned) DefaultExecutorFlag::kInitialed) || (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated))) {
+        if (
+            !(previous & (unsigned) DefaultExecutorFlag::kInitialed) ||
+            (previous & ((unsigned)DefaultExecutorFlag::kRunning | (unsigned)DefaultExecutorFlag::kTerminated))
+        ) {
             // 未注册的由注册路径接手，正在执行或已终止的由工作线程或停机路径接手。
             return;
         }

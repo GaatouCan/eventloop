@@ -36,7 +36,7 @@ namespace uranus::eventloop {
 
         virtual void run(int num) = 0;
         [[nodiscard]] virtual bool isRunning() const = 0;
-        // virtual void start(int num) = 0;
+        [[nodiscard]] virtual bool isTerminated() const = 0;
 
         // 只请求停机并安排清理，不等待所有工作线程退出。
         virtual void shutdownGracefully() = 0;

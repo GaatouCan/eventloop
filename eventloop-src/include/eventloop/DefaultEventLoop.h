@@ -135,10 +135,10 @@ namespace uranus::eventloop {
         ~DefaultEventLoop() override;
 
         void run(int num) override;
-        // void start(int num) override;
         void shutdownGracefully() override;
 
         [[nodiscard]] bool isRunning() const override;
+        [[nodiscard]] bool isTerminated() const override;
 
         void onSignal(const set<int> &signals, AnyInvocable<void()> &&cb) override;
 
@@ -446,6 +446,11 @@ namespace uranus::eventloop {
     template<class Ex>
     bool DefaultEventLoop<Ex>::isRunning() const {
         return initialed_.test(memory_order_acquire) && !stopSource_.stop_requested();
+    }
+
+    template<class Ex>
+    bool DefaultEventLoop<Ex>::isTerminated() const {
+        return stopSource_.stop_requested();
     }
 
     template<class Ex>
