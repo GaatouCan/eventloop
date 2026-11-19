@@ -67,8 +67,8 @@ namespace uranus::actor::async {
 
     template<class... Results>
     void CompletionHandler<Results...>::dispatch(Results... values) {
-        const auto leaf = std::exchange(handle_, nullptr);
-        if (!leaf)
+        const auto handle = std::exchange(handle_, nullptr);
+        if (!handle)
             return;
 
         const auto shell = shell_.lock();
@@ -76,34 +76,38 @@ namespace uranus::actor::async {
             return;
 
         if (shell->inLoopThread()) {
-            auto &promise = leaf.promise();
-            const auto parent = promise.continuation_;
+            auto &promise = handle.promise();
+            const auto caller = promise.continuation_;
+
             try {
                 if constexpr (sizeof...(Results) == 1) {
                     promise.return_value(std::move(values)...);
                 } else {
-                    promise.return_value(std::tuple<Results...>{std::move(values)...});
+                    promise.return_value(std::make_tuple<Results...>(std::move(values)...));
                 }
             } catch (...) {
                 promise.unhandled_exception();
             }
-            parent.resume();
+
+            caller.resume();
             return;
         }
 
-        shell->runInThread([leaf, ...values = std::move(values)]() mutable {
-            auto &promise = leaf.promise();
-            const auto parent = promise.continuation_;
+        shell->runInThread([handle, ...values = std::move(values)]() mutable {
+            auto &promise = handle.promise();
+            const auto caller = promise.continuation_;
+
             try {
                 if constexpr (sizeof...(Results) == 1) {
                     promise.return_value(std::move(values)...);
                 } else {
-                    promise.return_value(std::tuple<Results...>{std::move(values)...});
+                    promise.return_value(std::make_tuple<Results...>(std::move(values)...));
                 }
             } catch (...) {
                 promise.unhandled_exception();
             }
-            parent.resume();
+
+            caller.resume();
         });
     }
 
