@@ -5,16 +5,25 @@
 
 namespace uranus::actor {
     void ActorCommonInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
+        auto *shell = ctx->shell();
+        auto *actor = shell->getActor();
+
         switch (evl.type) {
             case EnvelopeType::kRunnable: {
                 if (auto *runnable = std::get_if<Runnable>(&evl.payload)) {
-                    std::invoke(*runnable);
+                    std::invoke(std::move(*runnable));
                 }
             }
             break;
             case EnvelopeType::kRepeate: {
                 if (const uint32_t *tick = std::get_if<uint32_t>(&evl.payload)) {
-                    ctx->shell()->getActor()->onTick(*tick);
+                    actor->onTick(*tick);
+                }
+            }
+            break;
+            case EnvelopeType::kTask: {
+                if (auto *task = std::get_if<ActorTask>(&evl.payload)) {
+                    std::invoke(std::move(*task), actor);
                 }
             }
             break;
