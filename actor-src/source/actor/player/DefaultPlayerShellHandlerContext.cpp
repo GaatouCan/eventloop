@@ -1,4 +1,5 @@
 #include "actor/player/DefaultPlayerShellHandlerContext.h"
+#include "actor/ActorErrorCode.h"
 #include "actor/player/DefaultPlayerShellPipeline.h"
 #include "actor/player/PlayerShell.h"
 #include "actor/player/PlayerShellInboundHandler.h"
@@ -7,6 +8,9 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::actor::player{
+
+    using std::error_code;
+
     DefaultPlayerShellHandlerContext::DefaultPlayerShellHandlerContext(
         AbstractPipeline<ActorShellHandler> *pipeline,
         const size_t index,
@@ -137,7 +141,7 @@ namespace uranus::actor::player{
         handler->handleEnvelope(ctx, std::move(evl));
     }
 
-    void DefaultPlayerShellHandlerContext::fireErrorCode(std::error_code ec) {
+    void DefaultPlayerShellHandlerContext::fireErrorCode(error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode));
         if (raw == nullptr)
             return;
@@ -204,7 +208,7 @@ namespace uranus::actor::player{
         handler->sendPackage(ctx, flag, target, std::move(pkg));
     }
 
-    void DefaultPlayerShellHandlerContext::sendRequest(
+    error_code DefaultPlayerShellHandlerContext::sendRequest(
         const int flag,
         const int64_t target,
         const int64_t sess,
@@ -212,22 +216,21 @@ namespace uranus::actor::player{
     ) {
         auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendRequest));
         if (raw == nullptr)
-            return;
+            return ActorErrorCode::kHandlerContextNotFound;
 
         auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr) {
             SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
-            return;
+            return ActorErrorCode::kHandlerContextCastFailed;
         }
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Player[{}] Cast outbound handler failed", getPlayerShell()->getPlayerID());
-            ctx->sendRequest(flag, target, sess, std::move(pkg));
-            return;
+            return ctx->sendRequest(flag, target, sess, std::move(pkg));
         }
 
-        handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
+        return handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
     }
 
     void DefaultPlayerShellHandlerContext::sendResponse(

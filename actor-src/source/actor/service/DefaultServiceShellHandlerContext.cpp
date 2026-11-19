@@ -1,4 +1,5 @@
 #include "actor/service/DefaultServiceShellHandlerContext.h"
+#include "actor/ActorErrorCode.h"
 #include "actor/service/DefaultServiceShellPipeline.h"
 #include "actor/service/ServiceShell.h"
 #include "actor/service/ServiceShellInboundHandler.h"
@@ -7,6 +8,9 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::actor::service {
+
+    using std::error_code;
+
     DefaultServiceShellHandlerContext::DefaultServiceShellHandlerContext(
         AbstractPipeline<ActorShellHandler> *pipeline,
         const size_t index,
@@ -112,7 +116,7 @@ namespace uranus::actor::service {
         handler->handleEnvelope(ctx, std::move(evl));
     }
 
-    void DefaultServiceShellHandlerContext::fireErrorCode(std::error_code ec) {
+    void DefaultServiceShellHandlerContext::fireErrorCode(error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode));
         if (raw == nullptr)
             return;
@@ -214,7 +218,7 @@ namespace uranus::actor::service {
         handler->sendPackage(ctx, flag, target, std::move(pkg));
     }
 
-    void DefaultServiceShellHandlerContext::sendRequest(
+    error_code DefaultServiceShellHandlerContext::sendRequest(
         const int flag,
         const int64_t target,
         const int64_t sess,
@@ -222,22 +226,21 @@ namespace uranus::actor::service {
     ) {
         auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendRequest));
         if (raw == nullptr)
-            return;
+            return ActorErrorCode::kHandlerContextNotFound;
 
         auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr) {
             SPDLOG_ERROR("Service[{}] Cast pipeline context failed", getServiceShell()->getServiceID());
-            return;
+            return ActorErrorCode::kHandlerContextCastFailed;
         }
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Service[{}] Cast outbound handler failed", getServiceShell()->getServiceID());
-            ctx->sendRequest(flag, target, sess, std::move(pkg));
-            return;
+            return ctx->sendRequest(flag, target, sess, std::move(pkg));
         }
 
-        handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
+        return handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
     }
 
     void DefaultServiceShellHandlerContext::sendResponse(

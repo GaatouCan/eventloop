@@ -9,6 +9,7 @@ namespace uranus::actor::player {
 
     using std::exception;
     using std::string;
+    using std::error_code;
     using PackageUnique = Package::PackageUnique;
     using pipeline::DefaultFixedHandlerContext;
     using pipeline::AbstractPipeline;
@@ -32,11 +33,11 @@ namespace uranus::actor::player {
 
         void fireEnvelope(Envelope &&evl) override;
 
-        void fireErrorCode(std::error_code ec) override;
+        void fireErrorCode(error_code ec) override;
         void fireException(const exception &e) override;
 
         void sendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
-        void sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        error_code sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
         void sendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
         // void PushRunnable(Runnable &&func) override;

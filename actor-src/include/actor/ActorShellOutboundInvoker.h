@@ -28,7 +28,7 @@ namespace uranus::actor {
         [[nodiscard]] T *getModuleT(const string &name) const;
 
         virtual void sendPackage(int flag, int64_t target, PackageUnique &&pkg) = 0;
-        virtual void sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) = 0;
+        virtual error_code sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) = 0;
         virtual void sendResponse(int flag, int64_t target, int64_t sess,PackageUnique &&pkg) = 0;
     };
 

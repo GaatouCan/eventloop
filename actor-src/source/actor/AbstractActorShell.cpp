@@ -6,6 +6,8 @@
 
 namespace uranus::actor {
 
+    using std::error_code;
+
     using std::memory_order_relaxed;
     using std::memory_order_acquire;
     using std::memory_order_release;
@@ -70,13 +72,13 @@ namespace uranus::actor {
         pipeline_->sendPackage(flag, target, std::move(pkg));
     }
 
-    void AbstractActorShell::sendRequest(
+    error_code AbstractActorShell::sendRequest(
         const int flag,
         const int64_t target,
         const int64_t sess,
         PackageUnique &&pkg
     ) {
-        pipeline_->sendRequest(flag, target, sess, std::move(pkg));
+        return pipeline_->sendRequest(flag, target, sess, std::move(pkg));
     }
 
     void AbstractActorShell::sendResponse(

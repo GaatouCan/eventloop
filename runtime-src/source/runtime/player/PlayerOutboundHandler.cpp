@@ -67,8 +67,8 @@ namespace uranus::runtime {
             return;
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
-            const auto *ser_mgr = GET_MODULE(shell, ServiceManager);
-            if (const auto ser = ser_mgr->findService(target)) {
+            const auto *mgr = GET_MODULE(shell, ServiceManager);
+            if (const auto ser = mgr->findService(target)) {
                 auto evl = Envelope::fromRequest((static_cast<int>(EnvelopeFlag::kFromPlayer) | flag), pid, sess, std::move(pkg));
                 ser->pushEnvelope(std::move(evl));
             }

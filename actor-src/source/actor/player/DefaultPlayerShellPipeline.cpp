@@ -1,4 +1,5 @@
 #include "actor/player/DefaultPlayerShellPipeline.h"
+#include "actor/ActorErrorCode.h"
 #include "actor/player/PlayerShell.h"
 #include "actor/player/PlayerShellInboundHandler.h"
 #include "actor/player/PlayerShellOutboundHandler.h"
@@ -6,6 +7,9 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::actor::player {
+
+    using std::error_code;
+
     DefaultPlayerShellPipeline::DefaultPlayerShellPipeline(PlayerShell *shell)
         : shell_(shell) {
 
@@ -121,7 +125,7 @@ namespace uranus::actor::player {
         handler->handleEnvelope(ctx, std::move(evl));
     }
 
-    void DefaultPlayerShellPipeline::fireErrorCode(std::error_code ec) {
+    void DefaultPlayerShellPipeline::fireErrorCode(error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode), nullptr);
         if (raw == nullptr)
             return;
@@ -208,7 +212,7 @@ namespace uranus::actor::player {
         handler->sendPackage(ctx, flag, target, std::move(pkg));
     }
 
-    void DefaultPlayerShellPipeline::sendRequest(
+    error_code DefaultPlayerShellPipeline::sendRequest(
         const int flag,
         const int64_t target,
         const int64_t sess,
@@ -216,22 +220,21 @@ namespace uranus::actor::player {
     ) {
         auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendRequest), nullptr);
         if (raw == nullptr)
-            return;
+            return ActorErrorCode::kHandlerContextNotFound;
 
         auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr) {
             SPDLOG_ERROR("Player[{}] Cast pipeline context failed", shell_->getPlayerID());
-            return;
+            return ActorErrorCode::kHandlerContextCastFailed;
         }
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Player[{}] Cast outbound handler failed", shell_->getPlayerID());
-            ctx->sendRequest(flag, target, sess, std::move(pkg));
-            return;
+            return ctx->sendRequest(flag, target, sess, std::move(pkg));
         }
 
-        handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
+        return handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
     }
 
     void DefaultPlayerShellPipeline::sendResponse(

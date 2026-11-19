@@ -1,4 +1,5 @@
 #include "actor/service/DefaultServiceShellPipeline.h"
+#include "actor/ActorErrorCode.h"
 #include "actor/service/ServiceShell.h"
 #include "actor/service/ServiceShellInboundHandler.h"
 #include "actor/service/ServiceShellOutboundHandler.h"
@@ -6,6 +7,9 @@
 #include <spdlog/spdlog.h>
 
 namespace uranus::actor::service {
+
+    using std::error_code;
+
     DefaultServiceShellPipeline::DefaultServiceShellPipeline(ServiceShell *shell)
         : shell_(shell) {
     }
@@ -96,7 +100,7 @@ namespace uranus::actor::service {
         handler->handleEnvelope(ctx, std::move(evl));
     }
 
-    void DefaultServiceShellPipeline::fireErrorCode(std::error_code ec) {
+    void DefaultServiceShellPipeline::fireErrorCode(error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode), nullptr);
         if (raw == nullptr)
             return;
@@ -163,7 +167,7 @@ namespace uranus::actor::service {
         handler->sendPackage(ctx, flag, target, std::move(pkg));
     }
 
-    void DefaultServiceShellPipeline::sendRequest(
+    error_code DefaultServiceShellPipeline::sendRequest(
         const int flag,
         const int64_t target,
         const int64_t sess,
@@ -171,22 +175,21 @@ namespace uranus::actor::service {
     ) {
         auto *raw = this->findPreviousOutboundContext(static_cast<int>(ActorShellHandlerMask::kSendRequest), nullptr);
         if (raw == nullptr)
-            return;
+            return ActorErrorCode::kHandlerContextNotFound;
 
         auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
         if (ctx == nullptr) {
             SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
-            return;
+            return ActorErrorCode::kHandlerContextCastFailed;
         }
 
         auto *handler = dynamic_cast<ActorShellOutboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Service[{}] Cast outbound handler failed", shell_->getServiceID());
-            ctx->sendRequest(flag, target, sess, std::move(pkg));
-            return;
+            return ctx->sendRequest(flag, target, sess, std::move(pkg));
         }
 
-        handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
+        return handler->sendRequest(ctx, flag, target, sess, std::move(pkg));
     }
 
     void DefaultServiceShellPipeline::sendResponse(
