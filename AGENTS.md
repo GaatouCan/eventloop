@@ -2,36 +2,49 @@
 
 ## Project Structure & Module Organization
 
-This C++23 project builds the Uranus libraries with CMake. Modules keep public headers in `<module>-src/include/<module>/` and implementations in `<module>-src/source/<module>/`:
+Uranus is a C++23 library project. Public headers live in `<module>-src/include/<module>/` and compiled implementations in `<module>-src/source/<module>/`.
 
-- `common-src`: shared utilities, buffers, attributes, containers, and object recycling in `uranus::common`.
-- `pipeline-src`: header-only pipeline abstractions.
-- `eventloop-src`: executors, event loops, and signal handling.
-- `network-src`: Asio networking and SSL support.
-- `actor-src`: actors, player/service pipelines, and asynchronous operations.
-- `runtime-src`: gateway, login, and player runtime components.
+- `common-src` provides attributes, buffers, queues, ID allocation, object recycling, and shared-library loading.
+- `pipeline-src` provides header-only handler chains, contexts, and inbound/outbound traversal.
+- `eventloop-src` schedules executors across workers. Each executor has a task queue. The loop manages timer ticks and shutdown signals.
+- `network-src` provides standalone Asio channels, channel pipelines, codecs, I/O context pools, and TLS.
+- `actor-src` defines envelopes, actor and world interfaces, player/service shells, and the actor coroutine types in `actor/async/`.
+- `runtime-src` assembles these components. It contains the application launcher, world engine, YAML configuration, gateway, login interface, and player/service managers.
 
-Build artifacts go to `output/`, with archives under `output/lib/`. No dedicated tests or asset directory is currently defined.
+`actor` links to `eventloop` and `network`. Concrete server modules and pipeline assembly belong in `runtime`, which links to `actor`. Library binaries go to `output/` and archives to `output/lib/`, with configuration subdirectories when the generator uses them.
+
+## Actor Execution and Lifetime
+
+- Each shell is an executor. `inLoopThread()` checks the identity of the current executor. Another shell can run on the same worker. Start actor coroutines and operate on their timers and sessions in the owning shell's context.
+- `AsyncActorShell::spawnCoroutine` accepts an `Awaitable<void>` or a callable returning one. The shell tracks detached root handles. The awaiter in each parent owns its awaited child frame.
+- Adapt callbacks with `asyncInitiate` in `actor/async/AsyncInitate.h`. External code can move a `CompletionHandler` to another thread and dispatch a result once. Dispatch resumes the caller inline in the owning shell and uses `runInThread` from other contexts. Keep this bridge independent of operation IDs. A single result is returned directly and multiple results form a tuple.
+- A `TickTimer` or `RemoteSession` supports one pending operation per instance. Keep the instance alive through the wait. Explicit cancellation and destruction both cancel its pending operation.
+- Shell removal prioritizes prompt shutdown. Disposal cancels registered operations with `kShellShutdown` and destroys remaining root frames. At every suspension point, business code must allow for frame destruction without resumption. Use RAII for required resource cleanup. If the coroutine receives `kShellShutdown`, finish cleanup and return promptly.
+- `runInThread` submits a runnable envelope. Check both player and service pipeline assembly when changing delivery. `ActorCommonInboundHandler` handles runnables, actor tasks, and repeated ticks. `AsyncInboundHandler` consumes timeout and response envelopes.
+
+## Runtime Startup
+
+`ApplicationLauncher::run` registers `ConfigManager` before invoking the application's module-registration callback. The default configuration path is `config/server.yaml`. `GameWorldEngine` starts modules in registration order and calls their termination hooks in reverse order. The gateway's channel handlers use Asio coroutines. Actor work crosses into a shell through its queue.
 
 ## Build, Test, and Development Commands
 
-Use CMake 4.3 or newer and a C++23-capable compiler. Install mimalloc, standalone Asio, spdlog, OpenSSL, Abseil, and yaml-cpp first. The root CMake file supplies platform-specific dependency prefixes; pass `-DCMAKE_PREFIX_PATH="/path/to/dependencies"` for additional locations.
+Use CMake 4.3 or newer and a C++23-capable compiler. Install mimalloc, standalone Asio, spdlog, OpenSSL, Abseil, and yaml-cpp. GoogleTest is required when `BUILD_TESTING` is enabled (the CTest default). The root CMake file supplies platform-specific dependency prefixes. Pass `-DCMAKE_PREFIX_PATH="/path/to/dependencies"` for additional locations.
 
 ```sh
-cmake -S . -B .build_debug -DCMAKE_BUILD_TYPE=Debug
-cmake --build .build_debug --parallel
-cmake --build .build_debug --target actor --parallel
+cmake -S . -B .build_debug -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build .build_debug --config Debug --parallel
+ctest --test-dir .build_debug -C Debug --output-on-failure
 ```
 
-These commands configure a Debug build, build all libraries, and build the actor library with its dependencies. Reconfigure after adding files because sources are collected with CMake globs. There is no standalone executable or run command.
+For a focused build, use `cmake --build .build_debug --config Debug --target actor --parallel` and substitute `runtime` or `eventloop_tests` as needed. Use `-DBUILD_TESTING=OFF` for a libraries-only build. Reconfigure after adding library source files because the module CMake files collect them with globs. Applications provide their own entry point and call `ApplicationLauncher::run`.
 
 ## Coding Style & Naming Conventions
 
-Follow neighboring code: four-space indentation, opening braces on the same line, and `#pragma once` in headers. Use PascalCase for classes and their matching `.h`/`.cpp` filenames, trailing underscores for data members, and the existing `uranus::<module>` namespaces. Preserve local function naming conventions, including PascalCase operations and Asio-style names such as `get_executor`. Keep template implementations in headers or `.inl` files. No repository-wide formatter or lint configuration is present. CMake generates `*.export.h`; do not edit these manually.
+Follow neighboring code with four-space indentation, opening braces on the same line, and `#pragma once` in headers. Use PascalCase for classes and their matching `.h`/`.cpp` filenames, trailing underscores for data members, and the existing `uranus::<module>` namespaces. Preserve local function naming conventions, including Asio-style names such as `get_executor`. Keep template implementations in headers or `.inl` files. CMake generates the `*.export.h` headers.
 
 ## Testing Guidelines
 
-No testing framework, CTest registration, or coverage threshold is configured. Build affected targets and document focused validation for behavior changes, especially asynchronous completion, cancellation, and object lifetime. If adding automated tests, explain the framework, execution command, and descriptive test names in the pull request.
+The registered GoogleTest suite lives in `tests/eventloop/`. It covers executor registration and runnable delivery. The interactive Ctrl+C test is disabled by default. Actor and runtime have no dedicated test targets yet. For changes in those modules, document how the affected path was checked. For coroutine changes, distinguish same-shell completion, cross-thread completion, explicit cancellation, and shell shutdown in the validation.
 
 ## Commit & Pull Request Guidelines
 

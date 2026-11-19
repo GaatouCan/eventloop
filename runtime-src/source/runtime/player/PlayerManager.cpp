@@ -127,7 +127,7 @@ namespace uranus::runtime {
         const auto shell = world->buildExecutor<GameWorld, PlayerShell>();
 
         shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
-                .pushBack("timer", new AsyncInboundHandler())
+                .pushBack("async", new AsyncInboundHandler())
                 .pushBack("inbound", new PlayerInboundHandler())
                 .pushBack("outbound", new PlayerOutboundHandler());
 

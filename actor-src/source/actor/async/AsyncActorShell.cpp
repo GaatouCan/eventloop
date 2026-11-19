@@ -127,6 +127,13 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::spawnCoroutine(Awaitable<> coro) {
+        if (!inLoopThread()) {
+            runInThread([this, coro = std::move(coro)]() mutable {
+                spawnCoroutine(std::move(coro));
+            });
+            return;
+        }
+
         auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> Detached {
             try {
                 co_await std::move(await);

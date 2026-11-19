@@ -4,6 +4,7 @@
 #include "runtime/service/SerivceInboundHandler.h"
 #include "runtime/service/ServiceOutboundHandler.h"
 
+#include <actor/ActorCommonInboundHandler.h>
 #include <actor/async/AsyncInboundHandler.h>
 #include <common/utils.h>
 
@@ -16,6 +17,7 @@ namespace uranus::runtime {
 
     using actor::service::kInvalidServiceID;
     using actor::service::kServiceIDKey;
+    using actor::ActorCommonInboundHandler;
     using actor::async::AsyncInboundHandler;
 
     namespace fs = std::filesystem;
@@ -116,7 +118,8 @@ namespace uranus::runtime {
         const auto shell = world->buildExecutor<GameWorldEngine, ServiceShell>();
         SPDLOG_INFO("Created service cell[{}]", path);
 
-        shell->pipeline()->pushBack("timer", new AsyncInboundHandler())
+        shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
+            .pushBack("async", new AsyncInboundHandler())
             .pushBack("inbound", new ServiceInboundHandler())
             .pushBack("outbound", new ServiceOutboundHandler());
 
@@ -342,7 +345,8 @@ namespace uranus::runtime {
             const auto shell = world->buildExecutor<GameWorldEngine, ServiceShell>();
             SPDLOG_INFO("Create service cell[{}]", filename);
 
-            shell->pipeline()->pushBack("timer", new AsyncInboundHandler())
+            shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
+                .pushBack("async", new AsyncInboundHandler())
                 .pushBack("inbound", new ServiceInboundHandler())
                 .pushBack("outbound", new ServiceOutboundHandler());
 
