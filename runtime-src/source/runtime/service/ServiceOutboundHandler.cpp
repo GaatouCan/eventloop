@@ -125,20 +125,18 @@ namespace uranus::runtime {
             if (target == static_cast<int64_t>(sid))
                 return;
 
-            if (const auto *mgr = GET_MODULE(shell, ServiceManager)) {
-                if (const auto dest = mgr->findService(target)) {
-                    auto evl = Envelope::fromResponse((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
-                    dest->pushEnvelope(std::move(evl));
-                }
+            const auto *mgr = GET_MODULE(shell, ServiceManager);
+            if (const auto dest = mgr->findService(target)) {
+                auto evl = Envelope::fromResponse((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
+                dest->pushEnvelope(std::move(evl));
             }
         }
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToPlayer)) != 0) {
-            if (const auto *mgr = GET_MODULE(shell, PlayerManager)) {
-                if (const auto plr = mgr->findPlayer(target)) {
-                    auto evl = Envelope::fromResponse((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
-                    plr->pushEnvelope(std::move(evl));
-                }
+            const auto *mgr = GET_MODULE(shell, PlayerManager);
+            if (const auto plr = mgr->findPlayer(target)) {
+                auto evl = Envelope::fromResponse((static_cast<int>(EnvelopeFlag::kFromService) | flag), sid, sess, std::move(pkg));
+                plr->pushEnvelope(std::move(evl));
             }
         }
     }

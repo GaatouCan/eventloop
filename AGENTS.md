@@ -15,8 +15,10 @@ Uranus is a C++23 library project. Public headers live in `<module>-src/include/
 
 ## Actor Execution and Lifetime
 
+- Run CPU-intensive actor work on the existing event-loop workers. Each shell processes its queue serially, and different shells can run in parallel. Keep CPU work in this scheduling model without introducing a separate runtime thread pool.
+- `DefaultExecutor::execute` can buffer work before executor registration and after registration while the loop is waiting for `run()`. It drops submissions once it observes executor termination or, for a registered executor, loop termination. Use `isRunning()` only to query current execution availability. Using it as a submission guard would discard valid startup work.
 - Each shell is an executor. `inLoopThread()` checks the identity of the current executor. Another shell can run on the same worker. Start actor coroutines and operate on their timers and sessions in the owning shell's context.
-- `AsyncActorShell::spawnCoroutine` accepts an `Awaitable<void>` or a callable returning one. The shell tracks detached root handles. The awaiter in each parent owns its awaited child frame.
+- `AsyncActorShell::spawnCoroutine` accepts an `Awaitable<void>` or a callable returning one. Outside the owning shell it queues the launch through `runInThread`. This lets `onStart` submit even a coroutine that completes on its first resume. Its body runs in the shell context. The shell tracks detached root handles. The awaiter in each parent owns its awaited child frame.
 - Adapt callbacks with `asyncInitiate` in `actor/async/AsyncInitate.h`. External code can move a `CompletionHandler` to another thread and dispatch a result once. Dispatch resumes the caller inline in the owning shell and uses `runInThread` from other contexts. Keep this bridge independent of operation IDs. A single result is returned directly and multiple results form a tuple.
 - A `TickTimer` or `RemoteSession` supports one pending operation per instance. Keep the instance alive through the wait. Explicit cancellation and destruction both cancel its pending operation.
 - Shell removal prioritizes prompt shutdown. Disposal cancels registered operations with `kShellShutdown` and destroys remaining root frames. At every suspension point, business code must allow for frame destruction without resumption. Use RAII for required resource cleanup. If the coroutine receives `kShellShutdown`, finish cleanup and return promptly.
@@ -25,6 +27,12 @@ Uranus is a C++23 library project. Public headers live in `<module>-src/include/
 ## Runtime Startup
 
 `ApplicationLauncher::run` registers `ConfigManager` before invoking the application's module-registration callback. The default configuration path is `config/server.yaml`. `GameWorldEngine` starts modules in registration order and calls their termination hooks in reverse order. The gateway's channel handlers use Asio coroutines. Actor work crosses into a shell through its queue.
+
+## Runtime Modules and Request Routing
+
+- Runtime wiring guarantees that each required `ServerModule` is registered. Use the result of `GET_MODULE` directly. A missing module is a configuration or programming error and should surface at the point of use. Player and service lookups by target ID can legitimately fail and return the sender's `kRemoteTargetNotFound`.
+- Outbound `sendRequest` returns the originating layer's error code for a synchronous routing failure. Forwarding handlers propagate that code. Once the destination is found, call `pushEnvelope` and return `{}`. Both `pushEnvelope` and `execute` return void, so success records the handoff attempt. Delivery and a response can still be lost during shutdown.
+- On a synchronous send error, `RemoteSession` cancels the pending operation with that error and skips the response timeout. Cancellation can resume the caller inline. Dispatching a second completion would resume it twice.
 
 ## Build, Test, and Development Commands
 
