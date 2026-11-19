@@ -2,10 +2,13 @@
 
 #include "runtime/runtime.export.h"
 
+#include <system_error>
 #include <actor/player/PlayerShellOutboundHandler.h>
 
 
 namespace uranus::runtime {
+
+    using std::error_code;
 
     using actor::player::PlayerShellOutboundHandler;
     using actor::Package;
@@ -17,7 +20,7 @@ namespace uranus::runtime {
         [[nodiscard]] int getOutboundMask() const override;
 
         void sendPackage(ActorShellHandlerContext *ctx, int flag, int64_t target, PackageUnique &&pkg) override;
-        void sendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
+        error_code sendRequest(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
         void sendResponse(ActorShellHandlerContext *ctx, int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
     };
 }

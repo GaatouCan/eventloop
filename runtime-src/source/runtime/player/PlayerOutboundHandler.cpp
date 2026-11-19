@@ -1,4 +1,5 @@
 #include "runtime/player/PlayerOutboundHandler.h"
+#include "runtime/player/PlayerErrorCode.h"
 #include "runtime/service/ServiceManager.h"
 
 #include <actor/GameWorld.h>
@@ -8,6 +9,8 @@
 
 
 namespace uranus::runtime {
+
+    using std::error_code;
 
     using actor::player::PlayerShellHandlerMask;
     using actor::player::PlayerShellHandlerContext;
@@ -51,7 +54,7 @@ namespace uranus::runtime {
         }
     }
 
-    void PlayerOutboundHandler::sendRequest(
+    error_code PlayerOutboundHandler::sendRequest(
         ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,
@@ -60,19 +63,23 @@ namespace uranus::runtime {
     ) {
         const auto *shell = dynamic_cast<PlayerShell *>(ctx->shell());
         if (shell == nullptr)
-            return;
+            return PlayerErrorCode::kPlayerShellNotFound;
 
         const auto pid = shell->getPlayerID();
         if (pid == kInvalidPlayerID)
-            return;
+            return PlayerErrorCode::kInvaildPlayerID;
 
         if ((flag & static_cast<int>(EnvelopeFlag::kToService)) != 0) {
             const auto *mgr = GET_MODULE(shell, ServiceManager);
             if (const auto ser = mgr->findService(target)) {
-                auto evl = Envelope::fromRequest((static_cast<int>(EnvelopeFlag::kFromPlayer) | flag), pid, sess, std::move(pkg));
+                auto evl = Envelope::fromRequest(static_cast<int>(EnvelopeFlag::kFromPlayer) | flag, pid, sess, std::move(pkg));
                 ser->pushEnvelope(std::move(evl));
+                return {};
             }
+            return PlayerErrorCode::kRemoteTargetNotFound;
         }
+
+        return PlayerErrorCode::kNotSupportedTarget;
     }
 
     void PlayerOutboundHandler::sendResponse(
