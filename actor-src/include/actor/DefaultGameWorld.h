@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GameWorld.h"
+#include "actor/GameWorld.h"
 
 #include <eventloop/DefaultEventLoop.h>
 

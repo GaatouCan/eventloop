@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ActorShellInboundAdapter.h"
+#include "actor/ActorShellInboundAdapter.h"
 
 
 namespace uranus::actor {

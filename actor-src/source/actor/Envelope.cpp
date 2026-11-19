@@ -91,4 +91,21 @@ namespace uranus::actor {
 
         return evl;
     }
+
+    Envelope Envelope::fromCommon(
+        const int32_t flag,
+        const int64_t src,
+        const int64_t ext,
+        unique_ptr<CommonPayload> &&data
+    ) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kCommon;
+        evl.flag = flag;
+        evl.source = src;
+        evl.extend = ext;
+        evl.payload = std::move(data);
+
+        return evl;
+    }
 }

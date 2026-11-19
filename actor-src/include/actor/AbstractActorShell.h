@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ActorShell.h"
-#include "ActorShellPipeline.h"
+#include "actor/ActorShell.h"
+#include "actor/ActorShellPipeline.h"
 
 #include <absl/functional/any_invocable.h>
 #include <common/DefaultAttributeMap.h>

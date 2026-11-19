@@ -1,10 +1,8 @@
 #pragma once
 
-#include "actor.export.h"
-
-#include "ActorShellHandler.h"
-#include "ActorShellInboundInvoker.h"
-#include "ActorShellOutboundInvoker.h"
+#include "actor/ActorShellHandler.h"
+#include "actor/ActorShellInboundInvoker.h"
+#include "actor/ActorShellOutboundInvoker.h"
 
 #include <pipeline/Pipeline.h>
 

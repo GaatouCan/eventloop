@@ -1,6 +1,6 @@
 #pragma once
 
-#include "actor.export.h"
+#include "actor/actor.export.h"
 
 namespace uranus::actor {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ActorShellInboundHandler.h"
+#include "actor/ActorShellInboundHandler.h"
 
 namespace uranus::actor {
     class ACTOR_API ActorShellInboundAdapter : public ActorShellInboundHandler {

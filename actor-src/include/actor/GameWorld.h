@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Envelope.h"
-#include "ServerModule.h"
+#include "actor/Envelope.h"
+#include "actor/ServerModule.h"
 
 #include <eventloop/EventLoop.h>
 

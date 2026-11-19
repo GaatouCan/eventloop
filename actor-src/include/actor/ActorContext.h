@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ActorShellOutboundInvoker.h"
+#include "actor/ActorShellOutboundInvoker.h"
 
 #include <common/AttributeMap.h>
 #include <common/noncopy.h>

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ActorContext.h"
-#include "Envelope.h"
+#include "actor/ActorContext.h"
+#include "actor/Envelope.h"
 
 #include <eventloop/Executor.h>
 
