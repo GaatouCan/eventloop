@@ -137,7 +137,20 @@ namespace uranus::actor::async {
                 }
 
                 id_ = id;
-                shell_->sendRequest(f, t, id, std::move(req));
+
+                if (const auto ec = shell_->sendRequest(f, t, id, std::move(req))) {
+                    auto *shell = shell_;
+                    auto *op = shell_->findAsyncOperate(id);
+
+                    assert(op != nullptr);
+                    assert(dynamic_cast<detail::BaseRemoteCallOperate *>(op));
+
+                    op->cancel(ec);
+                    shell->releaseAsyncOperate(id);
+
+                    return;
+                }
+
                 shell_->expiresAfter(30 * 100, id);
             };
 
