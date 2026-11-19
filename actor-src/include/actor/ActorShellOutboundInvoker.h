@@ -2,11 +2,13 @@
 
 #include "Package.h"
 
+#include <system_error>
 
 namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
     using std::string;
+    using std::error_code;
 
     class GameWorld;
     class ServerModule;
