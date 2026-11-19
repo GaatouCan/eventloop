@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AbstractChannel.h"
+#include "network/AbstractChannel.h"
 
 namespace uranus::network {
     template<MessageType T>

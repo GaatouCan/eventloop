@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ChannelPipeline.h"
+#include "network/ChannelPipeline.h"
 
 #include <common/DefaultAttributeMap.h>
 

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "AbstractChannel.h"
-#include "ChannelInboundHandler.h"
-#include "ChannelOutboundHandler.h"
-#include "DefaultChannelHandlerContext.h"
+#include "network/AbstractChannel.h"
+#include "network/ChannelInboundHandler.h"
+#include "network/ChannelOutboundHandler.h"
+#include "network/DefaultChannelHandlerContext.h"
 
 #include <pipeline/DefaultFixedPipeline.h>
 

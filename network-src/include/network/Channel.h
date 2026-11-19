@@ -1,7 +1,7 @@
 #pragma once
 
-#include "BaseChannel.h"
-#include "ChannelOutboundInvoker.h"
+#include "network/BaseChannel.h"
+#include "network/ChannelOutboundInvoker.h"
 
 #include <common/AttributeMap.h>
 

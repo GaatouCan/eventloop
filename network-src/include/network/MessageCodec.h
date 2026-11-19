@@ -1,8 +1,8 @@
 #pragma once
 
-#include "AbstractChannel.h"
-#include "ChannelDeluxeHandler.h"
-#include "ChannelHandlerContext.h"
+#include "network/AbstractChannel.h"
+#include "network/ChannelDeluxeHandler.h"
+#include "network/ChannelHandlerContext.h"
 
 #include <system_error>
 #include <tuple>

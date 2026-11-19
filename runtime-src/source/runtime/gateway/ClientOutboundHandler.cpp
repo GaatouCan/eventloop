@@ -1,5 +1,5 @@
 #include "runtime/gateway/ClientOutboundHandler.h"
-#include "login/LoginProtocol.h"
+#include "runtime/login/LoginProtocol.h"
 
 #include <network/AbstractChannel.h>
 #include <network/ChannelHandlerContext.h>

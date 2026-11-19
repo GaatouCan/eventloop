@@ -1,7 +1,7 @@
 #pragma once
 
-#include "AbstractPipeline.h"
-#include "DefaultFixedHandlerContext.h"
+#include "pipeline/AbstractPipeline.h"
+#include "pipeline/DefaultFixedHandlerContext.h"
 
 #include <algorithm>
 #include <iterator>

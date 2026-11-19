@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Message.h"
+#include "network/Message.h"
 
 #include <exception>
 #include <system_error>

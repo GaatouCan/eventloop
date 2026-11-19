@@ -1,6 +1,6 @@
 #pragma once
 
-#include "LogicConfig.h"
+#include "runtime/config/LogicConfig.h"
 
 #include <memory>
 #include <absl/container/flat_hash_map.h>

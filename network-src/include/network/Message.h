@@ -1,6 +1,6 @@
 #pragma once
 
-#include "network.export.h"
+#include "network/network.export.h"
 
 #include <memory>
 

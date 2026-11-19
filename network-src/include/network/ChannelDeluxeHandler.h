@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ChannelInboundHandler.h"
-#include "ChannelOutboundHandler.h"
+#include "network/ChannelInboundHandler.h"
+#include "network/ChannelOutboundHandler.h"
 
 namespace uranus::network {
 

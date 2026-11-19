@@ -1,6 +1,6 @@
 #pragma once
 
-#include "network.export.h"
+#include "network/network.export.h"
 
 #include <asio/ip/address.hpp>
 #include <common/noncopy.h>

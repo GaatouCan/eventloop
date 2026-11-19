@@ -1,8 +1,8 @@
 #pragma once
 
-#include "BaseRecycler.h"
-#include "Recyclable.h"
-#include "RecyclerHandle.h"
+#include "common/BaseRecycler.h"
+#include "common/Recyclable.h"
+#include "common/RecyclerHandle.h"
 
 #include <common/ConcurrentQueue.h>
 #include <common/noncopy.h>
@@ -133,7 +133,7 @@ namespace uranus::common {
     };
 }
 
-#include "internal/RecyclerHandle.inl"
+#include "common/internal/RecyclerHandle.inl"
 
 namespace uranus::common {
     namespace detail {

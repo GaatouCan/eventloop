@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Pipeline.h"
-#include "AbstractHandlerContext.h"
+#include "pipeline/Pipeline.h"
+#include "pipeline/AbstractHandlerContext.h"
 
 namespace uranus::pipeline {
 
@@ -21,4 +21,4 @@ namespace uranus::pipeline {
     };
 }
 
-#include "internal/AbstractHandlerContext.inl"
+#include "pipeline/internal/AbstractHandlerContext.inl"

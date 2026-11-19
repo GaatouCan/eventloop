@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Channel.h"
-#include "ChannelHandler.h"
-#include "ChannelInboundInvoker.h"
+#include "network/Channel.h"
+#include "network/ChannelHandler.h"
+#include "network/ChannelInboundInvoker.h"
 
 #include <pipeline/Pipeline.h>
 

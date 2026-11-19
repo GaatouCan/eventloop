@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ChannelHandler.h"
+#include "network/ChannelHandler.h"
 
 #include <exception>
 #include <system_error>
