@@ -1,6 +1,7 @@
 #pragma once
 
 #include "actor/Package.h"
+#include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncOperate.h"
 #include "actor/async/AsyncInitate.h"
 

@@ -2,7 +2,7 @@
 #include "runtime/player/PlayerManager.h"
 
 #include <actor/GameWorld.h>
-#include <actor/PackageCodec.h>
+#include <actor/CodecErrorCode.h>
 #include <actor/player/PlayerChannel.h>
 #include <actor/player/PlayerShell.h>
 #include <network/ChannelHandlerContext.h>

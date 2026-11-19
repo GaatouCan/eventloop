@@ -1,4 +1,5 @@
 #include "actor/async/AsyncInboundHandler.h"
+#include "actor/async/AsyncErrorCode.h"
 #include "actor/ActorShellHandlerContext.h"
 #include "actor/async/AsyncActorShell.h"
 #include "actor/async/TickTimer.h"

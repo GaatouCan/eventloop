@@ -1,4 +1,5 @@
 #include "actor/PackageCodec.h"
+#include "actor/CodecErrorCode.h"
 
 #include <network/AbstractChannel.h>
 #include <network/ChannelHandlerContext.h>
@@ -53,7 +54,7 @@ namespace uranus::actor {
 
         if (header.length > 0) {
             if (header.length > kMaxPayloadLength) {
-                co_return make_tuple(ErrorCode::kReadPayloadTooLong, nullptr);
+                co_return make_tuple(CodecErrorCode::kReadPayloadTooLong, nullptr);
             }
 
             pkg->payload_.resize(header.length);
@@ -64,7 +65,7 @@ namespace uranus::actor {
             }
 
             if (len != header.length) {
-                co_return make_tuple(ErrorCode::kReadPayloadLength, nullptr);
+                co_return make_tuple(CodecErrorCode::kReadPayloadLength, nullptr);
             }
         }
 
@@ -78,7 +79,7 @@ namespace uranus::actor {
             co_return make_tuple(error_code{});
 
         if (pkg->payload_.size() > kMaxPayloadLength) {
-            co_return make_tuple(ErrorCode::kReadPayloadTooLong);
+            co_return make_tuple(CodecErrorCode::kReadPayloadTooLong);
         }
 
         PackageHeader header;
@@ -98,7 +99,7 @@ namespace uranus::actor {
                 co_return ec;
 
             if (len != kPackageHeaderSize) {
-                co_return make_tuple(ErrorCode::kWriteHeaderLength);
+                co_return make_tuple(CodecErrorCode::kWriteHeaderLength);
             }
 
             co_return make_tuple(error_code{});
@@ -117,21 +118,21 @@ namespace uranus::actor {
         }
 
         if (len != kPackageHeaderSize + payload_length) {
-            co_return make_tuple(ErrorCode::kWritePayloadLength);
+            co_return make_tuple(CodecErrorCode::kWritePayloadLength);
         }
 
         co_return make_tuple(error_code{});
     }
 
     std::string PackageCodecErrorCategory::message(int val) const {
-        switch (static_cast<PackageCodec::ErrorCode>(val)) {
-            case PackageCodec::ErrorCode::kReadPayloadLength:
+        switch (static_cast<CodecErrorCode>(val)) {
+            case CodecErrorCode::kReadPayloadLength:
                 return "Payload's length incorrect while reading package";
-            case PackageCodec::ErrorCode::kReadPayloadTooLong:
+            case CodecErrorCode::kReadPayloadTooLong:
                 return "Payload tooLong";
-            case PackageCodec::ErrorCode::kWriteHeaderLength:
+            case CodecErrorCode::kWriteHeaderLength:
                 return "Writing bytes header's length incorrect";
-            case PackageCodec::ErrorCode::kWritePayloadLength:
+            case CodecErrorCode::kWritePayloadLength:
                 return "Writing payload's length incorrect";
         }
         return "";

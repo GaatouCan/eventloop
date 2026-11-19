@@ -1,4 +1,5 @@
 #include "actor/async/RemoteSession.h"
+#include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncActorShell.h"
 
 namespace uranus::actor::async {

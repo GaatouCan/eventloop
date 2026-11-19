@@ -1,4 +1,5 @@
 #include "actor/async/AsyncOperate.h"
+#include "actor/async/AsyncErrorCode.h"
 
 namespace uranus::actor::async {
     std::string AsyncActorShellErrorCategory::message(int val) const {

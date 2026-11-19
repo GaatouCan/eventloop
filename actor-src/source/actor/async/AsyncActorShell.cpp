@@ -1,4 +1,5 @@
 #include "actor/async/AsyncActorShell.h"
+#include "actor/async/AsyncErrorCode.h"
 
 namespace uranus::actor::async {
 
