@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <vector>
 
+
 namespace uranus::pipeline {
 
     using std::vector;
@@ -18,24 +19,25 @@ namespace uranus::pipeline {
     public:
         using ContextType = kClearType<T>;
         using HandlerType = ContextType::HandlerType;
+        using HandlerDeleter = function<void(HandlerType *)>;
 
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
 
-        Pipeline<HandlerType> &pushFront(HandlerType *handler) override;
-        Pipeline<HandlerType> &pushBack(HandlerType *handler) override;
+        Pipeline<HandlerType> &pushFront(HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &pushBack(HandlerType *handler, HandlerDeleter del) override;
 
-        Pipeline<HandlerType> &pushFront(const string &name, HandlerType *handler) override;
-        Pipeline<HandlerType> &pushBack(const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &pushFront(const string &name, HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &pushBack(const string &name, HandlerType *handler, HandlerDeleter del) override;
 
         Pipeline<HandlerType> &removeFirst(HandlerType *) override;
         Pipeline<HandlerType> &removeLast(HandlerType *) override;
 
-        Pipeline<HandlerType> &insertBefore(const string &target, HandlerType *handler) override;
-        Pipeline<HandlerType> &insertAfter(const string &target, HandlerType *handler) override;
+        Pipeline<HandlerType> &insertBefore(const string &target, HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &insertAfter(const string &target, HandlerType *handler, HandlerDeleter del) override;
 
-        Pipeline<HandlerType> &insertBefore(const string &target, const string &name, HandlerType *handler) override;
-        Pipeline<HandlerType> &insertAfter(const string &target, const string &name, HandlerType *handler) override;
+        Pipeline<HandlerType> &insertBefore(const string &target, const string &name, HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &insertAfter(const string &target, const string &name, HandlerType *handler, HandlerDeleter del) override;
 
         Pipeline<HandlerType> &remove(const string &name) override;
 
@@ -57,12 +59,12 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::pushFront(HandlerType *handler) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::pushFront(HandlerType *handler, HandlerDeleter del) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, 0, "", handler);
+        ContextType ctx(this, 0, "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
         auto it = list_.insert(list_.begin(), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -72,12 +74,12 @@ namespace uranus::pipeline {
     }
 
     template<PipelineContextType Ctx>
-    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::pushBack(HandlerType *handler) {
+    Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::pushBack(HandlerType *handler, HandlerDeleter del) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, list_.size(), "", handler);
+        ContextType ctx(this, list_.size(), "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
         list_.push_back(std::move(ctx));
 
         return *this;
@@ -86,13 +88,14 @@ namespace uranus::pipeline {
     template<PipelineContextType T>
     Pipeline<typename DefaultFixedPipeline<T>::HandlerType> & DefaultFixedPipeline<T>::pushFront(
         const string &name,
-        HandlerType *handler
+        HandlerType *handler,
+        HandlerDeleter del
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, 0, name, handler);
+        ContextType ctx(this, 0, name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
         auto it = list_.insert(list_.begin(), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -104,13 +107,14 @@ namespace uranus::pipeline {
     template<PipelineContextType T>
     Pipeline<typename DefaultFixedPipeline<T>::HandlerType> & DefaultFixedPipeline<T>::pushBack(
         const string &name,
-        HandlerType *handler
+        HandlerType *handler,
+        HandlerDeleter del
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, list_.size(), name, handler);
+        ContextType ctx(this, list_.size(), name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
         list_.push_back(std::move(ctx));
 
         return *this;
@@ -157,14 +161,15 @@ namespace uranus::pipeline {
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::insertBefore(
         const string &target,
-        HandlerType *handler
+        HandlerType *handler,
+        HandlerDeleter del
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
         if (target.empty()) {
-            this->pushFront(handler);
+            this->pushFront(handler, std::move(del));
             return *this;
         }
 
@@ -173,11 +178,11 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->pushFront(handler);
+            this->pushFront(handler, std::move(del));
             return *this;
         }
 
-        ContextType ctx(this, it->index_, "", handler);
+        ContextType ctx(this, it->index_, "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
         it = list_.insert(it, std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -189,14 +194,15 @@ namespace uranus::pipeline {
     template<PipelineContextType Ctx>
     Pipeline<typename DefaultFixedPipeline<Ctx>::HandlerType> &DefaultFixedPipeline<Ctx>::insertAfter(
         const string &target,
-        HandlerType *handler
+        HandlerType *handler,
+        HandlerDeleter del
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
         if (target.empty()) {
-            this->pushBack(handler);
+            this->pushBack(handler, std::move(del));
             return *this;
         }
 
@@ -205,11 +211,11 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->pushBack(handler);
+            this->pushBack(handler, std::move(del));
             return *this;
         }
 
-        ContextType ctx(this, it->index_ + 1, "", handler);
+        ContextType ctx(this, it->index_ + 1, "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
         it = list_.insert(std::next(it), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -222,14 +228,15 @@ namespace uranus::pipeline {
     Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::insertBefore(
         const string &target,
         const string &name,
-        HandlerType *handler
+        HandlerType *handler,
+        HandlerDeleter del
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
         if (target.empty()) {
-            this->pushFront(name, handler);
+            this->pushFront(name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
             return *this;
         }
 
@@ -238,11 +245,11 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->pushFront(name, handler);
+            this->pushFront(name, handler, std::move(del));
             return *this;
         }
 
-        ContextType ctx(this, it->index_, name, handler);
+        ContextType ctx(this, it->index_, name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
         it = list_.insert(it, std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -255,14 +262,15 @@ namespace uranus::pipeline {
     Pipeline<typename DefaultFixedPipeline<T>::HandlerType> &DefaultFixedPipeline<T>::insertAfter(
         const string &target,
         const string &name,
-        HandlerType *handler
+        HandlerType *handler,
+        HandlerDeleter del
     ) {
         if (handler == nullptr) {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
         if (target.empty()) {
-            this->pushBack(name, handler);
+            this->pushBack(name, handler, std::move(del));
             return *this;
         }
 
@@ -271,11 +279,11 @@ namespace uranus::pipeline {
         });
 
         if (it == list_.end()) {
-            this->pushBack(name, handler);
+            this->pushBack(name, handler, std::move(del));
             return *this;
         }
 
-        ContextType ctx(this, it->index_ + 1, name, handler);
+        ContextType ctx(this, it->index_ + 1, name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
         it = list_.insert(std::next(it), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;

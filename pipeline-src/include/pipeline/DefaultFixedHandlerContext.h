@@ -2,13 +2,16 @@
 
 #include "pipeline/AbstractHandlerContext.h"
 
+#include <functional>
 #include <memory>
 #include <string>
+
 
 namespace uranus::pipeline {
 
     using std::unique_ptr;
     using std::string;
+    using std::function;
 
     template<PipelineContextType Ctx>
     class DefaultFixedPipeline;
@@ -21,8 +24,9 @@ namespace uranus::pipeline {
 
     public:
         using HandlerType = kClearType<T>;
+        using HandlerDeleter = function<void(HandlerType *)>;
 
-        DefaultFixedHandlerContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle);
+        DefaultFixedHandlerContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle, HandlerDeleter del);
         ~DefaultFixedHandlerContext() override;
 
         DefaultFixedHandlerContext(DefaultFixedHandlerContext &&rhs) noexcept;
@@ -37,7 +41,7 @@ namespace uranus::pipeline {
         int inboundMask_;
         int outboundMask_;
 
-        unique_ptr<T> handler_;
+        unique_ptr<T, HandlerDeleter> handler_;
     };
 
     template<PipelineHandlerType T>
@@ -45,11 +49,12 @@ namespace uranus::pipeline {
         AbstractPipeline<HandlerType> *pipeline,
         const size_t index,
         string name,
-        HandlerType *handle
+        HandlerType *handle,
+        HandlerDeleter del
     ) : AbstractHandlerContext<T>(pipeline),
         index_(index),
         name_(std::move(name)),
-        handler_(handle) {
+        handler_(handle, del) {
         inboundMask_ = handler_->getInboundMask();
         outboundMask_ = handler_->getOutboundMask();
     }

@@ -19,8 +19,9 @@ namespace uranus::network {
     public:
         using Type = kClearType<T>;
         using Wrapper = MessageTraits<T>::Wrapper;
+        using HandlerDeleter = DefaultFixedHandlerContext<ChannelHandler<T>>::HandlerDeleter;
 
-        DefaultChannelHandlerContext(AbstractPipeline<ChannelHandler<T>> *pipeline, size_t index, string name, ChannelHandler<T> *handle);
+        DefaultChannelHandlerContext(AbstractPipeline<ChannelHandler<T>> *pipeline, size_t index, string name, ChannelHandler<T> *handle, HandlerDeleter del);
         ~DefaultChannelHandlerContext() override;
 
         DefaultChannelHandlerContext(DefaultChannelHandlerContext &&rhs) noexcept;
@@ -49,8 +50,9 @@ namespace uranus::network {
         AbstractPipeline<ChannelHandler<T>> *pipeline,
         size_t index,
         string name,
-        ChannelHandler<T> *handle
-    ) : DefaultFixedHandlerContext<ChannelHandler<T>>(pipeline, index, std::move(name), handle) {
+        ChannelHandler<T> *handle,
+        HandlerDeleter del
+    ) : DefaultFixedHandlerContext<ChannelHandler<T>>(pipeline, index, std::move(name), handle, std::move(del)) {
 
     }
 

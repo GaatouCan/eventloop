@@ -18,7 +18,7 @@ namespace uranus::actor::service {
     class ACTOR_API DefaultServiceShellHandlerContext final : public ServiceShellHandlerContext,
                                                               public DefaultFixedHandlerContext<ActorShellHandler> {
     public:
-        DefaultServiceShellHandlerContext(AbstractPipeline<ActorShellHandler> *pipeline, size_t index, string name, ActorShellHandler *handle);
+        DefaultServiceShellHandlerContext(AbstractPipeline<ActorShellHandler> *pipeline, size_t index, string name, ActorShellHandler *handle, HandlerDeleter del);
         ~DefaultServiceShellHandlerContext() override;
 
         DefaultServiceShellHandlerContext(DefaultServiceShellHandlerContext &&rhs) noexcept;

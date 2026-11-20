@@ -15,8 +15,9 @@ namespace uranus::actor::player{
         AbstractPipeline<ActorShellHandler> *pipeline,
         const size_t index,
         string name,
-        ActorShellHandler *handle
-    ) : DefaultFixedHandlerContext(pipeline, index, std::move(name), handle) {
+        ActorShellHandler *handle,
+        HandlerDeleter del
+    ) : DefaultFixedHandlerContext(pipeline, index, std::move(name), handle, std::move(del)) {
     }
 
     DefaultPlayerShellHandlerContext::~DefaultPlayerShellHandlerContext() = default;

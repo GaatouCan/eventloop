@@ -18,7 +18,7 @@ namespace uranus::actor::player {
                                                              public DefaultFixedHandlerContext<ActorShellHandler> {
 
     public:
-        DefaultPlayerShellHandlerContext(AbstractPipeline<ActorShellHandler> *pipeline, size_t index, string name, ActorShellHandler *handle);
+        DefaultPlayerShellHandlerContext(AbstractPipeline<ActorShellHandler> *pipeline, size_t index, string name, ActorShellHandler *handle, HandlerDeleter del);
         ~DefaultPlayerShellHandlerContext() override;
 
         DefaultPlayerShellHandlerContext(DefaultPlayerShellHandlerContext &&rhs) noexcept;
