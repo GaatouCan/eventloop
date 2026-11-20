@@ -54,7 +54,7 @@ namespace uranus::pipeline {
     ) : AbstractHandlerContext<T>(pipeline),
         index_(index),
         name_(std::move(name)),
-        handler_(handle, del) {
+        handler_(handle, std::move(del)) {
         inboundMask_ = handler_->getInboundMask();
         outboundMask_ = handler_->getOutboundMask();
     }

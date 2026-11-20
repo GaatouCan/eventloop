@@ -64,7 +64,7 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, 0, "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, 0, "", handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         auto it = list_.insert(list_.begin(), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -79,7 +79,7 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, list_.size(), "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, list_.size(), "", handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         list_.push_back(std::move(ctx));
 
         return *this;
@@ -95,7 +95,7 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, 0, name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, 0, name, handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         auto it = list_.insert(list_.begin(), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -114,7 +114,7 @@ namespace uranus::pipeline {
             throw std::invalid_argument("Default fixed pipeline handler is nullptr");
         }
 
-        ContextType ctx(this, list_.size(), name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, list_.size(), name, handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         list_.push_back(std::move(ctx));
 
         return *this;
@@ -182,7 +182,7 @@ namespace uranus::pipeline {
             return *this;
         }
 
-        ContextType ctx(this, it->index_, "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, it->index_, "", handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         it = list_.insert(it, std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -215,7 +215,7 @@ namespace uranus::pipeline {
             return *this;
         }
 
-        ContextType ctx(this, it->index_ + 1, "", handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, it->index_ + 1, "", handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         it = list_.insert(std::next(it), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -236,7 +236,7 @@ namespace uranus::pipeline {
         }
 
         if (target.empty()) {
-            this->pushFront(name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
+            this->pushFront(name, handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
             return *this;
         }
 
@@ -249,7 +249,7 @@ namespace uranus::pipeline {
             return *this;
         }
 
-        ContextType ctx(this, it->index_, name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, it->index_, name, handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         it = list_.insert(it, std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
@@ -283,7 +283,7 @@ namespace uranus::pipeline {
             return *this;
         }
 
-        ContextType ctx(this, it->index_ + 1, name, handler, del != nullptr ? del : std::default_delete<HandlerType>());
+        ContextType ctx(this, it->index_ + 1, name, handler, del != nullptr ? std::move(del) : std::default_delete<HandlerType>());
         it = list_.insert(std::next(it), std::move(ctx));
         for (++it; it != list_.end(); ++it) {
             ++it->index_;
