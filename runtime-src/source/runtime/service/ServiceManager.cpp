@@ -98,13 +98,26 @@ namespace uranus::runtime {
     }
 
     ServiceID ServiceManager::queryServiceID(const string &name) const {
-        shared_lock lock{cacheMutex_};
-        if (const auto iter = coreToID_.find(name); iter != coreToID_.end()) {
-            return iter->second;
+        {
+            shared_lock lock{cacheMutex_};
+            if (const auto iter = coreToID_.find(name); iter != coreToID_.end()) {
+                return iter->second;
+            }
+            if (const auto iter = extendToID_.find(name); iter != extendToID_.end()) {
+                return iter->second;
+            }
         }
-        if (const auto iter = extendToID_.find(name); iter != extendToID_.end()) {
-            return iter->second;
+
+        shared_lock lock{serviceMutex_};
+        for (const auto &[key, val] : coreServiceMap_) {
+            if (val->isRunning() && val->getService()->name() == name)
+                return key;
         }
+        for (const auto &[key, val] : extendServiceMap_) {
+            if (val->isRunning() && val->getService()->name() == name)
+                return key;
+        }
+
         return kInvalidServiceID;
     }
 
