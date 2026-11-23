@@ -2,8 +2,8 @@
 
 #include "runtime/runtime.export.h"
 
-#include <actor/service/BaseService.h>
 #include <actor/player/PlayerID.h>
+#include <actor/service/BaseService.h>
 
 
 namespace uranus::runtime {
@@ -19,6 +19,8 @@ namespace uranus::runtime {
     public:
         explicit AbstractService(ActorContext* ctx);
         ~AbstractService() override;
+
+        [[nodiscard]] ServiceID getServiceID() const;
 
         void sendToService(const ServiceID &sid, PackageUnique &&pkg) const;
         void sendToPlayer(const PlayerID &pid, PackageUnique &&pkg) const;

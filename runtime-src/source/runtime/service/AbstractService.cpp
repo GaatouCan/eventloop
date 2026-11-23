@@ -1,16 +1,25 @@
 #include "runtime/service/AbstractService.h"
 #include <actor/ActorContext.h>
 #include <actor/Envelope.h>
+#include <actor/service/ServiceShell.h>
 
 namespace uranus::runtime {
 
     using actor::EnvelopeFlag;
+    using actor::service::ServiceShell;
 
     AbstractService::AbstractService(ActorContext *ctx)
         : BaseService(ctx) {
     }
 
     AbstractService::~AbstractService() {
+    }
+
+    ServiceID AbstractService::getServiceID() const {
+        if (const auto *shell = dynamic_cast<ServiceShell *>(getContext())) {
+            return shell->getServiceID();
+        }
+        return actor::service::kInvalidServiceID;
     }
 
     void AbstractService::sendToService(const ServiceID &sid, PackageUnique &&pkg) const {
