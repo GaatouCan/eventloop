@@ -1,9 +1,12 @@
-#include <mimalloc.h>
 #include <actor/ActorCommonInboundHandler.h>
 #include <actor/DefaultGameWorld.h>
 #include <actor/player/PlayerShell.h>
 #include <actor/service/ServiceShell.h>
 #include <gtest/gtest.h>
+
+#ifdef _WIN32
+#include <mimalloc-new-delete.h>
+#endif
 
 #include <chrono>
 #include <future>
