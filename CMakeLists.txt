@@ -65,6 +65,7 @@ add_subdirectory(runtime-src)
 
 if (BUILD_TESTING)
     add_subdirectory(tests/eventloop)
+    add_subdirectory(tests/actor)
 endif ()
 
 # Configure (Debug; Windows installation prefix):
