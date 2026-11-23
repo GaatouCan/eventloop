@@ -24,20 +24,20 @@ namespace uranus::pipeline {
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
 
-        Pipeline<HandlerType> &pushFront(HandlerType *handler, HandlerDeleter del) override;
-        Pipeline<HandlerType> &pushBack(HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &pushFront(HandlerType *handler, HandlerDeleter del = nullptr) override;
+        Pipeline<HandlerType> &pushBack(HandlerType *handler, HandlerDeleter del = nullptr) override;
 
-        Pipeline<HandlerType> &pushFront(const string &name, HandlerType *handler, HandlerDeleter del) override;
-        Pipeline<HandlerType> &pushBack(const string &name, HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &pushFront(const string &name, HandlerType *handler, HandlerDeleter del = nullptr) override;
+        Pipeline<HandlerType> &pushBack(const string &name, HandlerType *handler, HandlerDeleter del = nullptr) override;
 
         Pipeline<HandlerType> &removeFirst(HandlerType *) override;
         Pipeline<HandlerType> &removeLast(HandlerType *) override;
 
-        Pipeline<HandlerType> &insertBefore(const string &target, HandlerType *handler, HandlerDeleter del) override;
-        Pipeline<HandlerType> &insertAfter(const string &target, HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &insertBefore(const string &target, HandlerType *handler, HandlerDeleter del = nullptr) override;
+        Pipeline<HandlerType> &insertAfter(const string &target, HandlerType *handler, HandlerDeleter del = nullptr) override;
 
-        Pipeline<HandlerType> &insertBefore(const string &target, const string &name, HandlerType *handler, HandlerDeleter del) override;
-        Pipeline<HandlerType> &insertAfter(const string &target, const string &name, HandlerType *handler, HandlerDeleter del) override;
+        Pipeline<HandlerType> &insertBefore(const string &target, const string &name, HandlerType *handler, HandlerDeleter del = nullptr) override;
+        Pipeline<HandlerType> &insertAfter(const string &target, const string &name, HandlerType *handler, HandlerDeleter del = nullptr) override;
 
         Pipeline<HandlerType> &remove(const string &name) override;
 
