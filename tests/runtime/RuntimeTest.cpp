@@ -1,3 +1,4 @@
+#include <actor/GameWorld.h>
 #include <gtest/gtest.h>
 #include <runtime/ApplicationLauncher.h>
 #include <runtime/gateway/Gateway.h>
@@ -6,7 +7,10 @@
 #include <runtime/service/AbstractService.h>
 #include <runtime/service/ServiceManager.h>
 
-#include "actor/GameWorld.h"
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 #ifdef _WIN32
 #include <mimalloc-new-delete.h>
@@ -81,10 +85,13 @@ namespace {
     };
 
     TEST(RuntimeTest, DemoGameWorld) {
+        using namespace std::chrono_literals;
+
         char programName[] = "runtime_tests";
         char *argv[] = {programName, nullptr};
+        std::jthread shutdown;
 
-        ApplicationLauncher::run(1, argv, [](GameWorld *world) {
+        ApplicationLauncher::run(1, argv, [&shutdown](GameWorld *world) {
             world->registerModule<PlayerManager>();
             world->registerModule<ServiceManager>();
             world->registerModule<Gateway>();
@@ -92,6 +99,24 @@ namespace {
             if (auto *mgr = GET_MODULE(world, PlayerManager)) {
                 mgr->registerPlayerT<DemoPlayer>();
             }
+
+            if (auto *mgr = GET_MODULE(world, ServiceManager)) {
+                mgr->registerServiceT<DemoService>("core.demo");
+            }
+
+            shutdown = std::jthread([world](std::stop_token stop) {
+                while (!stop.stop_requested() && !world->isRunning()) {
+                    std::this_thread::sleep_for(1ms);
+                }
+
+                std::mutex mutex;
+                std::unique_lock lock(mutex);
+                std::condition_variable_any ready;
+                ready.wait_for(lock, stop, 5s, [] { return false; });
+                if (!stop.stop_requested()) {
+                    world->shutdownGracefully();
+                }
+            });
         });
     }
 }
