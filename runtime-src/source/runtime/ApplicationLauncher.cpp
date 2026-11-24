@@ -5,6 +5,7 @@
 #include <csignal>
 #include <absl/flags/flag.h>
 #include <absl/flags/parse.h>
+#include <yaml-cpp/yaml.h>
 
 ABSL_FLAG(std::string, config, uranus::runtime::kServerConfigFile, "服务器配置文件路径");
 
