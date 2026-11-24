@@ -47,5 +47,4 @@ namespace uranus::runtime {
         world_->run(num);
         world_.reset();
     }
-
 }
