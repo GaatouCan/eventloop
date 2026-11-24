@@ -81,10 +81,17 @@ namespace {
     };
 
     TEST(RuntimeTest, DemoGameWorld) {
-        ApplicationLauncher::run(0, nullptr, [](GameWorld *world) {
+        char programName[] = "runtime_tests";
+        char *argv[] = {programName, nullptr};
+
+        ApplicationLauncher::run(1, argv, [](GameWorld *world) {
             world->registerModule<PlayerManager>();
             world->registerModule<ServiceManager>();
             world->registerModule<Gateway>();
+
+            if (auto *mgr = GET_MODULE(world, PlayerManager)) {
+                mgr->registerPlayerT<DemoPlayer>();
+            }
         });
     }
 }

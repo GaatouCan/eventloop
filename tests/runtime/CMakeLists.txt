@@ -13,14 +13,21 @@ if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif ()
 
 if (WIN32)
-    # FindOpenSSL exposes the import libraries, so its DLL directories need a separate PATH entry.
-    cmake_path(GET OPENSSL_INCLUDE_DIR PARENT_PATH openssl_root)
-    set_property(TARGET runtime_tests PROPERTY TEST_LAUNCHER
-        "${CMAKE_COMMAND}" -E env
-        --modify "PATH=path_list_prepend:${openssl_root}"
-        --modify "PATH=path_list_prepend:${openssl_root}/bin"
-        --modify "PATH=path_list_prepend:$<JOIN:$<TARGET_RUNTIME_DLL_DIRS:runtime_tests>,$<SEMICOLON>>"
-        --
+    add_custom_command(
+            TARGET runtime_tests
+            POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_RUNTIME_DLLS:runtime_tests>
+            $<TARGET_FILE_DIR:runtime_tests>
+            COMMAND_EXPAND_LISTS
+    )
+
+    add_custom_command(
+            TARGET runtime_tests
+            POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${THIRD_LIBRARY_DIR}/mimalloc/bin/mimalloc-redirect.dll"
+            $<TARGET_FILE_DIR:runtime_tests>
     )
 endif ()
 
