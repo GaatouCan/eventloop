@@ -1,0 +1,10 @@
+server:
+  server_id: 1
+  network:
+    port: 9000
+    threads: 2
+  worker:
+    threads: 4
+
+service:
+  core: []

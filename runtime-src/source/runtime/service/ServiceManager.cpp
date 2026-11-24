@@ -351,7 +351,7 @@ namespace uranus::runtime {
         const auto &cfg = config->getServerConfig();
         const auto server_id = config->getServerID();
 
-        for (const auto &item : cfg["server"]["service"]["core"]) {
+        for (const auto &item : cfg["service"]["core"]) {
             const auto filename = item.as<std::string>();
             const auto real_name = std::string("core.") + filename;
 

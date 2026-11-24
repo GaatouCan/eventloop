@@ -23,8 +23,8 @@ namespace uranus::runtime {
         assert(!config_["server"]["worker"].IsNull());
         assert(!config_["server"]["worker"]["threads"].IsNull());
 
-        assert(!config_["server"]["service"].IsNull());
-        assert(config_["server"]["service"]["core"] && config_["server"]["service"]["core"].IsSequence());
+        assert(!config_["service"].IsNull());
+        assert(config_["service"]["core"] && config_["service"]["core"].IsSequence());
 
         serverID_ = config_["server"]["server_id"].as<int32_t>();
         SPDLOG_INFO("Load configuration file success");
