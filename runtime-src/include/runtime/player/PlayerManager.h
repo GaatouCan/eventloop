@@ -49,7 +49,7 @@ namespace uranus::runtime {
 
         template<class T>
         requires std::derived_from<T, BasePlayer>
-        void registerPlayerT();
+        void registerPlayer();
 
         void onStart() override;
         void onTerminate() override;
@@ -75,7 +75,7 @@ namespace uranus::runtime {
 
     template<class T>
     requires std::derived_from<T, BasePlayer>
-    void PlayerManager::registerPlayerT() {
+    void PlayerManager::registerPlayer() {
         this->registerPlayer([](ActorContext *ctx) {
             return new T(ctx);
         });

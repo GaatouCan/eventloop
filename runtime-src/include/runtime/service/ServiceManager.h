@@ -55,10 +55,9 @@ namespace uranus::runtime {
 
         template<class T>
         requires std::derived_from<T, BaseService>
-        void registerServiceT(const string &path);
+        void registerService(const string &path);
 
         [[nodiscard]] shared_ptr<ServiceShell> findService(const ServiceID &sid, bool extend_hit = false) const;
-
 
         [[nodiscard]] ServiceID queryServiceID(const string &name) const;
 
@@ -89,7 +88,7 @@ namespace uranus::runtime {
 
     template<class T>
     requires std::derived_from<T, BaseService>
-    void ServiceManager::registerServiceT(const string &path) {
+    void ServiceManager::registerService(const string &path) {
         this->registerService(path, [](ActorContext *ctx) {
             return new T(ctx);
         });

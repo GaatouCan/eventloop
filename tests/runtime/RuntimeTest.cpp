@@ -97,11 +97,11 @@ namespace {
             world->registerModule<Gateway>();
 
             if (auto *mgr = GET_MODULE(world, PlayerManager)) {
-                mgr->registerPlayerT<DemoPlayer>();
+                mgr->registerPlayer<DemoPlayer>();
             }
 
             if (auto *mgr = GET_MODULE(world, ServiceManager)) {
-                mgr->registerServiceT<DemoService>("core.demo");
+                mgr->registerService<DemoService>("core.demo");
             }
 
             shutdown = std::jthread([world](std::stop_token stop) {
