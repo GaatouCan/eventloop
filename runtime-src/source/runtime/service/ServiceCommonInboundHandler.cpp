@@ -1,4 +1,4 @@
-#include "runtime/service/SerivceInboundHandler.h"
+#include "runtime/service/SerivceCommonInboundHandler.h"
 
 #include <actor/service/ServiceShell.h>
 #include <actor/service/ServiceShellHandlerContext.h>
@@ -11,7 +11,7 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using actor::EnvelopeType;
 
-    int ServiceInboundHandler::getInboundMask() const {
+    int ServiceCommonInboundHandler::getInboundMask() const {
         return static_cast<int>(ServiceShellHandlerMask::kInitial) |
                static_cast<int>(ServiceShellHandlerMask::kActive) |
                static_cast<int>(ServiceShellHandlerMask::kInactive) |
@@ -20,25 +20,25 @@ namespace uranus::runtime {
                static_cast<int>(ServiceShellHandlerMask::kException);
     }
 
-    void ServiceInboundHandler::serviceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) {
+    void ServiceCommonInboundHandler::serviceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) {
         if (auto *ser = ctx->getService()) {
             ser->onInitial(data);
         }
     }
 
-    void ServiceInboundHandler::actorShellActive(ActorShellHandlerContext *ctx) {
+    void ServiceCommonInboundHandler::actorShellActive(ActorShellHandlerContext *ctx) {
         if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getService()) {
             ser->onStart();
         }
     }
 
-    void ServiceInboundHandler::actorShellInactive(ActorShellHandlerContext *ctx) {
+    void ServiceCommonInboundHandler::actorShellInactive(ActorShellHandlerContext *ctx) {
         if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getService()) {
             ser->onTerminate();
         }
     }
 
-    void ServiceInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
+    void ServiceCommonInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
         auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getServiceShell();
         if (shell == nullptr)
             return;
@@ -77,10 +77,10 @@ namespace uranus::runtime {
         }
     }
 
-    void ServiceInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) {
+    void ServiceCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) {
     }
 
-    void ServiceInboundHandler::caughtException(ActorShellHandlerContext *ctx, const std::exception &e) {
+    void ServiceCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, const std::exception &e) {
         const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getServiceShell();
         if (const auto sid = shell->getServiceID()) {
             SPDLOG_CRITICAL("ServiceShell[{}] has caught exception: {}", sid, e.what());

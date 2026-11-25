@@ -13,7 +13,7 @@ namespace uranus::runtime {
     using PackageUnique = Package::PackageUnique;
     using asio::awaitable;
 
-    class RUNTIME_API ClientOutboundHandler : public ChannelOutboundHandler<Package> {
+    class RUNTIME_API ClientCommonOutboundHandler : public ChannelOutboundHandler<Package> {
 
     public:
         [[nodiscard]] int getOutboundMask() const override;

@@ -1,4 +1,4 @@
-#include "runtime/service/ServiceOutboundHandler.h"
+#include "runtime/service/ServiceCommonOutboundHandler.h"
 #include "runtime/service/ServiceErrorCode.h"
 #include "runtime/gateway/Gateway.h"
 #include "runtime/player/PlayerManager.h"
@@ -20,13 +20,13 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using actor::service::kInvalidServiceID;
 
-    int ServiceOutboundHandler::getOutboundMask() const {
+    int ServiceCommonOutboundHandler::getOutboundMask() const {
         return static_cast<int>(ServiceShellHandlerMask::kSendPackage) |
                static_cast<int>(ServiceShellHandlerMask::kSendRequest) |
                static_cast<int>(ServiceShellHandlerMask::kSendResponse);
     }
 
-    void ServiceOutboundHandler::sendPackage(
+    void ServiceCommonOutboundHandler::sendPackage(
         ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,
@@ -65,7 +65,7 @@ namespace uranus::runtime {
         }
     }
 
-    error_code ServiceOutboundHandler::sendRequest(
+    error_code ServiceCommonOutboundHandler::sendRequest(
         ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,
@@ -106,7 +106,7 @@ namespace uranus::runtime {
         return ServiceErrorCode::kNotSupportedTarget;
     }
 
-    void ServiceOutboundHandler::sendResponse(
+    void ServiceCommonOutboundHandler::sendResponse(
         ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,

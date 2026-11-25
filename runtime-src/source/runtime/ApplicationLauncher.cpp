@@ -1,6 +1,10 @@
 #include "runtime/ApplicationLauncher.h"
 #include "runtime/GameWorldEngine.h"
 #include "runtime/config/ConfigManager.h"
+#include "runtime/PipelineHandlerFactory.h"
+
+#include <actor/ActorCommonInboundHandler.h>
+#include <actor/async/AsyncInboundHandler.h>
 
 #include <csignal>
 #include <absl/flags/flag.h>
@@ -10,6 +14,9 @@
 ABSL_FLAG(std::string, config, uranus::runtime::kServerConfigFile, "服务器配置文件路径");
 
 namespace uranus::runtime {
+
+    using actor::ActorCommonInboundHandler;
+    using actor::async::AsyncInboundHandler;
 
     ApplicationLauncher::ApplicationLauncher() {
         world_ = make_unique<GameWorldEngine>();
@@ -30,6 +37,9 @@ namespace uranus::runtime {
     void ApplicationLauncher::_run(int argc, char **argv, AnyInvocable<void(GameWorld *)> &&cb) {
         // 解析命令行参数,必须在回调之前,保证业务代码读取 flag 时已生效
         absl::ParseCommandLine(argc, argv);
+
+        PipelineHandlerFactory::instance().registerPipelineHandler<ActorCommonInboundHandler>("actor.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<AsyncInboundHandler>("actor.inbound.async");
 
         world_->registerModule<ConfigManager>(absl::GetFlag(FLAGS_config));
         std::invoke(cb, world_.get());

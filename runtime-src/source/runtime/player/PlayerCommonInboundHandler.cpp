@@ -1,4 +1,4 @@
-#include "runtime/player/PlayerInboundHandler.h"
+#include "runtime/player/PlayerCommonInboundHandler.h"
 #include "runtime/player/PlayerManager.h"
 
 #include <actor/GameWorld.h>
@@ -20,10 +20,10 @@ namespace uranus::runtime {
     using PackageUnique = actor::Package::PackageUnique;
     using actor::async::Awaitable;
 
-    PlayerInboundHandler::PlayerInboundHandler()= default;
-    PlayerInboundHandler::~PlayerInboundHandler() = default;
+    PlayerCommonInboundHandler::PlayerCommonInboundHandler()= default;
+    PlayerCommonInboundHandler::~PlayerCommonInboundHandler() = default;
 
-    int PlayerInboundHandler::getInboundMask() const {
+    int PlayerCommonInboundHandler::getInboundMask() const {
         return static_cast<int>(PlayerShellHandlerMask::kInitial) |
                static_cast<int>(PlayerShellHandlerMask::kActive) |
                static_cast<int>(PlayerShellHandlerMask::kInactive) |
@@ -33,7 +33,7 @@ namespace uranus::runtime {
                static_cast<int>(PlayerShellHandlerMask::kException);
     }
 
-    void PlayerInboundHandler::playerInitial(
+    void PlayerCommonInboundHandler::playerInitial(
         PlayerShellHandlerContext *ctx,
         const shared_ptr<PlayerChannel> &ch,
         DataAsset *data
@@ -43,19 +43,19 @@ namespace uranus::runtime {
         }
     }
 
-    void PlayerInboundHandler::actorShellActive(ActorShellHandlerContext *ctx) {
+    void PlayerCommonInboundHandler::actorShellActive(ActorShellHandlerContext *ctx) {
         if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
             plr->onStart();
         }
     }
 
-    void PlayerInboundHandler::actorShellInactive(ActorShellHandlerContext *ctx) {
+    void PlayerCommonInboundHandler::actorShellInactive(ActorShellHandlerContext *ctx) {
         if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
             plr->onTerminate();
         }
     }
 
-    void PlayerInboundHandler::channelRebind(
+    void PlayerCommonInboundHandler::channelRebind(
         PlayerShellHandlerContext *ctx,
         const shared_ptr<PlayerChannel> &ch
     ) {
@@ -84,7 +84,7 @@ namespace uranus::runtime {
         });
     }
 
-    void PlayerInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
+    void PlayerCommonInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
         auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer();
         if (plr == nullptr)
             return;
@@ -118,10 +118,10 @@ namespace uranus::runtime {
         }
     }
 
-    void PlayerInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) {
+    void PlayerCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) {
     }
 
-    void PlayerInboundHandler::caughtException(ActorShellHandlerContext *ctx, const exception &e) {
+    void PlayerCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, const exception &e) {
         const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayerShell();
         if (const auto pid = shell->getPlayerID(); pid != kInvalidPlayerID) {
             SPDLOG_CRITICAL("PlayerShell[{}] has caught exception: {}", pid, e.what());

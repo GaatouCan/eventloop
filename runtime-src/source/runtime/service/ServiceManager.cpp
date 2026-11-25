@@ -1,9 +1,9 @@
 #include "runtime/service/ServiceManager.h"
 #include "runtime/GameWorldEngine.h"
-#include "runtime/config/ConfigManager.h"
-#include "runtime/service/SerivceInboundHandler.h"
-#include "runtime/service/ServiceOutboundHandler.h"
 #include "runtime/PipelineHandlerFactory.h"
+#include "runtime/config/ConfigManager.h"
+#include "runtime/service/SerivceCommonInboundHandler.h"
+#include "runtime/service/ServiceCommonOutboundHandler.h"
 
 #include <actor/ActorCommonInboundHandler.h>
 #include <actor/async/AsyncInboundHandler.h>
@@ -134,8 +134,8 @@ namespace uranus::runtime {
 
         shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
             .pushBack("async", new AsyncInboundHandler())
-            .pushBack("inbound", new ServiceInboundHandler())
-            .pushBack("outbound", new ServiceOutboundHandler());
+            .pushBack("inbound", new ServiceCommonInboundHandler())
+            .pushBack("outbound", new ServiceCommonOutboundHandler());
 
         const auto full_path = std::string("extend.") + path;
         auto handle = createService(full_path, shell.get());
@@ -262,8 +262,8 @@ namespace uranus::runtime {
     }
 
     void ServiceManager::onStart() {
-        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceInboundHandler>("service.inbound");
-        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceOutboundHandler>("service.outbound");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonInboundHandler>("service.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonOutboundHandler>("service.outbound.common");
 
         auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
         const auto *config = GET_MODULE(world, ConfigManager);
@@ -364,8 +364,8 @@ namespace uranus::runtime {
 
             shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
                 .pushBack("async", new AsyncInboundHandler())
-                .pushBack("inbound", new ServiceInboundHandler())
-                .pushBack("outbound", new ServiceOutboundHandler());
+                .pushBack("inbound", new ServiceCommonInboundHandler())
+                .pushBack("outbound", new ServiceCommonOutboundHandler());
 
             auto handle = createService(real_name, shell.get());
 

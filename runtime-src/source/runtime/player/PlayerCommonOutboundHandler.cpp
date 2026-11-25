@@ -1,4 +1,4 @@
-#include "runtime/player/PlayerOutboundHandler.h"
+#include "runtime/player/PlayerCommonOutboundHandler.h"
 #include "runtime/player/PlayerErrorCode.h"
 #include "runtime/service/ServiceManager.h"
 
@@ -19,13 +19,13 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using actor::Envelope;
 
-    int PlayerOutboundHandler::getOutboundMask() const {
+    int PlayerCommonOutboundHandler::getOutboundMask() const {
         return static_cast<int>(PlayerShellHandlerMask::kSendPackage) |
                static_cast<int>(PlayerShellHandlerMask::kSendRequest) |
                static_cast<int>(PlayerShellHandlerMask::kSendResponse);
     }
 
-    void PlayerOutboundHandler::sendPackage(
+    void PlayerCommonOutboundHandler::sendPackage(
         ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,
@@ -54,7 +54,7 @@ namespace uranus::runtime {
         }
     }
 
-    error_code PlayerOutboundHandler::sendRequest(
+    error_code PlayerCommonOutboundHandler::sendRequest(
         ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,
@@ -82,7 +82,7 @@ namespace uranus::runtime {
         return PlayerErrorCode::kNotSupportedTarget;
     }
 
-    void PlayerOutboundHandler::sendResponse(
+    void PlayerCommonOutboundHandler::sendResponse(
         ActorShellHandlerContext *ctx,
         const int flag,
         const int64_t target,

@@ -22,11 +22,11 @@ namespace uranus::runtime {
     using actor::ActorShellHandlerContext;
     using actor::async::TickTimer;
 
-    class RUNTIME_API PlayerInboundHandler final : public PlayerShellInboundHandler {
+    class RUNTIME_API PlayerCommonInboundHandler final : public PlayerShellInboundHandler {
 
     public:
-        PlayerInboundHandler();
-        ~PlayerInboundHandler() override;
+        PlayerCommonInboundHandler();
+        ~PlayerCommonInboundHandler() override;
 
         [[nodiscard]] int getInboundMask() const override;
 

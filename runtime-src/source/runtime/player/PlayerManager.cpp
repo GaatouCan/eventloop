@@ -1,9 +1,9 @@
 #include "runtime/player/PlayerManager.h"
 #include "runtime/GameWorldEngine.h"
-#include "runtime/config/ConfigManager.h"
-#include "runtime/player/PlayerInboundHandler.h"
-#include "runtime/player/PlayerOutboundHandler.h"
 #include "runtime/PipelineHandlerFactory.h"
+#include "runtime/config/ConfigManager.h"
+#include "runtime/player/PlayerCommonInboundHandler.h"
+#include "runtime/player/PlayerCommonOutboundHandler.h"
 
 #include <actor/ActorCommonInboundHandler.h>
 #include <actor/async/AsyncInboundHandler.h>
@@ -36,8 +36,8 @@ namespace uranus::runtime {
     }
 
     void PlayerManager::onStart() {
-        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerInboundHandler>("player.inbound");
-        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerOutboundHandler>("player.outbound");
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerCommonInboundHandler>("player.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerCommonOutboundHandler>("player.outbound.common");
 
         if (creator_ == nullptr) {
             const auto dir = common::utils::getExecutableDirectory() / kPlayerLibraryDirectory;
@@ -132,8 +132,8 @@ namespace uranus::runtime {
 
         shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
                 .pushBack("async", new AsyncInboundHandler())
-                .pushBack("inbound", new PlayerInboundHandler())
-                .pushBack("outbound", new PlayerOutboundHandler());
+                .pushBack("inbound", new PlayerCommonInboundHandler())
+                .pushBack("outbound", new PlayerCommonOutboundHandler());
 
         SPDLOG_INFO("Player[{}] cell created", pid);
 

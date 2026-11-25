@@ -14,7 +14,8 @@ namespace uranus::runtime {
     using actor::ActorShellHandlerContext;
     using PackageUnique = Package::PackageUnique;
 
-    class RUNTIME_API ServiceInboundHandler final : public ServiceShellInboundHandler {
+    class RUNTIME_API ServiceCommonInboundHandler final : public ServiceShellInboundHandler {
+
     public:
         [[nodiscard]] int getInboundMask() const override;
 

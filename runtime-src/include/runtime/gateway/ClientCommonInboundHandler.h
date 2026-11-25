@@ -20,7 +20,7 @@ namespace uranus::runtime {
     using std::weak_ptr;
     using std::shared_ptr;
 
-    class RUNTIME_API ClientInboundHandler final : public ChannelInboundAdapter<Package> {
+    class RUNTIME_API ClientCommonInboundHandler final : public ChannelInboundAdapter<Package> {
 
     public:
         [[nodiscard]] int getInboundMask() const override;

@@ -1,8 +1,8 @@
 #include "runtime/gateway/Gateway.h"
 #include "runtime/config/ConfigManager.h"
-#include "runtime/gateway/ClientInboundHandler.h"
+#include "runtime/gateway/ClientCommonInboundHandler.h"
 #include "runtime/gateway/ClientLoginHandler.h"
-#include "runtime/gateway/ClientOutboundHandler.h"
+#include "runtime/gateway/ClientCommonOutboundHandler.h"
 #include "runtime/PipelineHandlerFactory.h"
 
 #include <actor/GameWorld.h>
@@ -50,9 +50,9 @@ namespace uranus::runtime {
     }
 
     void Gateway::onStart() {
-        PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("channel.login");
-        PipelineHandlerFactory::instance().registerPipelineHandler<ClientInboundHandler>("channel.inbound");
-        PipelineHandlerFactory::instance().registerPipelineHandler<ClientOutboundHandler>("channel.outbound");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("client..inbound.login");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonInboundHandler>("client.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonOutboundHandler>("client.outbound.common");
 
         const auto *config = GET_MODULE(getWorld(), ConfigManager);
         const auto &cfg = config->getServerConfig();
@@ -191,8 +191,8 @@ namespace uranus::runtime {
 
                 ch->pipeline()->pushBack("codec", new PackageCodec())
                     .pushBack("login", new ClientLoginHandler())
-                    .pushBack("inbound", new ClientInboundHandler())
-                    .pushBack("outbound", new ClientOutboundHandler());
+                    .pushBack("inbound", new ClientCommonInboundHandler())
+                    .pushBack("outbound", new ClientCommonOutboundHandler());
 
                 ch->connect();
             }

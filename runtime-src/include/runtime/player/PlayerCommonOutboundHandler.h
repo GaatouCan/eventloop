@@ -3,21 +3,19 @@
 #include "runtime/runtime.export.h"
 
 #include <system_error>
-#include <actor/service/ServiceShellOutboundHandler.h>
+#include <actor/player/PlayerShellOutboundHandler.h>
 
 
 namespace uranus::runtime {
 
     using std::error_code;
 
-    using actor::service::ServiceShellHandlerContext;
-    using actor::ActorShellHandlerContext;
-    using actor::service::ServiceShellOutboundHandler;
+    using actor::player::PlayerShellOutboundHandler;
     using actor::Package;
+    using actor::ActorShellHandlerContext;
     using PackageUnique = Package::PackageUnique;
 
-    class RUNTIME_API ServiceOutboundHandler final : public ServiceShellOutboundHandler {
-
+    class RUNTIME_API PlayerCommonOutboundHandler final : public PlayerShellOutboundHandler {
     public:
         [[nodiscard]] int getOutboundMask() const override;
 

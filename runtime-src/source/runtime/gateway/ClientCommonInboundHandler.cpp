@@ -1,4 +1,4 @@
-#include "runtime/gateway/ClientInboundHandler.h"
+#include "runtime/gateway/ClientCommonInboundHandler.h"
 #include "runtime/player/PlayerManager.h"
 
 #include <actor/GameWorld.h>
@@ -19,13 +19,13 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using actor::Envelope;
 
-    int ClientInboundHandler::getInboundMask() const {
+    int ClientCommonInboundHandler::getInboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kRead) |
                static_cast<int>(ChannelHandlerMask::kErrorCode) |
                static_cast<int>(ChannelHandlerMask::kException);
     }
 
-    awaitable<void> ClientInboundHandler::channelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
+    awaitable<void> ClientCommonInboundHandler::channelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
         const auto *ch = dynamic_cast<PlayerChannel *>(ctx->channel());
         if (ch == nullptr) {
             co_await ctx->fireChannelRead(std::move(pkg));
@@ -55,7 +55,7 @@ namespace uranus::runtime {
         }
     }
 
-    void ClientInboundHandler::handleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) {
+    void ClientCommonInboundHandler::handleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) {
         if (!ec || ec == asio::error::operation_aborted)
             return;
 
@@ -82,7 +82,7 @@ namespace uranus::runtime {
         ctx->fireErrorCode(ec);
     }
 
-    void ClientInboundHandler::caughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) {
+    void ClientCommonInboundHandler::caughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) {
         const auto *ch = ctx->channel();
         if (const auto pid_op = ch->attr(kPlayerIDKey); pid_op.has_value()) {
             const auto pid = pid_op.value();

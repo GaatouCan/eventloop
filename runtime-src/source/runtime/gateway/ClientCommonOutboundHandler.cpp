@@ -1,4 +1,4 @@
-#include "runtime/gateway/ClientOutboundHandler.h"
+#include "runtime/gateway/ClientCommonOutboundHandler.h"
 #include "runtime/login/LoginProtocol.h"
 
 #include <network/AbstractChannel.h>
@@ -9,11 +9,11 @@
 namespace uranus::runtime {
     using network::ChannelHandlerMask;
 
-    int ClientOutboundHandler::getOutboundMask() const {
+    int ClientCommonOutboundHandler::getOutboundMask() const {
         return static_cast<int>(ChannelHandlerMask::kWrite);
     }
 
-    awaitable<void> ClientOutboundHandler::write(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
+    awaitable<void> ClientCommonOutboundHandler::write(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) {
         auto *ch = ctx->channel();
         const auto id = pkg->getID();
 
