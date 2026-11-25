@@ -38,14 +38,19 @@ namespace uranus::runtime {
             return;
         }
 
-        shared_lock lock(mutex_);
-        const auto it = handlers_.find(name);
-        if (it == handlers_.end()) {
+        HandlerDeleter del;
+
+        {
+            shared_lock lock(mutex_);
+            const auto it = handlers_.find(name);
+            del = it->second.deleter;
+        }
+
+        if (del == nullptr) {
             delete ptr;
             return;
         }
 
-        auto &del = it->second.deleter;
         std::invoke(del, ptr);
     }
 }
