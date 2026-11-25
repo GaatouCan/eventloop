@@ -6,5 +6,25 @@ server:
   worker:
     threads: 4
 
+client:
+  handler:
+    - "client.codec.package"
+    - "client.inbound.login"
+    - "client.inbound.common"
+    - "client.outbound.common"
+
+player:
+  handler:
+    - "actor.inbound.common"
+    - "actor.inbound.async"
+    - "player.inbound.common"
+    - "player.outbound.common"
+
 service:
-  core: []
+  core:
+    - name: "demo"
+      handler:
+        - "actor.inbound.common"
+        - "actor.inbound.async"
+        - "service.inbound.common"
+        - "service.outbound.common"

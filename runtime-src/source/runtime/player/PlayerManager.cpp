@@ -11,12 +11,14 @@
 #include <common/utils.h>
 
 #include <spdlog/spdlog.h>
+#include <yaml-cpp/yaml.h>
 
 
 namespace uranus::runtime {
 
     using actor::player::kPlayerIDKey;
     using actor::player::kInvalidPlayerID;
+    using actor::ActorShellHandler;
     using actor::ActorCommonInboundHandler;
     using actor::async::AsyncInboundHandler;
 
@@ -108,10 +110,11 @@ namespace uranus::runtime {
             return;
 
         // Check player id
-        if (const auto *cfg = GET_MODULE(ch, ConfigManager)) {
-            if (cfg->getServerID() != pid.server_id) {
-                return;
-            }
+        const auto *config = GET_MODULE(ch, ConfigManager);
+        const auto &cfg = config->getServerConfig();
+
+        if (config->getServerID() != pid.server_id) {
+            return;
         }
 
         unique_lock lock{mtx_};
@@ -128,12 +131,19 @@ namespace uranus::runtime {
         }
 
         auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
-        const auto shell = world->buildExecutor<GameWorld, PlayerShell>();
 
-        shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
-                .pushBack("async", new AsyncInboundHandler())
-                .pushBack("inbound", new PlayerCommonInboundHandler())
-                .pushBack("outbound", new PlayerCommonOutboundHandler());
+        const auto shell = world->buildExecutor<GameWorld, PlayerShell>();
+        auto *pipeline = shell->pipeline();
+
+        for (const auto &handler : cfg["player"]["handler"]) {
+            const auto name = handler.as<std::string>();
+            const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(name);
+            if (ptr != nullptr) {
+                pipeline->pushBack(name, ptr, [del](ActorShellHandler *h) {
+                    std::invoke(del, h);
+                });
+            }
+        }
 
         SPDLOG_INFO("Player[{}] cell created", pid);
 

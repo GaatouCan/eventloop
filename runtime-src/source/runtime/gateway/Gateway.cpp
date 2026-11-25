@@ -1,9 +1,9 @@
 #include "runtime/gateway/Gateway.h"
+#include "runtime/PipelineHandlerFactory.h"
 #include "runtime/config/ConfigManager.h"
 #include "runtime/gateway/ClientCommonInboundHandler.h"
-#include "runtime/gateway/ClientLoginHandler.h"
 #include "runtime/gateway/ClientCommonOutboundHandler.h"
-#include "runtime/PipelineHandlerFactory.h"
+#include "runtime/gateway/ClientLoginHandler.h"
 
 #include <actor/GameWorld.h>
 #include <actor/PackageCodec.h>
@@ -12,10 +12,12 @@
 
 #include <asio/strand.hpp>
 #include <spdlog/spdlog.h>
+#include <yaml-cpp/yaml.h>
 
 
 namespace uranus::runtime {
 
+    using network::ChannelHandler;
     using actor::PackageCodec;
     using actor::player::PlayerChannel;
     using actor::player::kPlayerIDKey;
@@ -50,7 +52,8 @@ namespace uranus::runtime {
     }
 
     void Gateway::onStart() {
-        PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("client..inbound.login");
+        PipelineHandlerFactory::instance().registerPipelineHandler<PackageCodec>("client.codec.package");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("client.inbound.login");
         PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonInboundHandler>("client.inbound.common");
         PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonOutboundHandler>("client.outbound.common");
 
@@ -167,6 +170,9 @@ namespace uranus::runtime {
     }
 
     awaitable<void> Gateway::waitForChannel(uint16_t port) {
+        const auto *config = GET_MODULE(getWorld(), ConfigManager);
+        const auto &cfg = config->getServerConfig();
+
         try {
             acceptor_.open(asio::ip::tcp::v4());
             acceptor_.bind({asio::ip::tcp::v4(), port});
@@ -189,10 +195,16 @@ namespace uranus::runtime {
                 if (!ch)
                     continue;
 
-                ch->pipeline()->pushBack("codec", new PackageCodec())
-                    .pushBack("login", new ClientLoginHandler())
-                    .pushBack("inbound", new ClientCommonInboundHandler())
-                    .pushBack("outbound", new ClientCommonOutboundHandler());
+                auto *pipeline = ch->pipeline();
+                for (const auto &handler : cfg["client"]["handler"]) {
+                    const auto name = handler.as<std::string>();
+                    const auto [ptr, del] = PipelineHandlerFactory::instance().create<ChannelHandler<Package>>(name);
+                    if (ptr != nullptr) {
+                        pipeline->pushBack(name, ptr, [del](ChannelHandler<Package> *h) {
+                            std::invoke(del, h);
+                        });
+                    }
+                }
 
                 ch->connect();
             }

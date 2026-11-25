@@ -23,6 +23,9 @@ namespace uranus::runtime {
         assert(!config_["server"]["worker"].IsNull());
         assert(!config_["server"]["worker"]["threads"].IsNull());
 
+        assert(!config_["player"].IsNull());
+        assert(!config_["player"]["handler"].IsNull() && config_["player"]["handler"].IsSequence());
+
         assert(!config_["service"].IsNull());
         assert(config_["service"]["core"] && config_["service"]["core"].IsSequence());
 

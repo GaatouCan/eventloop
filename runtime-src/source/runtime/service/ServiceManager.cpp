@@ -18,6 +18,7 @@ namespace uranus::runtime {
 
     using actor::service::kInvalidServiceID;
     using actor::service::kServiceIDKey;
+    using actor::ActorShellHandler;
     using actor::ActorCommonInboundHandler;
     using actor::async::AsyncInboundHandler;
 
@@ -356,16 +357,23 @@ namespace uranus::runtime {
         const auto server_id = config->getServerID();
 
         for (const auto &item : cfg["service"]["core"]) {
-            const auto filename = item.as<std::string>();
+            const auto filename = item["name"].as<std::string>();
             const auto real_name = std::string("core.") + filename;
 
             const auto shell = world->buildExecutor<GameWorldEngine, ServiceShell>();
             SPDLOG_INFO("Create service cell[{}]", filename);
 
-            shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
-                .pushBack("async", new AsyncInboundHandler())
-                .pushBack("inbound", new ServiceCommonInboundHandler())
-                .pushBack("outbound", new ServiceCommonOutboundHandler());
+            auto *pipeline = shell->pipeline();
+            for (const auto &handler : item["handler"]) {
+                const auto name = handler.as<string>();
+                const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(name);
+                if (ptr != nullptr) {
+                    pipeline->pushBack(name, ptr, [del](ActorShellHandler *h) {
+                        std::invoke(del, h);
+                    });
+                    SPDLOG_INFO("Create pipeline handler[{}]", name);
+                }
+            }
 
             auto handle = createService(real_name, shell.get());
 
