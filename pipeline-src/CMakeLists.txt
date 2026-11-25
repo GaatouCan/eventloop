@@ -16,6 +16,7 @@ add_library(pipeline INTERFACE ${PIPELINE_HEADER_FILES})
 add_library(uranus::pipeline ALIAS pipeline)
 
 target_compile_features(pipeline INTERFACE cxx_std_20)
+target_link_libraries(pipeline INTERFACE absl::any_invocable)
 target_include_directories(pipeline
         INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         INTERFACE $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>

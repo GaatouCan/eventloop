@@ -2,16 +2,15 @@
 
 #include "pipeline/AbstractHandlerContext.h"
 
-#include <functional>
 #include <memory>
 #include <string>
+#include <absl/functional/any_invocable.h>
 
 
 namespace uranus::pipeline {
 
     using std::unique_ptr;
     using std::string;
-    using std::function;
 
     template<PipelineContextType Ctx>
     class DefaultFixedPipeline;
@@ -24,7 +23,7 @@ namespace uranus::pipeline {
 
     public:
         using HandlerType = kClearType<T>;
-        using HandlerDeleter = function<void(HandlerType *)>;
+        using HandlerDeleter = absl::AnyInvocable<void(T *)>;
 
         DefaultFixedHandlerContext(AbstractPipeline<HandlerType> *pipeline, size_t index, string name, HandlerType *handle, HandlerDeleter del);
         ~DefaultFixedHandlerContext() override;

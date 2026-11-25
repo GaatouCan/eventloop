@@ -2,19 +2,19 @@
 
 #include "pipeline/PipelineHandler.h"
 
-#include <functional>
 #include <string>
+#include <absl/functional/any_invocable.h>
+
 
 namespace uranus::pipeline {
 
     using std::string;
-    using std::function;
 
     template<PipelineHandlerType T>
     class Pipeline {
 
     public:
-        using HandlerDeleter = function<void(T *)>;
+        using HandlerDeleter = absl::AnyInvocable<void(T *)>;
 
         Pipeline() = default;
         virtual ~Pipeline() = default;

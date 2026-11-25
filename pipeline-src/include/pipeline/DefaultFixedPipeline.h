@@ -19,7 +19,7 @@ namespace uranus::pipeline {
     public:
         using ContextType = kClearType<T>;
         using HandlerType = ContextType::HandlerType;
-        using HandlerDeleter = function<void(HandlerType *)>;
+        using HandlerDeleter = typename Pipeline<HandlerType>::HandlerDeleter;
 
         DefaultFixedPipeline();
         ~DefaultFixedPipeline() override;
