@@ -3,6 +3,7 @@
 #include "runtime/gateway/ClientInboundHandler.h"
 #include "runtime/gateway/ClientLoginHandler.h"
 #include "runtime/gateway/ClientOutboundHandler.h"
+#include "runtime/PipelineHandlerFactory.h"
 
 #include <actor/GameWorld.h>
 #include <actor/PackageCodec.h>
@@ -49,6 +50,10 @@ namespace uranus::runtime {
     }
 
     void Gateway::onStart() {
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("channel.login");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientInboundHandler>("channel.inbound");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientOutboundHandler>("channel.outbound");
+
         const auto *config = GET_MODULE(getWorld(), ConfigManager);
         const auto &cfg = config->getServerConfig();
 

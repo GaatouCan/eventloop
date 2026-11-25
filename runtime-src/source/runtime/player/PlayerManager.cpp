@@ -3,6 +3,7 @@
 #include "runtime/config/ConfigManager.h"
 #include "runtime/player/PlayerInboundHandler.h"
 #include "runtime/player/PlayerOutboundHandler.h"
+#include "runtime/PipelineHandlerFactory.h"
 
 #include <actor/ActorCommonInboundHandler.h>
 #include <actor/async/AsyncInboundHandler.h>
@@ -35,6 +36,9 @@ namespace uranus::runtime {
     }
 
     void PlayerManager::onStart() {
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerInboundHandler>("player.inbound");
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerOutboundHandler>("player.outbound");
+
         if (creator_ == nullptr) {
             const auto dir = common::utils::getExecutableDirectory() / kPlayerLibraryDirectory;
             if (!fs::exists(dir)) {

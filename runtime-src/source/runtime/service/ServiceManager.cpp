@@ -3,6 +3,7 @@
 #include "runtime/config/ConfigManager.h"
 #include "runtime/service/SerivceInboundHandler.h"
 #include "runtime/service/ServiceOutboundHandler.h"
+#include "runtime/PipelineHandlerFactory.h"
 
 #include <actor/ActorCommonInboundHandler.h>
 #include <actor/async/AsyncInboundHandler.h>
@@ -261,6 +262,9 @@ namespace uranus::runtime {
     }
 
     void ServiceManager::onStart() {
+        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceInboundHandler>("service.inbound");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceOutboundHandler>("service.outbound");
+
         auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
         const auto *config = GET_MODULE(world, ConfigManager);
 
