@@ -84,9 +84,16 @@ namespace uranus::runtime {
             del = it->second.deleter;
         }
 
+        auto *raw = std::invoke(ctor);
+
         CreateResult<Type> result;
-        result.ptr = dynamic_cast<Type *>(std::invoke(ctor));
+        result.ptr = dynamic_cast<Type *>(raw);
         result.del = del;
+
+        if (result.ptr == nullptr) {
+            delete raw;
+            return {};
+        }
 
         return result;
     }
