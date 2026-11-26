@@ -297,7 +297,11 @@ namespace uranus::runtime {
                 continue;
 
             if (const auto &path = entry.path(); path.extension() == common::utils::kDynamicLibraryExtension) {
-                const auto name = path.stem().string();
+                auto name = path.stem().string();
+#if defined(__linux__) || defined(__APPLE__)
+                if (name.starts_with("lib"))
+                    name.erase(0, 3);
+#endif
 
                 if (coreCreatorMap_.contains(name)) {
                     continue;
@@ -338,7 +342,11 @@ namespace uranus::runtime {
                 continue;
 
             if (const auto &path = entry.path(); path.extension() == common::utils::kDynamicLibraryExtension) {
-                const auto name = path.stem().string();
+                auto name = path.stem().string();
+#if defined(__linux__) || defined(__APPLE__)
+                if (name.starts_with("lib"))
+                    name.erase(0, 3);
+#endif
 
                 if (extendCreatorMap_.contains(name)) {
                     continue;
