@@ -127,25 +127,40 @@ namespace uranus::runtime {
         if (!getWorld()->isRunning())
             return;
 
-        const auto *cfg = GET_MODULE(getWorld(), ConfigManager);
+        const auto *config = GET_MODULE(getWorld(), ConfigManager);
+        const auto &cfg = config->getServerConfig();
 
-        auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
-        const auto shell = world->buildExecutor<GameWorldEngine, ServiceShell>();
-        SPDLOG_INFO("Created service cell[{}]", path);
-
-        shell->pipeline()->pushBack("common", new ActorCommonInboundHandler())
-            .pushBack("async", new AsyncInboundHandler())
-            .pushBack("inbound", new ServiceCommonInboundHandler())
-            .pushBack("outbound", new ServiceCommonOutboundHandler());
-
-        const auto full_path = std::string("extend.") + path;
-        auto handle = createService(full_path, shell.get());
-        if (handle == nullptr) {
-            SPDLOG_INFO("Create service instance failed: {}", full_path);
+        const auto &serviceCfg = cfg["service"]["extend"][path];
+        if (serviceCfg.IsNull()) {
+            SPDLOG_WARN("Could not find extend service[{}] config", path);
             return;
         }
 
-        const ServiceID sid{ cfg->getServerID(), idAlloc_.acquireID() };
+        auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
+        const auto shell = world->buildExecutor<GameWorldEngine, ServiceShell>();
+
+        const auto serviceName = std::string("extend.") + path;
+        SPDLOG_INFO("Created service cell for [{}]", path);
+
+        auto *pipeline = shell->pipeline();
+        for (const auto &handler : serviceCfg["handler"]) {
+            const auto handlerName = handler.as<string>();
+            const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(handlerName);
+            if (ptr != nullptr) {
+                pipeline->pushBack(handlerName, ptr, [del](ActorShellHandler *h) {
+                    std::invoke(del, h);
+                });
+                SPDLOG_INFO("[{}] - Installed serice handler[{}]", serviceName, handlerName);
+            }
+        }
+
+        auto handle = createService(serviceName, shell.get());
+        if (handle == nullptr) {
+            SPDLOG_INFO("Create service instance failed: {}", serviceName);
+            return;
+        }
+
+        const ServiceID sid{ config->getServerID(), idAlloc_.acquireID() };
         SPDLOG_INFO("Created service instance[{} - {}]", sid, path);
 
         shell->initialService(sid, std::move(handle), data);
@@ -269,15 +284,15 @@ namespace uranus::runtime {
         auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
         const auto *config = GET_MODULE(world, ConfigManager);
 
-        const auto core_dir = common::utils::getExecutableDirectory() / kCoreServiceDirectory;
-        const auto extend_dir = common::utils::getExecutableDirectory() / kExtendServiceDirectory;
+        const auto coreDir = common::utils::getExecutableDirectory() / kCoreServiceDirectory;
+        const auto extendDir = common::utils::getExecutableDirectory() / kExtendServiceDirectory;
 
-        if (!fs::exists(core_dir)) {
-            fs::create_directories(core_dir);
+        if (!fs::exists(coreDir)) {
+            fs::create_directories(coreDir);
             SPDLOG_INFO("Create core service library directory: {}", kCoreServiceDirectory);
         }
 
-        for (const auto &entry : fs::directory_iterator(core_dir)) {
+        for (const auto &entry : fs::directory_iterator(coreDir)) {
             if (!entry.is_regular_file())
                 continue;
 
@@ -313,12 +328,12 @@ namespace uranus::runtime {
             }
         }
 
-        if (!fs::exists(extend_dir)) {
-            fs::create_directories(extend_dir);
+        if (!fs::exists(extendDir)) {
+            fs::create_directories(extendDir);
             SPDLOG_INFO("Create extend service library directory: {}", kExtendServiceDirectory);
         }
 
-        for (const auto &entry : fs::directory_iterator(extend_dir)) {
+        for (const auto &entry : fs::directory_iterator(extendDir)) {
             if (!entry.is_regular_file())
                 continue;
 
@@ -357,28 +372,27 @@ namespace uranus::runtime {
         const auto server_id = config->getServerID();
 
         for (const auto &item : cfg["service"]["core"]) {
-            const auto filename = item["name"].as<std::string>();
-            const auto real_name = std::string("core.") + filename;
+            const auto serviceName = std::string("core.") + item["name"].as<std::string>();
 
             const auto shell = world->buildExecutor<GameWorldEngine, ServiceShell>();
-            SPDLOG_INFO("Create service cell[{}]", filename);
+            SPDLOG_INFO("Create service cell for [{}]", serviceName);
 
             auto *pipeline = shell->pipeline();
             for (const auto &handler : item["handler"]) {
-                const auto name = handler.as<string>();
-                const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(name);
+                const auto handlerName = handler.as<string>();
+                const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(handlerName);
                 if (ptr != nullptr) {
-                    pipeline->pushBack(name, ptr, [del](ActorShellHandler *h) {
+                    pipeline->pushBack(handlerName, ptr, [del](ActorShellHandler *h) {
                         std::invoke(del, h);
                     });
-                    SPDLOG_INFO("Create pipeline handler[{}]", name);
+                    SPDLOG_INFO("[{}] - Installed serice handler[{}]", serviceName, handlerName);
                 }
             }
 
-            auto handle = createService(real_name, shell.get());
+            auto handle = createService(serviceName, shell.get());
 
             if (handle == nullptr) {
-                SPDLOG_ERROR("Failed to create service [{}]", real_name);
+                SPDLOG_ERROR("Failed to create service [{}]", serviceName);
                 exit(-1);
             }
 
@@ -386,7 +400,7 @@ namespace uranus::runtime {
             shell->initialService(sid, std::move(handle));
 
             coreServiceMap_.insert_or_assign(sid, shell);
-            SPDLOG_INFO("Created service instance[{} - {}]", sid, filename);
+            SPDLOG_INFO("Created service instance[{} - {}]", sid, serviceName);
         }
 
         for (const auto &[sid, ser] : coreServiceMap_) {
