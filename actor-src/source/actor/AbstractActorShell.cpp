@@ -2,7 +2,7 @@
 #include "actor/BaseActor.h"
 #include "actor/GameWorld.h"
 
-#include <spdlog/spdlog.h>
+// #include <spdlog/spdlog.h>
 
 namespace uranus::actor {
 
@@ -16,8 +16,7 @@ namespace uranus::actor {
     static constexpr auto kActorRepeatedTick = 30;
 
     AbstractActorShell::AbstractActorShell(GameWorld *world, const ExecutorID &eid)
-        : DefaultExecutor(world, eid),
-          heap_(nullptr) {
+        : DefaultExecutor(world, eid) {
         DefaultExecutor::onTimeout(&Envelope::fromTimeout);
         DefaultExecutor::onRepeatedTick(&Envelope::fromRepeate);
     }
@@ -92,12 +91,12 @@ namespace uranus::actor {
         pipeline_->sendResponse(flag, target, sess, std::move(pkg));
     }
 
-    mi_heap_t *AbstractActorShell::heap() {
-        if (heap_ == nullptr) {
-            heap_.reset(mi_heap_new());
-        }
-        return heap_.get();
-    }
+    // mi_heap_t *AbstractActorShell::heap() {
+    //     if (heap_ == nullptr) {
+    //         heap_.reset(mi_heap_new());
+    //     }
+    //     return heap_.get();
+    // }
 
     void AbstractActorShell::dispose() {
         DefaultExecutor::dispose();

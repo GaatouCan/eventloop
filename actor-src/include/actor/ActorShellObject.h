@@ -4,14 +4,14 @@
 
 #include <cstddef>
 
-namespace uranus::actor {
-    class ACTOR_API ActorShellObject {
-
-    public:
-        ActorShellObject();
-        virtual ~ActorShellObject();
-
-        void *operator new(std::size_t size);
-        void operator delete(void *ptr);
-    };
-}
+// namespace uranus::actor {
+//     class ACTOR_API ActorShellObject {
+//
+//     public:
+//         ActorShellObject();
+//         virtual ~ActorShellObject();
+//
+//         void *operator new(std::size_t size);
+//         void operator delete(void *ptr);
+//     };
+// }
