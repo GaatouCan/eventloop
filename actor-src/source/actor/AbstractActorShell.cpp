@@ -2,7 +2,7 @@
 #include "actor/BaseActor.h"
 #include "actor/GameWorld.h"
 
-// #include <spdlog/spdlog.h>
+#include <spdlog/spdlog.h>
 
 namespace uranus::actor {
 
@@ -53,6 +53,8 @@ namespace uranus::actor {
             setRepeatedTick(kActorRepeatedTick);
         }
 
+        SPDLOG_INFO("Starting actor shell alias executor[{}-{}]", id().loop, id().index);
+
         DefaultExecutor::start();
         pipeline_->fireShellActive();
     }
@@ -99,6 +101,7 @@ namespace uranus::actor {
     // }
 
     void AbstractActorShell::dispose() {
+        SPDLOG_INFO("Dispose actor shell alias executor[{}-{}]", id().loop, id().index);
         DefaultExecutor::dispose();
         pipeline_->fireShellInactive();
     }
