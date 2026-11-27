@@ -3,6 +3,7 @@
 #include "actor/ActorShell.h"
 #include "actor/ActorShellPipeline.h"
 
+#include <mimalloc.h>
 #include <absl/functional/any_invocable.h>
 #include <common/DefaultAttributeMap.h>
 #include <eventloop/DefaultEventLoop.h>
@@ -53,6 +54,8 @@ namespace uranus::actor {
         error_code sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
         void sendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
+        [[nodiscard]] mi_heap_t *heap();
+
     protected:
         virtual void initialActor(ActorHandle &&handle);
 
@@ -62,6 +65,13 @@ namespace uranus::actor {
         void disposeExecutable(Envelope &&evl) noexcept override;
 
     private:
+        struct MiHeapDeleter {
+            void operator()(mi_heap_t *heap) const noexcept {
+                mi_heap_delete(heap);
+            }
+        };
+        unique_ptr<mi_heap_t, MiHeapDeleter> heap_;
+
         ActorHandle handle_;
         unique_ptr<ActorShellPipeline> pipeline_;
     };

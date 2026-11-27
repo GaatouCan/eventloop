@@ -16,12 +16,14 @@ namespace uranus::actor {
     static constexpr auto kActorRepeatedTick = 30;
 
     AbstractActorShell::AbstractActorShell(GameWorld *world, const ExecutorID &eid)
-        : DefaultExecutor(world, eid) {
+        : DefaultExecutor(world, eid),
+          heap_(nullptr) {
         DefaultExecutor::onTimeout(&Envelope::fromTimeout);
         DefaultExecutor::onRepeatedTick(&Envelope::fromRepeate);
     }
 
     AbstractActorShell::~AbstractActorShell() {
+
     }
 
     void AbstractActorShell::initialActor(ActorHandle &&handle) {
@@ -88,6 +90,13 @@ namespace uranus::actor {
         PackageUnique &&pkg
     ) {
         pipeline_->sendResponse(flag, target, sess, std::move(pkg));
+    }
+
+    mi_heap_t *AbstractActorShell::heap() {
+        if (heap_ == nullptr) {
+            heap_.reset(mi_heap_new());
+        }
+        return heap_.get();
     }
 
     void AbstractActorShell::dispose() {
