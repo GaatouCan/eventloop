@@ -8,7 +8,7 @@ namespace uranus::actor::async {
     namespace {
         class Detached;
 
-        class DetachedPromise final {
+        class DetachedPromise final : public ActorShellObject {
 
         public:
             struct InitialAwaiter final {

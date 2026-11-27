@@ -1,4 +1,5 @@
 #include "actor/async/Awaitable.h"
+#include "actor/AbstractActorShell.h"
 
 namespace uranus::actor::async::detail {
     Promise<void>::Promise()

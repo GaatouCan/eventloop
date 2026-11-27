@@ -21,10 +21,14 @@ namespace uranus::actor {
 
     class GameWorld;
     class DataAsset;
+    class ActorShellObject;
 
     class ACTOR_API AbstractActorShell : public ActorShell,
                                          public DefaultAttributeMap,
                                          public DefaultExecutor<Envelope> {
+
+        friend class ActorShellObject;
+
     public:
         using ActorHandle = unique_ptr<BaseActor, AnyInvocable<void(BaseActor *)> >;
 

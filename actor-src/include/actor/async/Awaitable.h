@@ -1,6 +1,6 @@
 #pragma once
 
-#include "actor/actor.export.h"
+#include "actor/ActorShellObject.h"
 
 #include <cassert>
 #include <concepts>
@@ -34,7 +34,7 @@ namespace uranus::actor::async {
         };
 
         template<class T>
-        class Promise final {
+        class Promise final : public ActorShellObject {
 
         public:
             Promise();
@@ -130,7 +130,7 @@ namespace uranus::actor::async {
         };
 
         template<>
-        class ACTOR_API Promise<void> final {
+        class ACTOR_API Promise<void> final : public ActorShellObject {
 
         public:
             struct FinalAwaiter final {
