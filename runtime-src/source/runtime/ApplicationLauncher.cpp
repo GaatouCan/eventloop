@@ -1,9 +1,17 @@
 #include "runtime/ApplicationLauncher.h"
 #include "runtime/GameWorldEngine.h"
-#include "runtime/config/ConfigManager.h"
 #include "runtime/PipelineHandlerFactory.h"
+#include "runtime/config/ConfigManager.h"
+#include "runtime/gateway/ClientCommonInboundHandler.h"
+#include "runtime/gateway/ClientCommonOutboundHandler.h"
+#include "runtime/gateway/ClientLoginHandler.h"
+#include "runtime/player/PlayerCommonInboundHandler.h"
+#include "runtime/player/PlayerCommonOutboundHandler.h"
+#include "runtime/service/SerivceCommonInboundHandler.h"
+#include "runtime/service/ServiceCommonOutboundHandler.h"
 
 #include <actor/ActorCommonInboundHandler.h>
+#include <actor/PackageCodec.h>
 #include <actor/async/AsyncInboundHandler.h>
 
 #include <csignal>
@@ -11,10 +19,12 @@
 #include <absl/flags/parse.h>
 #include <yaml-cpp/yaml.h>
 
+
 ABSL_FLAG(std::string, config, uranus::runtime::kServerConfigFile, "服务器配置文件路径");
 
 namespace uranus::runtime {
 
+    using actor::PackageCodec;
     using actor::ActorCommonInboundHandler;
     using actor::async::AsyncInboundHandler;
 
@@ -40,6 +50,18 @@ namespace uranus::runtime {
 
         PipelineHandlerFactory::instance().registerPipelineHandler<ActorCommonInboundHandler>("actor.inbound.common");
         PipelineHandlerFactory::instance().registerPipelineHandler<AsyncInboundHandler>("actor.inbound.async");
+
+        PipelineHandlerFactory::instance().registerPipelineHandler<PackageCodec>("client.codec.package");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("client.inbound.login");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonInboundHandler>("client.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonOutboundHandler>("client.outbound.common");
+
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerCommonInboundHandler>("player.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerCommonOutboundHandler>("player.outbound.common");
+
+        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonInboundHandler>("service.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonOutboundHandler>("service.outbound.common");
+
 
         world_->registerModule<ConfigManager>(absl::GetFlag(FLAGS_config));
         std::invoke(cb, world_.get());

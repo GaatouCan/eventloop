@@ -1,12 +1,9 @@
 #include "runtime/gateway/Gateway.h"
 #include "runtime/PipelineHandlerFactory.h"
 #include "runtime/config/ConfigManager.h"
-#include "runtime/gateway/ClientCommonInboundHandler.h"
-#include "runtime/gateway/ClientCommonOutboundHandler.h"
-#include "runtime/gateway/ClientLoginHandler.h"
 
 #include <actor/GameWorld.h>
-#include <actor/PackageCodec.h>
+#include <actor/Package.h>
 #include <actor/player/BasePlayer.h>
 #include <actor/player/PlayerChannel.h>
 
@@ -18,7 +15,7 @@
 namespace uranus::runtime {
 
     using network::ChannelHandler;
-    using actor::PackageCodec;
+    using actor::Package;
     using actor::player::PlayerChannel;
     using actor::player::kPlayerIDKey;
     using asio::detached;
@@ -52,11 +49,6 @@ namespace uranus::runtime {
     }
 
     void Gateway::onStart() {
-        PipelineHandlerFactory::instance().registerPipelineHandler<PackageCodec>("client.codec.package");
-        PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("client.inbound.login");
-        PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonInboundHandler>("client.inbound.common");
-        PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonOutboundHandler>("client.outbound.common");
-
         const auto *config = GET_MODULE(getWorld(), ConfigManager);
         const auto &cfg = config->getServerConfig();
 

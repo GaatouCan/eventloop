@@ -278,9 +278,6 @@ namespace uranus::runtime {
     }
 
     void ServiceManager::onStart() {
-        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonInboundHandler>("service.inbound.common");
-        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonOutboundHandler>("service.outbound.common");
-
         auto *world = dynamic_cast<GameWorldEngine *>(getWorld());
         const auto *config = GET_MODULE(world, ConfigManager);
 
