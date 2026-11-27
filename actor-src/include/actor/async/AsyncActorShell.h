@@ -41,9 +41,17 @@ namespace uranus::actor::async {
         template<class Func>
         requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<>>
         void spawnCoroutine(Func func) {
+            if (!this->inLoopThread()) {
+                this->runInThread([this, func = std::move(func)]() mutable  {
+                    this->spawnCoroutine(std::move(func));
+                });
+                return;
+            }
+
             auto transform = [](Func callable) static -> Awaitable<> {
                 co_await std::invoke(callable);
             };
+
             this->spawnCoroutine(transform(std::move(func)));
         }
 
