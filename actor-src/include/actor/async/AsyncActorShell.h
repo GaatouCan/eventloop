@@ -48,6 +48,9 @@ namespace uranus::actor::async {
                 return;
             }
 
+            if (this->isTerminated())
+                return;
+
             auto transform = [](Func callable) static -> Awaitable<> {
                 co_await std::invoke(callable);
             };

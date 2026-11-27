@@ -738,6 +738,11 @@ namespace uranus::eventloop {
 
             // 批次开始前已停机则直接清理；清理期间保留执行位，阻止迟到的入队请求。
             if (!exec->isRunning()) {
+                auto *previous = std::exchange(kCurrentExecutor, exec.get());
+                absl::Cleanup cleanup = [previous] {
+                    kCurrentExecutor = previous;
+                };
+                
                 this->remove(exec);
                 continue;
             }
@@ -750,7 +755,7 @@ namespace uranus::eventloop {
             {
                 // 临时记录执行上下文，嵌套运行其他事件循环后恢复外层执行器。
                 auto *previous = std::exchange(kCurrentExecutor, exec.get());
-                absl::Cleanup clean_up = [previous] {
+                absl::Cleanup cleanup = [previous] {
                     kCurrentExecutor = previous;
                 };
 

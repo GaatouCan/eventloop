@@ -72,6 +72,8 @@ namespace uranus::eventloop {
         bool process(int weight) override;
         void dispose() override;
 
+        static DefaultExecutor *currentInThreadExecutor();
+
     private:
         static constexpr size_t kMaxBatchSize = 64;
 

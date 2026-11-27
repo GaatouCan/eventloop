@@ -135,6 +135,9 @@ namespace uranus::actor::async {
             return;
         }
 
+        if (isTerminated())
+            return;
+
         auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> Detached {
             try {
                 co_await std::move(await);

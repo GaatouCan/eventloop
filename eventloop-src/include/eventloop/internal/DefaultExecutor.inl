@@ -171,6 +171,11 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
+    DefaultExecutor<Ex> *DefaultExecutor<Ex>::currentInThreadExecutor() {
+        return DefaultEventLoop<Ex>::kCurrentExecutor;
+    }
+
+    template<class Ex>
     void DefaultExecutor<Ex>::shutdown() {
         using detail::DefaultExecutorFlag;
 
