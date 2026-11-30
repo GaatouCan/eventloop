@@ -57,7 +57,8 @@ namespace uranus::runtime {
         requires std::derived_from<T, BaseService>
         void registerService(const string &path);
 
-        [[nodiscard]] shared_ptr<ServiceShell> findService(const ServiceID &sid, bool extend_hit = false) const;
+        [[nodiscard]] shared_ptr<ServiceShell> findService(const ServiceID &sid, bool extendHit = false) const;
+        [[nodiscard]] shared_ptr<ServiceShell> findService(const string &name, bool extendHit = false) const;
 
         [[nodiscard]] ServiceID queryServiceID(const string &name) const;
 

@@ -75,12 +75,12 @@ namespace uranus::runtime {
         }
     }
 
-    shared_ptr<ServiceShell> ServiceManager::findService(const ServiceID &sid, const bool extend_hit) const {
+    shared_ptr<ServiceShell> ServiceManager::findService(const ServiceID &sid, const bool extendHit) const {
         if (!getWorld()->isRunning())
             return nullptr;
 
         shared_lock lock{serviceMutex_};
-        if (extend_hit) {
+        if (extendHit) {
             if (const auto iter = extendServiceMap_.find(sid); iter != extendServiceMap_.end()) {
                 return iter->second;
             }
@@ -94,6 +94,55 @@ namespace uranus::runtime {
             if (const auto iter = extendServiceMap_.find(sid); iter != extendServiceMap_.end()) {
                 return iter->second;
             }
+        }
+
+        return nullptr;
+    }
+
+    shared_ptr<ServiceShell> ServiceManager::findService(const string &name, bool extendHit) const {
+        if (!getWorld()->isRunning())
+            return nullptr;
+
+        ServiceID sid = kInvalidServiceID;
+
+        do {
+            shared_lock lock{cacheMutex_};
+            if (extendHit) {
+                if (const auto iter = extendToID_.find(name); iter != extendToID_.end()) {
+                    sid = iter->second;
+                    break;
+                }
+                if (const auto iter = coreToID_.find(name); iter != coreToID_.end()) {
+                    sid = iter->second;
+                    extendHit = false;
+                    break;
+                }
+            }
+            else {
+                if (const auto iter = coreToID_.find(name); iter != coreToID_.end()) {
+                    sid = iter->second;
+                    break;
+                }
+                if (const auto iter = extendToID_.find(name); iter != extendToID_.end()) {
+                    sid = iter->second;
+                    extendHit = true;
+                    break;
+                }
+            }
+        } while (false);
+
+        if (sid != kInvalidServiceID) {
+            return this->findService(sid, extendHit);
+        }
+
+        shared_lock lock{serviceMutex_};
+        for (const auto &val: coreServiceMap_ | std::views::values) {
+            if (val->isRunning() && val->getService()->name() == name)
+                return val;
+        }
+        for (const auto &val: extendServiceMap_ | std::views::values) {
+            if (val->isRunning() && val->getService()->name() == name)
+                return val;
         }
 
         return nullptr;
