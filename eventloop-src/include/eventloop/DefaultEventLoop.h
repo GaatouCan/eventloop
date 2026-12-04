@@ -17,7 +17,6 @@
 #include <utility>
 #include <vector>
 
-#include <absl/cleanup/cleanup.h>
 #include <absl/container/flat_hash_map.h>
 
 #if defined(_WIN32) || defined(_WIN64)

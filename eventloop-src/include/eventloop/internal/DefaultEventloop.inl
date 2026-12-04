@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <absl/cleanup/cleanup.h>
 #include <spdlog/fmt/std.h>
 
 namespace uranus::eventloop {
