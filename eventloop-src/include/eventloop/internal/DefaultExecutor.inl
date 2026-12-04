@@ -1,11 +1,8 @@
 #pragma once
 
-#include "eventloop/DefaultExecutor.h"
-
 #include <algorithm>
 #include <array>
 #include <cassert>
-
 
 namespace uranus::eventloop {
 
