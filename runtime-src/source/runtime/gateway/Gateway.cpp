@@ -70,7 +70,6 @@ namespace uranus::runtime {
         }
 
         co_spawn(ctx_, waitForChannel(port), detached);
-        SPDLOG_INFO("Server is listening on port: {}", port);
     }
 
     void Gateway::onTerminate() {
@@ -170,6 +169,8 @@ namespace uranus::runtime {
             acceptor_.bind({asio::ip::tcp::v4(), port});
             acceptor_.listen();
 
+            SPDLOG_INFO("Gateway is listening on port: {}", port);
+
             while (!ctx_.stopped()) {
                 asio::ip::tcp::socket socket(asio::make_strand(ctx_));
                 auto [ec] = co_await acceptor_.async_accept(socket);
@@ -189,12 +190,18 @@ namespace uranus::runtime {
 
                 auto *pipeline = ch->pipeline();
                 for (const auto &handler : cfg["client"]["handler"]) {
-                    const auto name = handler.as<std::string>();
-                    const auto [ptr, del] = PipelineHandlerFactory::instance().create<ChannelHandler<Package>>(name);
+                    const auto handlerName = handler.as<std::string>();
+                    const auto [ptr, del] = PipelineHandlerFactory::instance().create<ChannelHandler<Package>>(handlerName);
                     if (ptr != nullptr) {
-                        pipeline->pushBack(name, ptr, [del](ChannelHandler<Package> *h) {
+                        pipeline->pushBack(handlerName, ptr, [del](ChannelHandler<Package> *h) {
                             std::invoke(del, h);
                         });
+                        SPDLOG_INFO(
+                            "[{}:{}] - Installed channel handler[{}]",
+                            ch->getRemoteAddress().to_string(),
+                            ch->getRemotePort(),
+                            handlerName
+                        );
                     }
                 }
 
