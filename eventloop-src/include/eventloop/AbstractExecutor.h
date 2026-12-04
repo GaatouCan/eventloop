@@ -45,13 +45,6 @@ namespace uranus::eventloop {
         EventLoopType *const loop_;
         const ExecutorID id_;
     };
-
-    template<class Ex>
-    AbstractExecutor<Ex>::AbstractExecutor(EventLoopType *loop, const ExecutorID &id)
-        : loop_(loop),
-          id_(id) {
-    }
-
-    template<class Ex>
-    AbstractExecutor<Ex>::~AbstractExecutor() = default;
 }
+
+#include "eventloop/internal/AbstractExecutor.inl"
