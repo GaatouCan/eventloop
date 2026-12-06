@@ -61,6 +61,10 @@ namespace uranus::runtime {
 
         [[nodiscard]] shared_ptr<PlayerChannel> findChannel(PlayerID pid) const;
 
+#ifdef _DEBUG
+        shared_ptr<PlayerChannel> createEmptyChannel();
+#endif
+
     private:
         awaitable<void> waitForChannel(uint16_t port);
 

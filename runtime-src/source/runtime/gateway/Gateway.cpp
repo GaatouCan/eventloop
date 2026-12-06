@@ -160,6 +160,32 @@ namespace uranus::runtime {
         return it != channelMap_.end() ? it->second : nullptr;
     }
 
+#ifdef _DEBUG
+    shared_ptr<PlayerChannel> Gateway::createEmptyChannel() {
+        if (ctx_.stopped())
+            return nullptr;
+
+        const auto *config = GET_MODULE(getWorld(), ConfigManager);
+        const auto &cfg = config->getServerConfig();
+
+        TcpSocket socket(asio::ip::tcp::socket(ctx_), sslContext_);
+        auto channel = make_shared<PlayerChannel>(std::move(socket), getWorld());
+
+        auto *pipeline = channel->pipeline();
+        for (const auto &handler : cfg["client"]["handler"]) {
+            const auto handlerName = handler.as<std::string>();
+            const auto [ptr, del] = PipelineHandlerFactory::instance().create<ChannelHandler<Package>>(handlerName);
+            if (ptr != nullptr) {
+                pipeline->pushBack(handlerName, ptr, [del](ChannelHandler<Package> *h) {
+                    std::invoke(del, h);
+                });
+            }
+        }
+
+        return channel;
+    }
+#endif
+
     awaitable<void> Gateway::waitForChannel(uint16_t port) {
         const auto *config = GET_MODULE(getWorld(), ConfigManager);
         const auto &cfg = config->getServerConfig();
