@@ -62,7 +62,7 @@ namespace uranus::runtime {
         [[nodiscard]] shared_ptr<PlayerChannel> findChannel(PlayerID pid) const;
 
 #ifdef _DEBUG
-        shared_ptr<PlayerChannel> createEmptyChannel();
+        shared_ptr<PlayerChannel> createChannel(const PlayerID &pid);
 #endif
 
     private:

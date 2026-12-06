@@ -161,7 +161,7 @@ namespace uranus::runtime {
     }
 
 #ifdef _DEBUG
-    shared_ptr<PlayerChannel> Gateway::createEmptyChannel() {
+    shared_ptr<PlayerChannel> Gateway::createChannel(const PlayerID &pid) {
         if (ctx_.stopped())
             return nullptr;
 
@@ -187,6 +187,7 @@ namespace uranus::runtime {
             }
         }
 
+        channel->setAttr(kPlayerIDKey, pid);
         return channel;
     }
 #endif
