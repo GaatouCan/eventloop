@@ -1,5 +1,7 @@
 # Repository Guidelines
 
+See [README.md](README.md) for the module overview, build and installation steps, and application integration.
+
 ## Project Structure & Module Organization
 
 Uranus is a C++23 library project. Public headers live in `<module>-src/include/<module>/` and compiled implementations in `<module>-src/source/<module>/`.
@@ -11,7 +13,7 @@ Uranus is a C++23 library project. Public headers live in `<module>-src/include/
 - `actor-src` defines envelopes, actor and world interfaces, player/service shells, and the actor coroutine types in `actor/async/`.
 - `runtime-src` assembles these components. It contains the application launcher, world engine, YAML configuration, gateway, login interface, and player/service managers.
 
-`actor` links to `eventloop` and `network`. Concrete server modules and pipeline assembly belong in `runtime`, which links to `actor`. Library binaries go to `output/` and archives to `output/lib/`, with configuration subdirectories when the generator uses them.
+`actor` links to `eventloop` and `network`. Concrete server modules and pipeline assembly belong in `runtime`, which links to `actor`. CMake provides `uranus::<module>` targets in the source build and the installed `uranus` package. Library binaries go to `output/` and archives to `output/lib/`, with configuration subdirectories when the generator uses them.
 
 ## Actor Execution and Lifetime
 
@@ -26,7 +28,10 @@ Uranus is a C++23 library project. Public headers live in `<module>-src/include/
 
 ## Runtime Startup
 
-`ApplicationLauncher::run` registers `ConfigManager` before invoking the application's module-registration callback. The default configuration path is `config/server.yaml`. `GameWorldEngine` starts modules in registration order and calls their termination hooks in reverse order. The gateway's channel handlers use Asio coroutines. Actor work crosses into a shell through its queue.
+- `ApplicationLauncher::run` parses flags, registers the built-in handlers in `PipelineHandlerFactory`, and registers `ConfigManager` before invoking the application's module-registration callback. The default configuration path is `config/server.yaml`. The `--config` flag overrides the YAML path. The gateway reads `config/server.crt` and `config/server.key` relative to the working directory.
+- `GameWorldEngine` starts modules in registration order and calls their termination hooks in reverse order. Register module dependencies before their consumers. An application using `client.inbound.login` must register a concrete `LoginAuth` under the `LoginAuth` module name.
+- Client, player, and service pipelines are assembled from ordered YAML handler lists. When changing a built-in handler name, check both the factory registration in `ApplicationLauncher` and the lists in `config/server.yaml`. The gateway's channel handlers use Asio coroutines. Actor work crosses into a shell through its queue.
+- Core services are instantiated from `service.core` at startup. Extended services are launched with `ServiceManager::launchService`, which reads `service.extend.<name>`. When changing the dynamic loading path, check `PlayerManager` for `CreatePlayer` and `DestroyPlayer` and `ServiceManager` for `CreateInstance` and `DestroyInstance`.
 
 ## Runtime Modules and Request Routing
 
@@ -41,10 +46,11 @@ Use CMake 4.3 or newer and a C++23-capable compiler. Install mimalloc, standalon
 ```sh
 cmake -S . -B .build_debug -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
 cmake --build .build_debug --config Debug --parallel
+cmake -E copy_directory config .build_debug/tests/runtime/config
 ctest --test-dir .build_debug -C Debug --output-on-failure
 ```
 
-For a focused build, use `cmake --build .build_debug --config Debug --target actor --parallel` and substitute `runtime` or `eventloop_tests` as needed. Use `-DBUILD_TESTING=OFF` for a libraries-only build. Reconfigure after adding library source files because the module CMake files collect them with globs. Applications provide their own entry point and call `ApplicationLauncher::run`.
+For a focused build, use `cmake --build .build_debug --config Debug --target actor --parallel` and substitute `runtime`, `eventloop_tests`, or `runtime_tests` as needed. Use `-DBUILD_TESTING=OFF` for a libraries-only build. Reconfigure after adding library source files because the module CMake files collect them with globs. Applications provide their own entry point and call `ApplicationLauncher::run`.
 
 ## Coding Style & Naming Conventions
 
@@ -52,7 +58,9 @@ Follow neighboring code with four-space indentation, opening braces on the same 
 
 ## Testing Guidelines
 
-The registered GoogleTest suite lives in `tests/eventloop/`. It covers executor registration and runnable delivery. The interactive Ctrl+C test is disabled by default. Actor and runtime have no dedicated test targets yet. For changes in those modules, document how the affected path was checked. For coroutine changes, distinguish same-shell completion, cross-thread completion, explicit cancellation, and shell shutdown in the validation.
+- `eventloop_tests` in `tests/eventloop/` covers executor registration and runnable delivery. The interactive Ctrl+C test is disabled by default.
+- `runtime_tests` in `tests/runtime/` registers `RuntimeTest.DemoGameWorld`, a startup and shutdown smoke test. Run it with the sample YAML and TLS files under `config/` in its working directory. CTest uses the build tree's `tests/runtime/` directory. The sample gateway is configured to listen on port 9000. On Windows, the test's post-build copy uses `${THIRD_LIBRARY_DIR}/mimalloc/bin/mimalloc-redirect.dll`.
+- Actor has no dedicated test target. The runtime smoke test exercises world assembly and lifecycle. For changes to actor or runtime behavior, document how the affected path was checked. For coroutine changes, distinguish same-shell completion, cross-thread completion, explicit cancellation, and shell shutdown in the validation.
 
 ## Commit & Pull Request Guidelines
 
