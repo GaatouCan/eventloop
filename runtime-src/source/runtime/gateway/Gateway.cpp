@@ -168,7 +168,12 @@ namespace uranus::runtime {
         const auto *config = GET_MODULE(getWorld(), ConfigManager);
         const auto &cfg = config->getServerConfig();
 
+#ifdef URANUS_SSL
         TcpSocket socket(asio::ip::tcp::socket(ctx_), sslContext_);
+#elif
+        TcpSocket socket(ctx_);
+#endif
+
         auto channel = make_shared<PlayerChannel>(std::move(socket), getWorld());
 
         auto *pipeline = channel->pipeline();
@@ -210,7 +215,11 @@ namespace uranus::runtime {
                     continue;
                 }
 
+#ifdef URANUS_SSL
                 const auto ch = make_shared<PlayerChannel>(TcpSocket(std::move(socket), sslContext_), this->getWorld());
+#elif
+                const auto ch = make_shared<PlayerChannel>(std::move(socket), this->getWorld());
+#endif
                 if (!ch)
                     continue;
 
