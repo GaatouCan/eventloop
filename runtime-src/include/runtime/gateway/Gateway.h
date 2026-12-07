@@ -61,8 +61,14 @@ namespace uranus::runtime {
 
         [[nodiscard]] shared_ptr<PlayerChannel> findChannel(PlayerID pid) const;
 
+#if defined(_WIN32) || defined(_WIN64)
 #ifdef _DEBUG
         shared_ptr<PlayerChannel> createChannel(const PlayerID &pid);
+#endif
+#else
+#ifndef NDEBUG
+        shared_ptr<PlayerChannel> createChannel(const PlayerID &pid);
+#endif
 #endif
 
     private:

@@ -160,6 +160,7 @@ namespace uranus::runtime {
         return it != channelMap_.end() ? it->second : nullptr;
     }
 
+#if defined(_WIN32) || defined(_WIN64)
 #ifdef _DEBUG
     shared_ptr<PlayerChannel> Gateway::createChannel(const PlayerID &pid) {
         if (ctx_.stopped())
@@ -190,6 +191,39 @@ namespace uranus::runtime {
         channel->setAttr(kPlayerIDKey, pid);
         return channel;
     }
+#endif
+#else
+#ifndef NDEBUG
+    shared_ptr<PlayerChannel> Gateway::createChannel(const PlayerID &pid) {
+        if (ctx_.stopped())
+            return nullptr;
+
+        const auto *config = GET_MODULE(getWorld(), ConfigManager);
+        const auto &cfg = config->getServerConfig();
+
+#ifdef URANUS_SSL
+        TcpSocket socket(asio::ip::tcp::socket(ctx_), sslContext_);
+#elif
+        TcpSocket socket(ctx_);
+#endif
+
+        auto channel = make_shared<PlayerChannel>(std::move(socket), getWorld());
+
+        auto *pipeline = channel->pipeline();
+        for (const auto &handler : cfg["client"]["handler"]) {
+            const auto handlerName = handler.as<std::string>();
+            const auto [ptr, del] = PipelineHandlerFactory::instance().create<ChannelHandler<Package>>(handlerName);
+            if (ptr != nullptr) {
+                pipeline->pushBack(handlerName, ptr, [del](ChannelHandler<Package> *h) {
+                    std::invoke(del, h);
+                });
+            }
+        }
+
+        channel->setAttr(kPlayerIDKey, pid);
+        return channel;
+    }
+#endif
 #endif
 
     awaitable<void> Gateway::waitForChannel(uint16_t port) {
