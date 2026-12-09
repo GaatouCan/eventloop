@@ -4,7 +4,13 @@
 #include "actor/async/AsyncOperate.h"
 #include "actor/async/Awaitable.h"
 
+#include <concepts>
+#include <coroutine>
+#include <cstdint>
+#include <functional>
 #include <memory>
+#include <type_traits>
+#include <utility>
 #include <absl/container/flat_hash_map.h>
 #include <absl/container/flat_hash_set.h>
 #include <common/IdentAllocator.h>
@@ -17,6 +23,10 @@ namespace uranus::actor::async {
     using absl::flat_hash_set;
     using std::unique_ptr;
     using std::make_unique;
+    using std::coroutine_handle;
+
+    template<class T>
+    class Awaitable;
 
     class ACTOR_API AsyncActorShell : public AbstractActorShell {
 
@@ -36,27 +46,11 @@ namespace uranus::actor::async {
         void discardAsyncOperate(int64_t id);
         void recycleOperateID(int64_t id);
 
-        void spawnCoroutine(Awaitable<> coro);
+        void spawnCoroutine(Awaitable<void> coro);
 
         template<class Func>
-        requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<>>
-        void spawnCoroutine(Func func) {
-            if (!this->inLoopThread()) {
-                this->runInThread([this, func = std::move(func)]() mutable  {
-                    this->spawnCoroutine(std::move(func));
-                });
-                return;
-            }
-
-            if (this->isTerminated())
-                return;
-
-            auto transform = [](Func callable) static -> Awaitable<> {
-                co_await std::invoke(callable);
-            };
-
-            this->spawnCoroutine(transform(std::move(func)));
-        }
+        requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<void>>
+        void spawnCoroutine(Func func);
 
         void emplaceCoroutineHandle(coroutine_handle<> handle);
         void eraseCoroutineHandle(coroutine_handle<> handle);
@@ -87,4 +81,26 @@ namespace uranus::actor::async {
 
         return res ? id : -1;
     }
+
+    template<class Func>
+    requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<void>>
+    void AsyncActorShell::spawnCoroutine(Func func) {
+        if (!this->inLoopThread()) {
+            this->runInThread([this, func = std::move(func)]() mutable {
+                this->spawnCoroutine(std::move(func));
+            });
+            return;
+        }
+
+        if (this->isTerminated())
+            return;
+
+        auto transform = [](Func callable) static -> Awaitable<> {
+            co_await std::invoke(callable);
+        };
+
+        this->spawnCoroutine(transform(std::move(func)));
+    }
 }
+
+#include "actor/async/internal/Awaitable.inl"
