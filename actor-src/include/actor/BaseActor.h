@@ -34,7 +34,7 @@ namespace uranus::actor {
         virtual void onPackage(int32_t flag, int64_t src, Package *pkg) = 0;
         virtual PackageUnique onRequest(int32_t flag, int64_t src, Package *pkg) = 0;
 
-        virtual void onTick(uint32_t tick);
+        virtual void onTick(uint32_t tick) noexcept;
 
     private:
         ActorContext * const ctx_;

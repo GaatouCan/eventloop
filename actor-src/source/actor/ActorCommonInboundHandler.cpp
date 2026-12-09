@@ -7,11 +7,16 @@ namespace uranus::actor {
     void ActorCommonInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
         auto *shell = ctx->shell();
         auto *actor = shell->getActor();
+        auto *pipeline = shell->pipeline();
 
         switch (evl.type) {
             case EnvelopeType::kRunnable: {
                 if (auto *runnable = std::get_if<Runnable>(&evl.payload)) {
-                    std::invoke(std::move(*runnable));
+                    try {
+                        std::invoke(std::move(*runnable));
+                    } catch (const std::exception &e) {
+                        pipeline->fireException(e);
+                    }
                 }
             }
             break;
