@@ -109,9 +109,11 @@ namespace uranus::actor::async {
                     Promise *promise;
 
                     [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
+
                     void await_suspend(coroutine_handle<>) {
                         std::invoke(func, promise);
                     }
+
                     void await_resume() noexcept {}
                 };
 

@@ -3,8 +3,6 @@
 
 namespace uranus::actor::async {
 
-    using std::exception_ptr;
-
     namespace {
         class Detached;
 
@@ -13,7 +11,7 @@ namespace uranus::actor::async {
         public:
             struct InitialAwaiter final {
                 [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-                bool await_suspend(coroutine_handle<DetachedPromise> handle) noexcept;
+                bool await_suspend(coroutine_handle<DetachedPromise> handle);
                 constexpr void await_resume() const noexcept {}
             };
 
@@ -37,7 +35,6 @@ namespace uranus::actor::async {
 
             constexpr void return_void() noexcept {}
             void unhandled_exception() noexcept;
-            void result();
 
             template<class U>
             constexpr Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
@@ -52,9 +49,6 @@ namespace uranus::actor::async {
         public:
             AsyncActorShell *shell_;
             coroutine_handle<> continuation_;
-
-        private:
-            exception_ptr ex;
         };
 
         class Detached final {
@@ -72,7 +66,7 @@ namespace uranus::actor::async {
             coroutine_handle<promise_type> coro_;
         };
 
-        bool DetachedPromise::InitialAwaiter::await_suspend(coroutine_handle<DetachedPromise> handle) noexcept {
+        bool DetachedPromise::InitialAwaiter::await_suspend(coroutine_handle<DetachedPromise> handle) {
             handle.promise().shell_->emplaceCoroutineHandle(handle);
             return false;
         }
@@ -87,13 +81,7 @@ namespace uranus::actor::async {
         }
 
         void DetachedPromise::unhandled_exception() noexcept {
-            ex = std::current_exception();
-        }
-
-        void DetachedPromise::result() {
-            if (ex) [[unlikely]] {
-                std::rethrow_exception(ex);
-            }
+            shell_->pipeline()->fireException(std::current_exception());
         }
     }
 
@@ -138,15 +126,15 @@ namespace uranus::actor::async {
         if (isTerminated())
             return;
 
-        auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> Detached {
-            try {
-                co_await std::move(await);
-            } catch (...) {
-                shell->pipeline()->fireException(std::current_exception());
-            }
+        auto launch = [](AsyncActorShell *, Awaitable<> await) static -> Detached {
+            co_await std::move(await);
         };
 
-        [[maybe_unused]] auto detached = launch(this, std::move(coro));
+        try {
+            [[maybe_unused]] auto detached = launch(this, std::move(coro));
+        } catch (...) {
+            pipeline()->fireException(std::current_exception());
+        }
     }
 
     void AsyncActorShell::emplaceCoroutineHandle(coroutine_handle<> handle) {
