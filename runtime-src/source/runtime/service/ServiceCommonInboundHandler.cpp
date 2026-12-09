@@ -3,10 +3,12 @@
 #include <actor/service/ServiceShell.h>
 #include <actor/service/ServiceShellHandlerContext.h>
 
-#include <spdlog/spdlog.h>
+#include "../LogActorException.h"
 
 namespace uranus::runtime {
     
+    using std::error_code;
+    using std::exception_ptr;
     using actor::service::ServiceShellHandlerMask;
     using actor::EnvelopeFlag;
     using actor::EnvelopeType;
@@ -77,16 +79,16 @@ namespace uranus::runtime {
         }
     }
 
-    void ServiceCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) {
+    void ServiceCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) {
     }
 
-    void ServiceCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, const std::exception &e) {
+    void ServiceCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept {
         const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getServiceShell();
         if (const auto sid = shell->getServiceID()) {
-            SPDLOG_CRITICAL("ServiceShell[{}] has caught exception: {}", sid, e.what());
+            logActorException("ServiceShell", sid, ex);
             return;
         }
 
-        SPDLOG_CRITICAL("ServiceShell[{:p}] has caught exception: {}", static_cast<const void *>(shell), e.what());
+        logActorException("ServiceShell", static_cast<const void *>(shell), ex);
     }
 }

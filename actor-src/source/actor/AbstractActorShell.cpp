@@ -56,7 +56,12 @@ namespace uranus::actor {
         SPDLOG_INFO("Starting actor shell alias executor[{}-{}]", id().loop, id().index);
 
         DefaultExecutor::start();
-        pipeline_->fireShellActive();
+
+        try {
+            pipeline_->fireShellActive();
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
+        }
     }
 
     void AbstractActorShell::pushEnvelope(Envelope &&evl) {
@@ -93,21 +98,23 @@ namespace uranus::actor {
         pipeline_->sendResponse(flag, target, sess, std::move(pkg));
     }
 
-    // mi_heap_t *AbstractActorShell::heap() {
-    //     if (heap_ == nullptr) {
-    //         heap_.reset(mi_heap_new());
-    //     }
-    //     return heap_.get();
-    // }
-
     void AbstractActorShell::dispose() {
         SPDLOG_INFO("Dispose actor shell alias executor[{}-{}]", id().loop, id().index);
         DefaultExecutor::dispose();
-        pipeline_->fireShellInactive();
+
+        try {
+            pipeline_->fireShellInactive();
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
+        }
     }
 
     void AbstractActorShell::handleExecutable(Envelope &&evl) noexcept {
-        pipeline_->fireEnvelope(std::move(evl));
+        try {
+            pipeline_->fireEnvelope(std::move(evl));
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
+        }
     }
 
     void AbstractActorShell::disposeExecutable(Envelope &&evl) noexcept {

@@ -6,6 +6,8 @@
 
 namespace uranus::runtime {
 
+    using std::error_code;
+    using std::exception_ptr;
     using actor::service::ServiceShellHandlerContext;
     using actor::service::ServiceShellInboundHandler;
     using actor::Package;
@@ -26,7 +28,7 @@ namespace uranus::runtime {
 
         void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) override;
 
-        void handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) override;
-        void caughtException(ActorShellHandlerContext *ctx, const std::exception &e) override;
+        void handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) override;
+        void caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept override;
     };
 }

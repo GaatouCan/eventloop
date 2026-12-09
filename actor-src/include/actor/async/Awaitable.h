@@ -1,6 +1,5 @@
 #pragma once
 
-// #include "actor/ActorShellObject.h"
 #include "actor/actor.export.h"
 
 #include <cassert>
@@ -190,7 +189,7 @@ namespace uranus::actor::async {
             coroutine_handle<> continuation_;
 
         private:
-            exception_ptr exception_;
+            exception_ptr ex_;
         };
     }
 

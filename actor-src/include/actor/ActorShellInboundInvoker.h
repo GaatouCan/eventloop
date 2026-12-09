@@ -8,7 +8,8 @@
 
 namespace uranus::actor {
 
-    using std::exception;
+    using std::error_code;
+    using std::exception_ptr;
 
     class ACTOR_API ActorShellInboundInvoker {
 
@@ -21,7 +22,7 @@ namespace uranus::actor {
 
         virtual void fireEnvelope(Envelope &&evl) = 0;
 
-        virtual void fireErrorCode(std::error_code ec) = 0;
-        virtual void fireException(const exception &e) = 0;
+        virtual void fireErrorCode(error_code ec) = 0;
+        virtual void fireException(exception_ptr ex) noexcept = 0;
     };
 }

@@ -6,6 +6,9 @@
 #include "actor/async/RemoteSession.h"
 
 namespace uranus::actor::async {
+
+    using std::error_code;
+
     void AsyncInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
         auto *shell = dynamic_cast<AsyncActorShell *>(ctx->shell());
         if (shell == nullptr)
@@ -27,7 +30,7 @@ namespace uranus::actor::async {
 
                 if (auto *res = std::get_if<PackageUnique>(&evl.payload)) {
                     // 已取消的操作由 dispatch 阻止重复回调；响应消费后统一等待 timeout 回收 ID。
-                    std::invoke(*sess, std::move(*res), std::error_code{});
+                    std::invoke(*sess, std::move(*res), error_code{});
                     shell->discardAsyncOperate(oid);
                 }
             }
@@ -43,7 +46,7 @@ namespace uranus::actor::async {
 
                 if (auto *timeout = dynamic_cast<detail::BaseAsyncWaitOperate *>(op)) {
                     if (auto *tick = std::get_if<uint32_t>(&evl.payload)) {
-                        std::invoke(*timeout, *tick, std::error_code{});
+                        std::invoke(*timeout, *tick, error_code{});
                         shell->releaseAsyncOperate(oid);
                     }
                 } else if (auto *sess = dynamic_cast<detail::BaseRemoteCallOperate *>(op)) {

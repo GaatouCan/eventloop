@@ -13,6 +13,7 @@ namespace uranus::actor::async {
 
     class AsyncActorShell;
 
+    using std::error_code;
     using PackageUnique =  Package::PackageUnique;
 
     namespace detail {
@@ -51,8 +52,8 @@ namespace uranus::actor::async {
             explicit BaseRemoteCallOperate(BaseRemoteSession *sess);
             ~BaseRemoteCallOperate() override;
 
-            void operator()(PackageUnique &&pkg, std::error_code ec);
-            virtual void dispatch(PackageUnique &&pkg, std::error_code ec) = 0;
+            void operator()(PackageUnique &&pkg, error_code ec);
+            virtual void dispatch(PackageUnique &&pkg, error_code ec) = 0;
 
         protected:
             BaseRemoteSession * sess_;
@@ -66,7 +67,7 @@ namespace uranus::actor::async {
             ~RemoteCallOperate() override;
 
             void cancel(error_code ec) noexcept override;
-            void dispatch(PackageUnique &&pkg, std::error_code ec) override;
+            void dispatch(PackageUnique &&pkg, error_code ec) override;
 
             [[nodiscard]] bool cancelled() const noexcept override;
             [[nodiscard]] bool completed() const noexcept override;
@@ -100,7 +101,7 @@ namespace uranus::actor::async {
         }
 
         template<typename Handler>
-        void RemoteCallOperate<Handler>::dispatch(PackageUnique &&pkg, std::error_code ec) {
+        void RemoteCallOperate<Handler>::dispatch(PackageUnique &&pkg, error_code ec) {
             if (std::exchange(completed_, true))
                 return;
 

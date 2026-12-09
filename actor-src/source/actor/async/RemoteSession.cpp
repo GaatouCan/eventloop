@@ -3,6 +3,9 @@
 #include "actor/async/AsyncActorShell.h"
 
 namespace uranus::actor::async {
+
+    using std::error_code;
+
     namespace detail {
         BaseRemoteSession::BaseRemoteSession(AsyncActorShell *shell)
             : shell_(shell),
@@ -38,7 +41,7 @@ namespace uranus::actor::async {
         BaseRemoteCallOperate::~BaseRemoteCallOperate() {
         }
 
-        void BaseRemoteCallOperate::operator()(PackageUnique &&pkg, const std::error_code ec) {
+        void BaseRemoteCallOperate::operator()(PackageUnique &&pkg, const error_code ec) {
             this->dispatch(std::move(pkg), ec);
         }
     }

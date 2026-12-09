@@ -8,6 +8,7 @@
 
 namespace uranus::actor::player {
 
+    using std::exception_ptr;
     using std::error_code;
 
     using pipeline::DefaultFixedPipeline;
@@ -27,7 +28,7 @@ namespace uranus::actor::player {
         void fireEnvelope(Envelope &&evl) override;
 
         void fireErrorCode(error_code ec) override;
-        void fireException(const exception &e) override;
+        void fireException(exception_ptr ex) noexcept override;
 
         [[nodiscard]] AbstractActorShell *shell() const override;
         [[nodiscard]] PlayerShell *getPlayerShell() const override;

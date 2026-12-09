@@ -3,11 +3,13 @@
 #include "actor/ActorShellHandler.h"
 #include "actor/Envelope.h"
 
+#include <exception>
 #include <system_error>
 
 namespace uranus::actor {
 
-    using std::exception;
+    using std::error_code;
+    using std::exception_ptr;
 
     class ActorShellHandlerContext;
 
@@ -24,7 +26,7 @@ namespace uranus::actor {
 
         virtual void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) = 0;
 
-        virtual void handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) = 0;
-        virtual void caughtException(ActorShellHandlerContext *ctx, const exception &e) = 0;
+        virtual void handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) = 0;
+        virtual void caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept = 0;
     };
 }

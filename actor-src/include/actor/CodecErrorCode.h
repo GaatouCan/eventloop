@@ -7,6 +7,8 @@
 
 namespace uranus::actor {
 
+    using std::error_code;
+
     enum class CodecErrorCode {
         kReadPayloadLength = 1,
         kReadPayloadTooLong,
@@ -28,7 +30,7 @@ namespace uranus::actor {
         }
     };
 
-    inline std::error_code make_error_code(CodecErrorCode ec) noexcept {
+    inline error_code make_error_code(CodecErrorCode ec) noexcept {
         return { static_cast<int>(ec), PackageCodecErrorCategory::category() };
     }
 }

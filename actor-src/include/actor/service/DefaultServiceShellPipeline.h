@@ -7,6 +7,7 @@
 
 namespace uranus::actor::service {
 
+    using std::exception_ptr;
     using std::error_code;
 
     using pipeline::DefaultFixedPipeline;
@@ -25,7 +26,7 @@ namespace uranus::actor::service {
         void fireEnvelope(Envelope &&evl) override;
 
         void fireErrorCode(error_code ec) override;
-        void fireException(const exception &e) override;
+        void fireException(exception_ptr ex) noexcept override;
 
         void sendPackage(int flag, int64_t target, PackageUnique &&pkg) override;
         error_code sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;

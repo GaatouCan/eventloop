@@ -54,7 +54,7 @@ namespace uranus::actor::async {
             coroutine_handle<> continuation_;
 
         private:
-            exception_ptr exception_;
+            exception_ptr ex;
         };
 
         class Detached final {
@@ -87,12 +87,12 @@ namespace uranus::actor::async {
         }
 
         void DetachedPromise::unhandled_exception() noexcept {
-            exception_ = std::current_exception();
+            ex = std::current_exception();
         }
 
         void DetachedPromise::result() {
-            if (exception_) [[unlikely]] {
-                std::rethrow_exception(exception_);
+            if (ex) [[unlikely]] {
+                std::rethrow_exception(ex);
             }
         }
     }
@@ -141,8 +141,8 @@ namespace uranus::actor::async {
         auto launch = [](AsyncActorShell *shell, Awaitable<> await) static -> Detached {
             try {
                 co_await std::move(await);
-            } catch (std::exception &e) {
-                shell->pipeline()->fireException(e);
+            } catch (...) {
+                shell->pipeline()->fireException(std::current_exception());
             }
         };
 

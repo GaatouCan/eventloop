@@ -8,6 +8,7 @@
 
 namespace uranus::actor::player {
 
+    using std::exception_ptr;
     using std::error_code;
 
     DefaultPlayerShellPipeline::DefaultPlayerShellPipeline(PlayerShell *shell)
@@ -146,7 +147,7 @@ namespace uranus::actor::player {
         handler->handleErrorCode(ctx, ec);
     }
 
-    void DefaultPlayerShellPipeline::fireException(const exception &e) {
+    void DefaultPlayerShellPipeline::fireException(exception_ptr ex) noexcept {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kException), nullptr);
         if (raw == nullptr)
             return;
@@ -160,11 +161,11 @@ namespace uranus::actor::player {
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Player[{}] Cast inbound handler failed", shell_->getPlayerID());
-            ctx->fireException(e);
+            ctx->fireException(std::move(ex));
             return;
         }
 
-        handler->caughtException(ctx, e);
+        handler->caughtException(ctx, std::move(ex));
     }
 
     AbstractActorShell *DefaultPlayerShellPipeline::shell() const {

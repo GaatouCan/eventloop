@@ -11,12 +11,12 @@ namespace uranus::actor::async::detail {
     }
 
     void Promise<void>::unhandled_exception() noexcept {
-        exception_ = std::current_exception();
+        ex_ = std::current_exception();
     }
 
     void Promise<void>::result() {
-        if (exception_) [[unlikely]] {
-            std::rethrow_exception(exception_);
+        if (ex_) [[unlikely]] {
+            std::rethrow_exception(ex_);
         }
     }
 }

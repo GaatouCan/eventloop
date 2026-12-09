@@ -8,6 +8,7 @@
 
 namespace uranus::actor::service {
 
+    using std::exception_ptr;
     using std::error_code;
 
     DefaultServiceShellPipeline::DefaultServiceShellPipeline(ServiceShell *shell)
@@ -121,7 +122,7 @@ namespace uranus::actor::service {
         handler->handleErrorCode(ctx, ec);
     }
 
-    void DefaultServiceShellPipeline::fireException(const exception &e) {
+    void DefaultServiceShellPipeline::fireException(exception_ptr ex) noexcept {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kException), nullptr);
         if (raw == nullptr)
             return;
@@ -135,11 +136,11 @@ namespace uranus::actor::service {
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
-            ctx->fireException(e);
+            ctx->fireException(std::move(ex));
             return;
         }
 
-        handler->caughtException(ctx, e);
+        handler->caughtException(ctx, std::move(ex));
     }
 
     void DefaultServiceShellPipeline::sendPackage(

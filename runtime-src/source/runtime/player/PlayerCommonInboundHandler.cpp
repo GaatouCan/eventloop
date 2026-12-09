@@ -5,11 +5,13 @@
 #include <actor/player/PlayerShell.h>
 #include <actor/player/PlayerShellHandlerContext.h>
 
-#include <spdlog/spdlog.h>
+#include "../LogActorException.h"
 
 
 namespace uranus::runtime {
 
+    using std::error_code;
+    using std::exception_ptr;
     using actor::player::PlayerShell;
     using actor::player::BasePlayer;
     using actor::player::kInvalidPlayerID;
@@ -118,16 +120,16 @@ namespace uranus::runtime {
         }
     }
 
-    void PlayerCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, std::error_code ec) {
+    void PlayerCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) {
     }
 
-    void PlayerCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, const exception &e) {
+    void PlayerCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept {
         const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayerShell();
         if (const auto pid = shell->getPlayerID(); pid != kInvalidPlayerID) {
-            SPDLOG_CRITICAL("PlayerShell[{}] has caught exception: {}", pid, e.what());
+            logActorException("PlayerShell", pid, ex);
             return;
         }
 
-        SPDLOG_CRITICAL("PlayerShell[{:p}] has caught exception: {}", static_cast<const void *>(shell), e.what());
+        logActorException("PlayerShell", static_cast<const void *>(shell), ex);
     }
 }

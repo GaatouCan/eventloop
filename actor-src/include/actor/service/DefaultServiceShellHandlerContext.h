@@ -7,9 +7,9 @@
 
 namespace uranus::actor::service {
 
+    using std::exception_ptr;
     using std::error_code;
 
-    using std::exception;
     using std::string;
     using PackageUnique = Package::PackageUnique;
     using pipeline::DefaultFixedHandlerContext;
@@ -32,7 +32,7 @@ namespace uranus::actor::service {
         void fireEnvelope(Envelope &&evl) override;
 
         void fireErrorCode(error_code ec) override;
-        void fireException(const exception &e) override;
+        void fireException(exception_ptr ex) noexcept override;
 
         [[nodiscard]] AbstractActorShell *shell() const override;
         [[nodiscard]] ServiceShell *getServiceShell() const override;
