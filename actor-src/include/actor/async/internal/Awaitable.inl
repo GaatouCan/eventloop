@@ -132,10 +132,6 @@ namespace uranus::actor::async::detail {
         return {};
     }
 
-    inline void Promise<void>::unhandled_exception() noexcept {
-        shell_->pipeline()->fireException(std::current_exception());
-    }
-
     constexpr void Promise<void>::return_void() noexcept {
     }
 
