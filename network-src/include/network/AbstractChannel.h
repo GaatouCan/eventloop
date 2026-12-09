@@ -4,11 +4,11 @@
 
 #include <common/DefaultAttributeMap.h>
 
+#include <exception>
 #include <asio/co_spawn.hpp>
 #include <asio/detached.hpp>
 #include <asio/experimental/awaitable_operators.hpp>
 #include <asio/experimental/concurrent_channel.hpp>
-#include <spdlog/spdlog.h>
 
 namespace uranus::network {
 
@@ -17,7 +17,6 @@ namespace uranus::network {
     using std::make_unique;
     using std::enable_shared_from_this;
     using std::error_code;
-    using std::exception;
     using asio::co_spawn;
     using asio::detached;
     using namespace asio::experimental::awaitable_operators;
@@ -73,7 +72,7 @@ namespace uranus::network {
         TcpSocket socket_;
         atomic_flag closed_;
 
-        default_token::as_default_on_t<asio::experimental::concurrent_channel<void(std::error_code, Wrapper)>> output_;
+        default_token::as_default_on_t<asio::experimental::concurrent_channel<void(error_code, Wrapper)>> output_;
         unique_ptr<ChannelPipeline<T>> pipeline_;
     };
 
@@ -200,15 +199,8 @@ namespace uranus::network {
     awaitable<void> AbstractChannel<T>::writeImmediately(Wrapper &&msg) {
         try {
             co_await pipeline_->writeImmediately(std::move(msg));
-        } catch (exception &e) {
-            try {
-                pipeline_->fireException(e);
-            } catch (...) {
-                SPDLOG_ERROR(
-                    "Channel[{}-{}] pipeline can not handle exception",
-                    this->getRemoteAddress().to_string(), this->getRemotePort()
-                );
-            }
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
         }
     }
 
@@ -218,15 +210,8 @@ namespace uranus::network {
             while (this->isRunning()) {
                 co_await pipeline_->fireChannelRead(nullptr);
             }
-        } catch (exception &e) {
-            try {
-                pipeline_->fireException(e);
-            } catch (...) {
-                SPDLOG_ERROR(
-                    "Channel[{}-{}] pipeline can not handle exception",
-                    this->getRemoteAddress().to_string(), this->getRemotePort()
-                );
-            }
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
             this->disconnect();
         }
     }
@@ -253,15 +238,8 @@ namespace uranus::network {
 
                 co_await pipeline_->writeImmediately(std::move(handle));
             }
-        } catch (exception &e) {
-            try {
-                pipeline_->fireException(e);
-            } catch (...) {
-                SPDLOG_ERROR(
-                    "Channel[{}-{}] pipeline can not handle exception",
-                    this->getRemoteAddress().to_string(), this->getRemotePort()
-                );
-            }
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
             this->disconnect();
         }
     }

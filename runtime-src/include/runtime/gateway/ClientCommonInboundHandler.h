@@ -19,6 +19,8 @@ namespace uranus::runtime {
     using asio::awaitable;
     using std::weak_ptr;
     using std::shared_ptr;
+    using std::error_code;
+    using std::exception_ptr;
 
     class RUNTIME_API ClientCommonInboundHandler final : public ChannelInboundAdapter<Package> {
 
@@ -26,8 +28,8 @@ namespace uranus::runtime {
         [[nodiscard]] int getInboundMask() const override;
 
         awaitable<void> channelRead(ChannelHandlerContext<Package> *ctx, PackageUnique &&pkg) override;
-        void handleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) override;
-        void caughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) override;
+        void handleErrorCode(ChannelHandlerContext<Package> *ctx, error_code ec) override;
+        void caughtException(ChannelHandlerContext<Package> *ctx, exception_ptr ex) noexcept override;
 
     private:
         weak_ptr<PlayerShell> player_;

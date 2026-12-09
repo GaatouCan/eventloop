@@ -4,6 +4,8 @@
 
 namespace uranus::network {
 
+    using std::error_code;
+    using std::exception_ptr;
     template<MessageType T>
     class ChannelInboundAdapter : public ChannelInboundHandler<T> {
 
@@ -12,8 +14,8 @@ namespace uranus::network {
 
         void channelActive(ChannelHandlerContext<T> *ctx) override;
         void channelInactive(ChannelHandlerContext<T> *ctx) override;
-        void handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
-        void caughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
+        void handleErrorCode(ChannelHandlerContext<T> *ctx, error_code ec) override;
+        void caughtException(ChannelHandlerContext<T> *ctx, exception_ptr ex) noexcept override;
     };
 
     template<MessageType T>
@@ -32,12 +34,12 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    void ChannelInboundAdapter<T>::handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) {
+    void ChannelInboundAdapter<T>::handleErrorCode(ChannelHandlerContext<T> *ctx, error_code ec) {
 
     }
 
     template<MessageType T>
-    void ChannelInboundAdapter<T>::caughtException(ChannelHandlerContext<T> *ctx, const exception &e) {
+    void ChannelInboundAdapter<T>::caughtException(ChannelHandlerContext<T> *ctx, exception_ptr ex) noexcept {
 
     }
 }

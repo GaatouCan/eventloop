@@ -12,6 +12,8 @@ namespace uranus::network {
     using pipeline::DefaultFixedHandlerContext;
     using pipeline::AbstractPipeline;
     using std::string;
+    using std::error_code;
+    using std::exception_ptr;
 
     template<MessageType T>
     class DefaultChannelHandlerContext : public ChannelHandlerContext<T>, public DefaultFixedHandlerContext<ChannelHandler<T>> {
@@ -33,8 +35,8 @@ namespace uranus::network {
         void fireChannelActive() override;
         void fireChannelInactive() override;
 
-        void fireErrorCode(std::error_code ec) override;
-        void fireException(const exception &e) override;
+        void fireErrorCode(error_code ec) override;
+        void fireException(exception_ptr ex) noexcept override;
 
         awaitable<void> fireChannelRead(Wrapper &&msg) override;
 
@@ -114,7 +116,7 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    void DefaultChannelHandlerContext<T>::fireErrorCode(std::error_code ec) {
+    void DefaultChannelHandlerContext<T>::fireErrorCode(error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ChannelHandlerMask::kErrorCode));
         if (raw == nullptr)
             return;
@@ -127,14 +129,14 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    void DefaultChannelHandlerContext<T>::fireException(const exception &e) {
+    void DefaultChannelHandlerContext<T>::fireException(exception_ptr ex) noexcept {
         auto *raw = this->findNextInboundContext(static_cast<int>(ChannelHandlerMask::kException));
         if (raw == nullptr)
             return;
 
         if (auto *next = dynamic_cast<DefaultChannelHandlerContext *>(raw)) {
             if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(next->handler())) {
-                handler->caughtException(next, e);
+                handler->caughtException(next, std::move(ex));
             }
         }
     }

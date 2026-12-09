@@ -9,7 +9,8 @@
 namespace uranus::network {
 
     using asio::awaitable;
-    using std::exception;
+    using std::error_code;
+    using std::exception_ptr;
 
     template<MessageType T>
     class ChannelHandlerContext;
@@ -30,8 +31,8 @@ namespace uranus::network {
 
         virtual awaitable<void> channelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) = 0;
 
-        virtual void handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) = 0;
-        virtual void caughtException(ChannelHandlerContext<T> *ctx, const exception &e) = 0;
+        virtual void handleErrorCode(ChannelHandlerContext<T> *ctx, error_code ec) = 0;
+        virtual void caughtException(ChannelHandlerContext<T> *ctx, exception_ptr ex) noexcept = 0;
     };
 
     template<MessageType T>

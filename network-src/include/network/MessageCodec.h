@@ -10,6 +10,7 @@ namespace uranus::network {
 
     using std::tuple;
     using std::error_code;
+    using std::exception_ptr;
 
     template<MessageType T>
     class MessageCodec : public ChannelDeluxeHandler<T> {
@@ -26,8 +27,8 @@ namespace uranus::network {
 
         void channelActive(ChannelHandlerContext<T> *ctx) override;
         void channelInactive(ChannelHandlerContext<T> *ctx) override;
-        void handleErrorCode(ChannelHandlerContext<T> *ctx, std::error_code ec) override;
-        void caughtException(ChannelHandlerContext<T> *ctx, const exception &e) override;
+        void handleErrorCode(ChannelHandlerContext<T> *ctx, error_code ec) override;
+        void caughtException(ChannelHandlerContext<T> *ctx, exception_ptr ex) noexcept override;
 
         awaitable<void> channelRead(ChannelHandlerContext<T> *ctx, Wrapper &&msg) override;
         awaitable<void> write(ChannelHandlerContext<T> *ctx, Wrapper &&msg) override;
@@ -62,11 +63,11 @@ namespace uranus::network {
     }
 
     template<MessageType T>
-    void MessageCodec<T>::handleErrorCode(ChannelHandlerContext<T> *, std::error_code) {
+    void MessageCodec<T>::handleErrorCode(ChannelHandlerContext<T> *, error_code) {
     }
 
     template<MessageType T>
-    void MessageCodec<T>::caughtException(ChannelHandlerContext<T> *, const exception &) {
+    void MessageCodec<T>::caughtException(ChannelHandlerContext<T> *, exception_ptr ex) noexcept {
     }
 
     template<MessageType T>

@@ -10,7 +10,8 @@
 namespace uranus::network {
 
     using asio::awaitable;
-    using std::exception;
+    using std::error_code;
+    using std::exception_ptr;
 
     template<MessageType T>
     class ChannelInboundInvoker {
@@ -26,8 +27,8 @@ namespace uranus::network {
 
         virtual awaitable<void> fireChannelRead(Wrapper &&) = 0;
 
-        virtual void fireErrorCode(std::error_code ec) = 0;
-        virtual void fireException(const exception &) = 0;
+        virtual void fireErrorCode(error_code ec) = 0;
+        virtual void fireException(exception_ptr ex) noexcept = 0;
     };
 
     template<MessageType T>

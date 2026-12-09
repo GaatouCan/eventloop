@@ -13,6 +13,8 @@
 
 namespace uranus::runtime {
 
+    using std::error_code;
+    using std::exception_ptr;
     using network::ChannelHandlerMask;
     using actor::player::PlayerChannel;
     using actor::player::kPlayerIDKey;
@@ -55,7 +57,7 @@ namespace uranus::runtime {
         }
     }
 
-    void ClientCommonInboundHandler::handleErrorCode(ChannelHandlerContext<Package> *ctx, std::error_code ec) {
+    void ClientCommonInboundHandler::handleErrorCode(ChannelHandlerContext<Package> *ctx, error_code ec) {
         if (!ec || ec == asio::error::operation_aborted)
             return;
 
@@ -82,14 +84,25 @@ namespace uranus::runtime {
         ctx->fireErrorCode(ec);
     }
 
-    void ClientCommonInboundHandler::caughtException(ChannelHandlerContext<Package> *ctx, const std::exception &e) {
-        const auto *ch = ctx->channel();
-        if (const auto pid_op = ch->attr(kPlayerIDKey); pid_op.has_value()) {
-            const auto pid = pid_op.value();
-            SPDLOG_ERROR("Channel[player_id: {}] has exception: {}", static_cast<int64_t>(pid), e.what());
+    void ClientCommonInboundHandler::caughtException(ChannelHandlerContext<Package> *ctx, exception_ptr ex) noexcept {
+        if (!ex)
             return;
-        }
 
-        SPDLOG_ERROR("Channel[{}-{}] has exception: {}", ch->getRemoteAddress().to_string(), ch->getRemotePort(), e.what());
+        const auto *ch = ctx->channel();
+        try {
+            std::rethrow_exception(ex);
+        } catch (const std::exception &e) {
+            try {
+                if (const auto pid = ch->attr(kPlayerIDKey); pid) {
+                    SPDLOG_ERROR("Channel[player_id: {}] has exception: {}", static_cast<int64_t>(*pid), e.what());
+                } else {
+                    SPDLOG_ERROR("Channel[{}-{}] has exception: {}", ch->getRemoteAddress().to_string(), ch->getRemotePort(), e.what());
+                }
+            } catch (...) {
+                SPDLOG_ERROR("Channel[{:p}] has exception: {}", static_cast<const void *>(ch), e.what());
+            }
+        } catch (...) {
+            SPDLOG_ERROR("Channel[{:p}] has a non-standard exception", static_cast<const void *>(ch));
+        }
     }
 }
