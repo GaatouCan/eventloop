@@ -3,7 +3,7 @@
 #include <actor/service/ServiceShell.h>
 #include <actor/service/ServiceShellHandlerContext.h>
 
-#include "../LogActorException.h"
+#include <spdlog/spdlog.h>
 
 namespace uranus::runtime {
     
@@ -83,12 +83,26 @@ namespace uranus::runtime {
     }
 
     void ServiceCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept {
-        const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getServiceShell();
-        if (const auto sid = shell->getServiceID()) {
-            logActorException("ServiceShell", sid, ex);
+        if (!ex)
             return;
-        }
 
-        logActorException("ServiceShell", static_cast<const void *>(shell), ex);
+        const auto *shell = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getServiceShell();
+        const auto sid = shell->getServiceID();
+
+        try {
+            std::rethrow_exception(ex);
+        } catch (const std::exception &e) {
+            if (sid) {
+                SPDLOG_CRITICAL("ServiceShell[{}] has caught exception: {}", sid, e.what());
+            } else {
+                SPDLOG_CRITICAL("ServiceShell[{:p}] has caught exception: {}", static_cast<const void *>(shell), e.what());
+            }
+        } catch (...) {
+            if (sid) {
+                SPDLOG_CRITICAL("ServiceShell[{}] has caught a non-standard exception", sid);
+            } else {
+                SPDLOG_CRITICAL("ServiceShell[{:p}] has caught a non-standard exception", static_cast<const void *>(shell));
+            }
+        }
     }
 }

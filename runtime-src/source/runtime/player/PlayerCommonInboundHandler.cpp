@@ -5,7 +5,7 @@
 #include <actor/player/PlayerShell.h>
 #include <actor/player/PlayerShellHandlerContext.h>
 
-#include "../LogActorException.h"
+#include <spdlog/spdlog.h>
 
 
 namespace uranus::runtime {
@@ -124,12 +124,26 @@ namespace uranus::runtime {
     }
 
     void PlayerCommonInboundHandler::caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept {
-        const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayerShell();
-        if (const auto pid = shell->getPlayerID(); pid != kInvalidPlayerID) {
-            logActorException("PlayerShell", pid, ex);
+        if (!ex)
             return;
-        }
 
-        logActorException("PlayerShell", static_cast<const void *>(shell), ex);
+        const auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayerShell();
+        const auto pid = shell->getPlayerID();
+
+        try {
+            std::rethrow_exception(ex);
+        } catch (const std::exception &e) {
+            if (pid != kInvalidPlayerID) {
+                SPDLOG_CRITICAL("PlayerShell[{}] has caught exception: {}", pid, e.what());
+            } else {
+                SPDLOG_CRITICAL("PlayerShell[{:p}] has caught exception: {}", static_cast<const void *>(shell), e.what());
+            }
+        } catch (...) {
+            if (pid != kInvalidPlayerID) {
+                SPDLOG_CRITICAL("PlayerShell[{}] has caught a non-standard exception", pid);
+            } else {
+                SPDLOG_CRITICAL("PlayerShell[{:p}] has caught a non-standard exception", static_cast<const void *>(shell));
+            }
+        }
     }
 }

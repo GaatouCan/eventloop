@@ -56,6 +56,8 @@ For a focused build, use `cmake --build .build_debug --config Debug --target act
 
 Follow neighboring code with four-space indentation, opening braces on the same line, and `#pragma once` in headers. Use PascalCase for classes and their matching `.h`/`.cpp` filenames, trailing underscores for data members, and the existing `uranus::<module>` namespaces. Preserve local function naming conventions, including Asio-style names such as `get_executor`. Keep template implementations in headers or `.inl` files. CMake generates the `*.export.h` headers.
 
+Avoid unnecessary abstraction and keep straightforward logic in the existing function. Obtain the user's explicit approval before adding any standalone function, including any helper function. This also applies when extracting logic from existing code.
+
 ## Testing Guidelines
 
 - `eventloop_tests` in `tests/eventloop/` covers executor registration and runnable delivery. The interactive Ctrl+C test is disabled by default.
