@@ -40,11 +40,11 @@ namespace uranus::actor {
         return nullptr;
     }
 
-    BaseActor *AbstractActorShell::getActor() const {
+    BaseActor *AbstractActorShell::getActor() const noexcept {
         return handle_.get();
     }
 
-    ActorShellPipeline *AbstractActorShell::pipeline() const {
+    ActorShellPipeline *AbstractActorShell::pipeline() const noexcept {
         return pipeline_.get();
     }
 

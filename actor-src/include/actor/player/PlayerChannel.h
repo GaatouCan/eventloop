@@ -18,7 +18,7 @@ namespace uranus::actor::player {
         PlayerChannel(TcpSocket &&socket, GameWorld *world);
         ~PlayerChannel() override;
 
-        [[nodiscard]] GameWorld *getWorld() const { return world_; }
+        [[nodiscard]] GameWorld *getWorld() const noexcept { return world_; }
         [[nodiscard]] ServerModule *getModule(const std::string &name) const;
 
         template<class T>

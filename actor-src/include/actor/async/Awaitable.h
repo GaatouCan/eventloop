@@ -37,11 +37,11 @@ namespace uranus::actor::async {
         class Promise final {
 
         public:
-            Promise();
+            Promise() noexcept;
 
             DISABLE_COPY_MOVE(Promise)
 
-            Awaitable<T> get_return_object();
+            Awaitable<T> get_return_object() noexcept;
 
             constexpr suspend_always initial_suspend() noexcept { return {}; }
             constexpr auto final_suspend() noexcept;
@@ -141,11 +141,11 @@ namespace uranus::actor::async {
                 constexpr void await_resume() noexcept {}
             };
 
-            Promise();
+            Promise() noexcept;
 
             DISABLE_COPY_MOVE(Promise)
 
-            Awaitable<void> get_return_object();
+            Awaitable<void> get_return_object() noexcept;
 
             constexpr suspend_always initial_suspend() noexcept { return {}; }
             constexpr FinalAwaiter final_suspend() noexcept { return {}; }
@@ -270,7 +270,7 @@ namespace uranus::actor::async {
             return *this;
         }
 
-        [[nodiscard]] AsyncActorShell *shell() const {
+        [[nodiscard]] AsyncActorShell *shell() const noexcept {
             return coro_ != nullptr ? coro_.promise().shell_ : nullptr;
         }
 
@@ -284,12 +284,12 @@ namespace uranus::actor::async {
 
     namespace detail {
         template<class T>
-        Promise<T>::Promise()
+        Promise<T>::Promise() noexcept
             : shell_(nullptr) {
         }
 
         template<class T>
-        Awaitable<T> Promise<T>::get_return_object() {
+        Awaitable<T> Promise<T>::get_return_object() noexcept {
             return Awaitable<T>{coroutine_handle<Promise>::from_promise(*this)};
         }
 

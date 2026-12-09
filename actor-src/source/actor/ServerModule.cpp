@@ -8,7 +8,7 @@ namespace uranus::actor {
     ServerModule::~ServerModule() {
     }
 
-    GameWorld *ServerModule::getWorld() const {
+    GameWorld *ServerModule::getWorld() const noexcept {
         return world_;
     }
 }

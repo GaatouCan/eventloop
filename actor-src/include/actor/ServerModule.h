@@ -24,7 +24,7 @@ namespace uranus::actor {
         virtual void onStart() = 0;
         virtual void onTerminate() = 0;
 
-        [[nodiscard]] GameWorld *getWorld() const;
+        [[nodiscard]] GameWorld *getWorld() const noexcept;
 
     private:
         GameWorld * const world_;

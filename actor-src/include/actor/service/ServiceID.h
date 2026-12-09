@@ -11,17 +11,17 @@ namespace uranus::actor::service {
 
         constexpr ServiceID() = default;
 
-        constexpr ServiceID(const int32_t server, const int32_t unique)
+        constexpr ServiceID(const int32_t server, const int32_t unique) noexcept
             : server_id(server),
               unique_id(unique) {
         }
 
-        constexpr ServiceID(const int64_t sid)
+        constexpr ServiceID(const int64_t sid) noexcept
             : server_id(static_cast<int32_t>(static_cast<uint64_t>(sid) >> 32)),
               unique_id(static_cast<int32_t>(sid)) {
         }
 
-        constexpr operator int64_t() const {
+        constexpr operator int64_t() const noexcept {
             const uint64_t value = (static_cast<uint64_t>(static_cast<uint32_t>(server_id)) << 32) |
                 static_cast<uint64_t>(static_cast<uint32_t>(unique_id));
             return static_cast<int64_t>(value);
@@ -29,7 +29,7 @@ namespace uranus::actor::service {
 
         constexpr bool operator==(const ServiceID &) const = default;
 
-        constexpr auto operator<=>(const ServiceID &other) const {
+        constexpr auto operator<=>(const ServiceID &other) const noexcept {
             return static_cast<int64_t>(*this) <=> static_cast<int64_t>(other);
         }
     };

@@ -33,8 +33,8 @@ namespace uranus::actor {
         Package &operator=(const Package &rhs);
         Package &operator=(Package &&rhs) noexcept;
 
-        void setID(int64_t id);
-        [[nodiscard]] int64_t getID() const;
+        void setID(int64_t id) noexcept;
+        [[nodiscard]] int64_t getID() const noexcept;
 
         void setPayload(const std::string& data);
         void setPayload(const std::vector<std::byte>& bytes);

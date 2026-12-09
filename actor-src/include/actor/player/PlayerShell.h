@@ -29,7 +29,7 @@ namespace uranus::actor::player {
         [[nodiscard]] PlayerID getPlayerID() const;
 
         void rebindChannel(const shared_ptr<PlayerChannel> &ch);
-        [[nodiscard]] shared_ptr<PlayerChannel> getBoundChannel() const;
+        [[nodiscard]] shared_ptr<PlayerChannel> getBoundChannel() const noexcept;
 
         [[nodiscard]] PlayerShell *getPlayerShell() const override;
         [[nodiscard]] BasePlayer *getPlayer() const override;

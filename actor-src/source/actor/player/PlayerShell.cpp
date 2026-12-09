@@ -50,7 +50,7 @@ namespace uranus::actor::player {
         });
     }
 
-    shared_ptr<PlayerChannel> PlayerShell::getBoundChannel() const {
+    shared_ptr<PlayerChannel> PlayerShell::getBoundChannel() const noexcept {
         return channel_.lock();
     }
 

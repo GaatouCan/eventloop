@@ -34,11 +34,11 @@ namespace uranus::actor {
         return *this;
     }
 
-    void Package::setID(const int64_t id) {
+    void Package::setID(const int64_t id) noexcept {
         id_ = id;
     }
 
-    int64_t Package::getID() const {
+    int64_t Package::getID() const noexcept {
         return id_;
     }
 

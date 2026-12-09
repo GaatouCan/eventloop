@@ -25,7 +25,7 @@ namespace uranus::actor {
 
         DISABLE_COPY_MOVE(BaseActor)
 
-        [[nodiscard]] ActorContext *getContext() const { return ctx_; }
+        [[nodiscard]] ActorContext *getContext() const noexcept { return ctx_; }
 
         virtual void onInitial(const DataAsset *data);
         virtual void onStart();
