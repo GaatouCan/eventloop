@@ -1,6 +1,6 @@
 #include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncErrorCode.h"
-#include "actor/async/TickTimerService.h"
+#include "actor/async/TickTimer.h"
 #include "actor/async/RemoteSessionService.h"
 
 namespace uranus::actor::async {
@@ -161,7 +161,7 @@ namespace uranus::actor::async {
 
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id) {
-        asio::make_service<TickTimerService>(*this);
+        asio::make_service<detail::TickTimerService>(*this);
         asio::make_service<RemoteSessionService>(*this);
     }
 
