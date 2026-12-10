@@ -123,14 +123,17 @@ namespace uranus::actor::async {
                 this->dispatch(0, ec ? ec : AsyncErrorCode::kOperationCanceled);
             }
 
+            void detach() override {
+                if (auto *timer = std::exchange(timer_, nullptr); timer != nullptr) {
+                    timer->id_ = -1;
+                }
+            }
+
             void dispatch(uint32_t tick, error_code ec) override {
                 if (std::exchange(completed_, true))
                     return;
 
-                if (auto *timer = std::exchange(timer_, nullptr); timer != nullptr) {
-                    timer->id_ = -1;
-                }
-
+                detach();
                 std::invoke(std::move(handler_), tick, ec);
             }
 

@@ -125,6 +125,16 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::dispose() {
+        {
+            decltype(operates_) temp;
+            temp.swap(operates_);
+
+            for (const auto &op : temp| std::views::values) {
+                op->detach();
+            }
+
+            temp.clear();
+        }
         AbstractActorShell::dispose();
     }
 
