@@ -6,7 +6,6 @@
 
 #include <memory>
 #include <utility>
-#include <absl/cleanup/cleanup.h>
 #include <absl/container/flat_hash_map.h>
 
 
@@ -61,10 +60,8 @@ namespace uranus::actor::async {
                     assert(op != nullptr);
                     assert(dynamic_cast<detail::BaseRemoteCallOperate *>(op));
 
-                    absl::Cleanup release = [shell, id] {
-                        shell->releaseAsyncOperate(id);
-                    };
                     op->cancel(ec);
+                    shell->releaseAsyncOperate(id);
 
                     return;
                 }
