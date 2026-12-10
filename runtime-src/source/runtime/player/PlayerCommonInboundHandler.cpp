@@ -5,6 +5,9 @@
 #include <actor/player/PlayerShell.h>
 #include <actor/player/PlayerShellHandlerContext.h>
 
+#include <asio/co_spawn.hpp>
+#include <asio/detached.hpp>
+#include <asio/use_awaitable.hpp>
 #include <spdlog/spdlog.h>
 
 
@@ -12,6 +15,10 @@ namespace uranus::runtime {
 
     using std::error_code;
     using std::exception_ptr;
+    using asio::co_spawn;
+    using asio::detached;
+    using asio::awaitable;
+    using asio::use_awaitable;
     using actor::player::PlayerShell;
     using actor::player::BasePlayer;
     using actor::player::kInvalidPlayerID;
@@ -20,7 +27,7 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using actor::async::TickTimer;
     using PackageUnique = actor::Package::PackageUnique;
-    using actor::async::Awaitable;
+
 
     PlayerCommonInboundHandler::PlayerCommonInboundHandler()= default;
     PlayerCommonInboundHandler::~PlayerCommonInboundHandler() = default;
@@ -77,13 +84,13 @@ namespace uranus::runtime {
 
         auto *mgr = GET_MODULE(shell, PlayerManager);
         timer_ = make_unique<TickTimer>(shell);
-        shell->spawnCoroutine([=, this]() mutable -> Awaitable<void> {
-            const auto [tick, ec] = co_await timer_->asyncWait(5 * 100);
+        co_spawn(shell->get_executor(), [this, mgr, pid] -> awaitable<void> {
+            const auto [tick, ec] = co_await timer_->asyncWait(5 * 100, use_awaitable);
             if (ec) {
                 co_return;
             }
             mgr->removePlayer(pid);
-        });
+        }, detached);
     }
 
     void PlayerCommonInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {

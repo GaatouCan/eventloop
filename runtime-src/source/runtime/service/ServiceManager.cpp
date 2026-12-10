@@ -264,7 +264,7 @@ namespace uranus::runtime {
         ser->removeAttr(kServiceIDKey);
         ser->shutdown();
 
-        idAlloc_.recycleID(sid.unique_id);
+        idAlloc_.releaseID(sid.unique_id);
     }
 
     ServiceManager::ServiceHandle ServiceManager::createService(const string &path, ActorContext *ctx) {
