@@ -1,6 +1,5 @@
 #pragma once
 
-#include "actor/async/AsyncInitate.h"
 #include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncOperate.h"
 
@@ -123,34 +122,34 @@ namespace uranus::actor::async {
         explicit TickTimer(AsyncActorShell *shell);
         ~TickTimer() override;
 
-        inline auto asyncWait(const uint32_t tick) {
-            auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
-                assert(id_ < 0);
+        // inline auto asyncWait(const uint32_t tick) {
+        //     auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
+        //         assert(id_ < 0);
+        //
+        //         const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
+        //         if (id < 0)
+        //             throw std::runtime_error("Failed to allocate async operate ident");
+        //
+        //         id_ = id;
+        //         shell_->expiresAfter(t, id_);
+        //     };
+        //
+        //     return asyncInitiate<uint32_t, error_code>(std::move(init), tick);
+        // }
 
-                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
-                if (id < 0)
-                    throw std::runtime_error("Failed to allocate async operate ident");
-
-                id_ = id;
-                shell_->expiresAfter(t, id_);
-            };
-
-            return asyncInitiate<uint32_t, error_code>(std::move(init), tick);
-        }
-
-        inline auto asyncWaitAt(const uint32_t tick) {
-            auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
-                assert(id_ < 0);
-
-                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
-                if (id < 0)
-                    throw std::runtime_error("Failed to allocate async operate ident");
-
-                id_ = id;
-                shell_->expiresAt(t, id_);
-            };
-
-            return asyncInitiate<uint32_t, error_code>(std::move(init), tick);
-        }
+        // inline auto asyncWaitAt(const uint32_t tick) {
+        //     auto init = [this](CompletionHandler<uint32_t, error_code> handle, const uint32_t t) {
+        //         assert(id_ < 0);
+        //
+        //         const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<decltype(handle)>>(this, std::move(handle));
+        //         if (id < 0)
+        //             throw std::runtime_error("Failed to allocate async operate ident");
+        //
+        //         id_ = id;
+        //         shell_->expiresAt(t, id_);
+        //     };
+        //
+        //     return asyncInitiate<uint32_t, error_code>(std::move(init), tick);
+        // }
     };
 }

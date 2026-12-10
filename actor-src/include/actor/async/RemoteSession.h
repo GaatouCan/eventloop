@@ -3,7 +3,6 @@
 #include "actor/Package.h"
 #include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncOperate.h"
-#include "actor/async/AsyncInitate.h"
 
 #include <functional>
 #include <utility>
@@ -129,33 +128,33 @@ namespace uranus::actor::async {
         explicit RemoteSession(AsyncActorShell *shell);
         ~RemoteSession() override;
 
-        inline auto asyncRemoteCall(int flag, int64_t target, PackageUnique &&pkg) {
-            auto init = [this](CompletionHandler<PackageUnique, error_code> handle, int f, int64_t t, PackageUnique &&req) {
-                assert(id_ < 0);
-                const auto id = shell_->createAsyncOpearte<detail::RemoteCallOperate<decltype(handle)>>(this, std::move(handle));
-                if (id < 0) {
-                    throw std::runtime_error("Failed to create RemoteCallOperate");
-                }
-
-                id_ = id;
-
-                if (const auto ec = shell_->sendRequest(f, t, id, std::move(req))) {
-                    auto *shell = shell_;
-                    auto *op = shell_->findAsyncOperate(id);
-
-                    assert(op != nullptr);
-                    assert(dynamic_cast<detail::BaseRemoteCallOperate *>(op));
-
-                    op->cancel(ec);
-                    shell->releaseAsyncOperate(id);
-
-                    return;
-                }
-
-                shell_->expiresAfter(30 * 100, id);
-            };
-
-            return asyncInitiate<PackageUnique, error_code>(std::move(init), flag, target, std::move(pkg));
-        }
+        // inline auto asyncRemoteCall(int flag, int64_t target, PackageUnique &&pkg) {
+        //     auto init = [this](CompletionHandler<PackageUnique, error_code> handle, int f, int64_t t, PackageUnique &&req) {
+        //         assert(id_ < 0);
+        //         const auto id = shell_->createAsyncOpearte<detail::RemoteCallOperate<decltype(handle)>>(this, std::move(handle));
+        //         if (id < 0) {
+        //             throw std::runtime_error("Failed to create RemoteCallOperate");
+        //         }
+        //
+        //         id_ = id;
+        //
+        //         if (const auto ec = shell_->sendRequest(f, t, id, std::move(req))) {
+        //             auto *shell = shell_;
+        //             auto *op = shell_->findAsyncOperate(id);
+        //
+        //             assert(op != nullptr);
+        //             assert(dynamic_cast<detail::BaseRemoteCallOperate *>(op));
+        //
+        //             op->cancel(ec);
+        //             shell->releaseAsyncOperate(id);
+        //
+        //             return;
+        //         }
+        //
+        //         shell_->expiresAfter(30 * 100, id);
+        //     };
+        //
+        //     return asyncInitiate<PackageUnique, error_code>(std::move(init), flag, target, std::move(pkg));
+        // }
     };
 }

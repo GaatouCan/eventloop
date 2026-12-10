@@ -17,21 +17,21 @@ namespace uranus::actor::async {
         }
 
         void BaseRemoteSession::cancel() {
-            if (id_ < 0)
-                return;
-
-            auto *temp = shell_->findAsyncOperate(id_);
-            id_ = -1;
-
-            if (temp == nullptr)
-                return;
-
-            auto *op = dynamic_cast<BaseRemoteCallOperate *>(temp);
-            if (op == nullptr)
-                return;
-
-            op->sess_ = nullptr;
-            op->cancel(AsyncErrorCode::kOperationCanceled);
+            // if (id_ < 0)
+            //     return;
+            //
+            // auto *temp = shell_->findAsyncOperate(id_);
+            // id_ = -1;
+            //
+            // if (temp == nullptr)
+            //     return;
+            //
+            // auto *op = dynamic_cast<BaseRemoteCallOperate *>(temp);
+            // if (op == nullptr)
+            //     return;
+            //
+            // op->sess_ = nullptr;
+            // op->cancel(AsyncErrorCode::kOperationCanceled);
         }
 
         BaseRemoteCallOperate::BaseRemoteCallOperate(BaseRemoteSession *sess)

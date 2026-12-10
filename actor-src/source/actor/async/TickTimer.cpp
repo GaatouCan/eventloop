@@ -14,21 +14,21 @@ namespace uranus::actor::async {
         }
 
         void BaseTickTimer::cancel() {
-            if (id_ < 0)
-                return;
-
-            auto *temp = shell_->findAsyncOperate(id_);
-            id_ = -1;
-
-            if (temp == nullptr)
-                return;
-
-            auto *op = dynamic_cast<BaseAsyncWaitOperate *>(temp);
-            if (op == nullptr)
-                return;
-
-            op->timer_ = nullptr;
-            op->cancel(AsyncErrorCode::kOperationCanceled);
+            // if (id_ < 0)
+            //     return;
+            //
+            // auto *temp = shell_->findAsyncOperate(id_);
+            // id_ = -1;
+            //
+            // if (temp == nullptr)
+            //     return;
+            //
+            // auto *op = dynamic_cast<BaseAsyncWaitOperate *>(temp);
+            // if (op == nullptr)
+            //     return;
+            //
+            // op->timer_ = nullptr;
+            // op->cancel(AsyncErrorCode::kOperationCanceled);
         }
 
         BaseAsyncWaitOperate::BaseAsyncWaitOperate(BaseTickTimer *timer)
