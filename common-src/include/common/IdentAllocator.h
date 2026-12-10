@@ -1,11 +1,13 @@
 #pragma once
 
-#include <set>
 #include <atomic>
-#include <mutex>
 #include <concepts>
 #include <limits>
+#include <mutex>
+#include <set>
+#include <shared_mutex>
 #include <stdexcept>
+#include <utility>
 
 
 namespace uranus::common {
@@ -17,7 +19,7 @@ namespace uranus::common {
         struct EmptyMutex {
         };
 
-        using AllocatorMutex = std::conditional_t<bConcurrent, std::mutex, EmptyMutex>;
+        using AllocatorMutex = std::conditional_t<bConcurrent, std::shared_mutex, EmptyMutex>;
         using IntegralType = std::conditional_t<bConcurrent, std::atomic<Type>, Type>;
 
     public:
@@ -25,32 +27,40 @@ namespace uranus::common {
         explicit IdentAllocator(Type start);
 
         Type acquireID();
+        void releaseID(Type id);
+        void discardID(Type id);
         void recycleID(Type id);
 
         Type usage() const;
 
     private:
         const Type start_;
+
+        std::set<Type> usings_;
+        std::set<Type> discards_;
         std::set<Type> recycled_;
-        AllocatorMutex mtx_;
+
+        mutable AllocatorMutex mtx_;
         IntegralType next_;
-        IntegralType usage_;
     };
 
     template <class Type, bool bConcurrent>
     requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
     IdentAllocator<Type, bConcurrent>::IdentAllocator()
         : start_(0),
-          next_(0),
-          usage_(0) {
+          next_(0) {
     }
 
     template <class Type, bool bConcurrent>
     requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
     IdentAllocator<Type, bConcurrent>::IdentAllocator(Type start)
         : start_(start),
-          next_(start),
-          usage_(0) {
+          next_(start) {
+        if constexpr (std::signed_integral<Type>) {
+            if (start < 0) {
+                throw std::runtime_error("IdentAllocator start must be non-negative");
+            }
+        }
     }
 
     template <class Type, bool bConcurrent>
@@ -60,8 +70,7 @@ namespace uranus::common {
             std::unique_lock lock{mtx_};
             if (const auto iter = recycled_.begin(); iter != recycled_.end()) {
                 const auto res = *iter;
-                recycled_.erase(iter);
-                ++usage_;
+                usings_.insert(recycled_.extract(iter));
                 return res;
             }
 
@@ -69,25 +78,86 @@ namespace uranus::common {
             if (next_.load() == (std::numeric_limits<Type>::max)()) {
                 throw std::overflow_error("IdentAllocator ID space exhausted");
             }
-            ++usage_;
-            return next_++;
+
+            const auto res = next_++;
+            usings_.insert(res);
+
+            return res;
         }
         else {
             if (const auto iter = recycled_.begin(); iter != recycled_.end()) {
                 const auto res = *iter;
-                recycled_.erase(iter);
-                ++usage_;
+                usings_.insert(recycled_.extract(iter));
                 return res;
             }
 
             if (next_ == (std::numeric_limits<Type>::max)()) {
                 throw std::overflow_error("IdentAllocator ID space exhausted");
             }
-            ++usage_;
-            return next_++;
+            const auto res = next_++;
+            usings_.insert(res);
+
+            return res;
         }
     }
 
+    template<class Type, bool bConcurrent>
+    requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
+    void IdentAllocator<Type, bConcurrent>::releaseID(Type id) {
+        if constexpr (bConcurrent) {
+            std::unique_lock lock{mtx_};
+
+            // 只接受已分配区间 [start_, next_id_) 内的 id,否则会破坏"全部回收"的判定
+            if (id < start_ || id >= next_.load())
+                return;
+
+            if (auto node = usings_.extract(id); !node.empty()) {
+                if (!recycled_.insert(std::move(node)).inserted)
+                    return;
+
+                // 所有分配出去的 id 都已回收:清空回收池,next_id_ 回到初始值
+                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_.load() - start_)) {
+                    recycled_.clear();
+                    next_ = start_;
+                }
+            }
+        } else {
+            if (id < start_ || id >= next_)
+                return;
+
+            if (auto node = usings_.extract(id); !node.empty()) {
+                if (!recycled_.insert(std::move(node)).inserted)
+                    return;
+
+                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_ - start_)) {
+                    recycled_.clear();
+                    next_ = start_;
+                }
+            }
+        }
+    }
+
+    template<class Type, bool bConcurrent>
+    requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
+    void IdentAllocator<Type, bConcurrent>::discardID(Type id) {
+        if constexpr (bConcurrent) {
+            std::unique_lock lock{mtx_};
+
+            if (id < start_ || id >= next_.load())
+                return;
+
+            if (auto node = usings_.extract(id); !node.empty()) {
+                discards_.insert(std::move(node));
+            }
+        } else {
+            if (id < start_ || id >= next_)
+                return;
+
+            if (auto node = usings_.extract(id); !node.empty()) {
+                discards_.insert(std::move(node));
+            }
+        }
+    }
 
     template <class Type, bool bConcurrent>
     requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
@@ -99,32 +169,28 @@ namespace uranus::common {
             if (id < start_ || id >= next_.load())
                 return;
 
-            // 重复回收直接忽略
-            if (!recycled_.emplace(id).second)
-                return;
+            if (auto node = discards_.extract(id); !node.empty()) {
+                if (!recycled_.insert(std::move(node)).inserted)
+                    return;
 
-            --usage_;
-
-            // 所有分配出去的 id 都已回收:清空回收池,next_id_ 回到初始值
-            if (recycled_.size() == static_cast<std::size_t>(next_.load() - start_)) {
-                recycled_.clear();
-                next_ = start_;
-                usage_ = 0;
+                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_.load() - start_)) {
+                    recycled_.clear();
+                    next_ = start_;
+                }
             }
         }
         else {
             if (id < start_ || id >= next_)
                 return;
 
-            if (!recycled_.emplace(id).second)
-                return;
+            if (auto node = discards_.extract(id); !node.empty()) {
+                if (!recycled_.insert(std::move(node)).inserted)
+                    return;
 
-            --usage_;
-
-            if (recycled_.size() == static_cast<std::size_t>(next_ - start_)) {
-                recycled_.clear();
-                next_ = start_;
-                usage_ = 0;
+                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_ - start_)) {
+                    recycled_.clear();
+                    next_ = start_;
+                }
             }
         }
     }
@@ -134,8 +200,9 @@ namespace uranus::common {
     requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
     Type IdentAllocator<Type, bConcurrent>::usage() const {
         if constexpr (bConcurrent) {
-            return usage_.load();
+            std::shared_lock lock{mtx_};
+            return usings_.size();
         }
-        return usage_;
+        return usings_.size();
     }
 }

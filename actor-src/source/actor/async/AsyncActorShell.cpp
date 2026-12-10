@@ -1,7 +1,6 @@
 #include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncErrorCode.h"
 #include "actor/async/TickTimer.h"
-#include "actor/async/RemoteSessionService.h"
 
 namespace uranus::actor::async {
     // namespace {
@@ -91,6 +90,17 @@ namespace uranus::actor::async {
     //       enqueue_(false) {
     // }
 
+    AsyncActorShell::AsyncContext::AsyncContext(AsyncActorShell *shell) noexcept
+        : shell_(shell) {
+    }
+
+    AsyncActorShell::AsyncContext::~AsyncContext() {
+    }
+
+    AsyncActorShell *AsyncActorShell::AsyncContext::shell() const noexcept {
+        return shell_;
+    }
+
     AsyncActorShell::ExecutorAdapter::ExecutorAdapter(AsyncActorShell *shell) noexcept
         : shell_(shell),
           enqueue_(false) {
@@ -140,7 +150,7 @@ namespace uranus::actor::async {
     }
 
     execution_context &AsyncActorShell::ExecutorAdapter::query(context_t) const noexcept {
-        return *shell_;
+        return shell_->get_execution_context();
     }
 
     AsyncActorShell::ExecutorAdapter AsyncActorShell::ExecutorAdapter::require(blocking_t::never_t) const noexcept {
@@ -160,9 +170,10 @@ namespace uranus::actor::async {
     }
 
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
-        : AbstractActorShell(world, id) {
-        asio::make_service<detail::TickTimerService>(*this);
-        asio::make_service<RemoteSessionService>(*this);
+        : AbstractActorShell(world, id),
+          asyncCtx_(this) {
+        // asio::make_service<detail::TickTimerService>(*this);
+        // asio::make_service<RemoteSessionService>(*this);
     }
 
     AsyncActorShell::~AsyncActorShell() {
@@ -198,6 +209,10 @@ namespace uranus::actor::async {
     //     coros_.erase(handle);
     // }
 
+    execution_context &AsyncActorShell::get_execution_context() {
+        return asyncCtx_;
+    }
+
     AsyncActorShell::ExecutorAdapter AsyncActorShell::get_executor() noexcept {
         return ExecutorAdapter(this);
     }
@@ -231,21 +246,7 @@ namespace uranus::actor::async {
     }
 
     void AsyncActorShell::dispose() {
-        // for (auto &op: operateMap_ | std::views::values) {
-        //     if (op != nullptr) {
-        //         op->cancel(AsyncErrorCode::kShellShutdown);
-        //     }
-        // }
-        // operateMap_.clear();
-
-        // while (!coros_.empty()) {
-        //     const auto it = coros_.begin();
-        //     const auto handle = *it;
-        //     coros_.erase(it);
-        //     handle.destroy();
-        // }
-
-        execution_context::shutdown();
+        asyncCtx_.shutdown();
         AbstractActorShell::dispose();
     }
 

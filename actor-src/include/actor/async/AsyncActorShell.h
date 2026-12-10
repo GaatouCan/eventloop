@@ -18,9 +18,25 @@ namespace uranus::actor::async {
     using asio::execution::context_t;
 
 
-    class ACTOR_API AsyncActorShell : public AbstractActorShell, public execution_context {
+    class ACTOR_API AsyncActorShell : public AbstractActorShell {
 
     public:
+        class ACTOR_API AsyncContext final : public execution_context {
+
+        public:
+            using execution_context::shutdown;
+
+            AsyncContext() = delete;
+
+            explicit AsyncContext(AsyncActorShell *shell) noexcept;
+            ~AsyncContext();
+
+            [[nodiscard]] AsyncActorShell *shell() const noexcept;
+
+        private:
+            AsyncActorShell * const shell_;
+        };
+
         class ACTOR_API ExecutorAdapter {
 
         public:
@@ -51,13 +67,12 @@ namespace uranus::actor::async {
             bool enqueue_;
         };
 
-        using AbstractActorShell::shutdown;
-
         AsyncActorShell(GameWorld *world, const ExecutorID &id);
         ~AsyncActorShell() override;
 
         DISABLE_COPY_MOVE(AsyncActorShell)
 
+        execution_context &get_execution_context();
         ExecutorAdapter get_executor() noexcept;
 
         // template<class Operate, class ... Args>
@@ -86,6 +101,8 @@ namespace uranus::actor::async {
         void handleExecutable(Envelope &&evl) noexcept override;
 
     private:
+        AsyncContext asyncCtx_;
+
         IdentAllocator<int64_t, false> idAlloc_;
         flat_hash_set<int64_t> usings_;
         flat_hash_set<int64_t> discards_;
