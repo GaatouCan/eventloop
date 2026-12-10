@@ -10,8 +10,8 @@ namespace uranus::actor::async {
         BaseRemoteCallOperate::~BaseRemoteCallOperate() {
         }
 
-        void BaseRemoteCallOperate::operator()(PackageUnique response, const error_code ec) {
-            this->dispatch(std::move(response), ec);
+        void BaseRemoteCallOperate::operator()(const error_code ec, PackageUnique response) {
+            this->dispatch(ec, std::move(response));
         }
     }
 

@@ -37,8 +37,8 @@ namespace uranus::actor::async {
         BaseAsyncWaitOperate::~BaseAsyncWaitOperate() {
         }
 
-        void BaseAsyncWaitOperate::operator()(const uint32_t tick, const error_code ec) {
-            this->dispatch(tick, ec);
+        void BaseAsyncWaitOperate::operator()(const error_code ec, const uint32_t tick) {
+            this->dispatch(ec, tick);
         }
     }
 }

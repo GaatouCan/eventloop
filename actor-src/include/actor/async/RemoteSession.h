@@ -23,13 +23,13 @@ namespace uranus::actor::async {
 
         class BaseRemoteCallOperate;
 
-        template<asio::completion_handler_for<void(PackageUnique, error_code)> Handler>
+        template<asio::completion_handler_for<void(error_code, PackageUnique)> Handler>
         class RemoteCallOperate;
     }
 
     class ACTOR_API RemoteSession final {
 
-        template<asio::completion_handler_for<void(PackageUnique, error_code)> >
+        template<asio::completion_handler_for<void(error_code, PackageUnique)> >
         friend class detail::RemoteCallOperate;
 
     public:
@@ -38,9 +38,9 @@ namespace uranus::actor::async {
 
         DISABLE_COPY_MOVE(RemoteSession)
 
-        template<asio::completion_token_for<void(PackageUnique, error_code)> CompletionToken>
+        template<asio::completion_token_for<void(error_code, PackageUnique)> CompletionToken>
         auto remoteCall(int flag, int64_t target, PackageUnique &&req, CompletionToken &&token) {
-            auto init = [this]<asio::completion_handler_for<void(PackageUnique, error_code)> CompletionHandler>(
+            auto init = [this]<asio::completion_handler_for<void(error_code, PackageUnique)> CompletionHandler>(
                 CompletionHandler handler,
                 const int f,
                 const int64_t t,
@@ -69,7 +69,7 @@ namespace uranus::actor::async {
                 shell_->expiresAfter(30 * 100, id);
             };
 
-            return asio::async_initiate<CompletionToken, void(PackageUnique, error_code)>(init, token, flag, target, std::move(req));
+            return asio::async_initiate<CompletionToken, void(error_code, PackageUnique)>(init, token, flag, target, std::move(req));
         }
 
         void cancel();
@@ -91,14 +91,14 @@ namespace uranus::actor::async {
             explicit BaseRemoteCallOperate(RemoteSession *sess);
             ~BaseRemoteCallOperate() override;
 
-            void operator()(PackageUnique response, error_code ec);
-            virtual void dispatch(PackageUnique response, error_code ec) = 0;
+            void operator()(error_code ec, PackageUnique response);
+            virtual void dispatch(error_code ec, PackageUnique response) = 0;
 
         protected:
             RemoteSession *sess_;
         };
 
-        template<asio::completion_handler_for<void(PackageUnique, error_code)> Handler>
+        template<asio::completion_handler_for<void(error_code, PackageUnique)> Handler>
         class RemoteCallOperate final : public BaseRemoteCallOperate {
         public:
             RemoteCallOperate(RemoteSession *sess, Handler &&handler)
@@ -115,7 +115,7 @@ namespace uranus::actor::async {
                     return;
 
                 cancelled_ = true;
-                this->dispatch(nullptr, ec ? ec : AsyncErrorCode::kOperationCanceled);
+                this->dispatch(ec ? ec : AsyncErrorCode::kOperationCanceled, nullptr);
             }
 
             void detach() override {
@@ -124,12 +124,12 @@ namespace uranus::actor::async {
                 }
             }
 
-            void dispatch(PackageUnique response, error_code ec) override {
+            void dispatch(error_code ec, PackageUnique response) override {
                 if (std::exchange(completed_, true))
                     return;
 
                 detach();
-                std::invoke(std::move(handler_), std::move(response), ec);
+                std::invoke(std::move(handler_), ec, std::move(response));
             }
 
             [[nodiscard]] bool cancelled() const noexcept override {

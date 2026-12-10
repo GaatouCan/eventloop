@@ -85,11 +85,11 @@ namespace uranus::runtime {
         auto *mgr = GET_MODULE(shell, PlayerManager);
         timer_ = make_unique<TickTimer>(shell);
         co_spawn(shell->get_executor(), [this, mgr, pid] -> awaitable<void> {
-            const auto [tick, ec] = co_await timer_->asyncWait(5 * 100, use_awaitable);
-            if (ec) {
-                co_return;
-            }
-            mgr->removePlayer(pid);
+            // const auto ec = co_await timer_->asyncWait(5 * 100, use_awaitable);
+            // if (ec) {
+            //     co_return;
+            // }
+            // mgr->removePlayer(pid);
         }, detached);
     }
 

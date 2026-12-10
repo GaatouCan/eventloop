@@ -22,13 +22,13 @@ namespace uranus::actor::async {
 
         class BaseAsyncWaitOperate;
 
-        template<asio::completion_handler_for<void(uint32_t, error_code)> Handler>
+        template<asio::completion_handler_for<void(error_code, uint32_t)> Handler>
         class AsyncWaitOperate;
     }
 
     class ACTOR_API TickTimer final {
 
-        template<asio::completion_handler_for<void(uint32_t, error_code)>>
+        template<asio::completion_handler_for<void(error_code, uint32_t)>>
         friend class detail::AsyncWaitOperate;
 
     public:
@@ -37,9 +37,9 @@ namespace uranus::actor::async {
 
         DISABLE_COPY_MOVE(TickTimer)
 
-        template<asio::completion_token_for<void(uint32_t, error_code)> CompletionToken>
+        template<asio::completion_token_for<void(error_code, uint32_t)> CompletionToken>
         auto asyncWait(const uint32_t tick, CompletionToken &&token) {
-            auto init = [this]<asio::completion_handler_for<void(uint32_t, error_code)> CompletionHandler>(
+            auto init = [this]<asio::completion_handler_for<void(error_code, uint32_t)> CompletionHandler>(
                 CompletionHandler handler,
                 const uint32_t t
             ) {
@@ -53,12 +53,12 @@ namespace uranus::actor::async {
                 shell_->expiresAfter(t, id_);
             };
 
-            return asio::async_initiate<CompletionToken, void(uint32_t, error_code)>(init, token, tick);
+            return asio::async_initiate<CompletionToken, void(error_code, uint32_t)>(init, token, tick);
         }
 
-        template<asio::completion_token_for<void(uint32_t, error_code)> CompletionToken>
+        template<asio::completion_token_for<void(error_code, uint32_t)> CompletionToken>
         auto asyncWaitAt(const uint32_t tick, CompletionToken &&token) {
-            auto init = [this]<asio::completion_handler_for<void(uint32_t, error_code)> CompletionHandler>(
+            auto init = [this]<asio::completion_handler_for<void(error_code, uint32_t)> CompletionHandler>(
                 CompletionHandler handler,
                 const uint32_t t
             ) {
@@ -72,7 +72,7 @@ namespace uranus::actor::async {
                 shell_->expiresAt(t, id_);
             };
 
-            return asio::async_initiate<CompletionToken, void(uint32_t, error_code)>(init, token, tick);
+            return asio::async_initiate<CompletionToken, void(error_code, uint32_t)>(init, token, tick);
         }
 
         void cancel();
@@ -95,14 +95,14 @@ namespace uranus::actor::async {
             explicit BaseAsyncWaitOperate(TickTimer *timer);
             ~BaseAsyncWaitOperate() override;
 
-            void operator()(uint32_t tick, error_code ec);
-            virtual void dispatch(uint32_t tick, error_code ec) = 0;
+            void operator()(error_code ec, uint32_t tick);
+            virtual void dispatch(error_code ec, uint32_t tick) = 0;
 
         protected:
             TickTimer *timer_;
         };
 
-        template<asio::completion_handler_for<void(uint32_t, error_code)> Handler>
+        template<asio::completion_handler_for<void(error_code, uint32_t)> Handler>
         class AsyncWaitOperate final : public BaseAsyncWaitOperate {
         public:
             AsyncWaitOperate(TickTimer *timer, Handler &&handler)
@@ -120,7 +120,7 @@ namespace uranus::actor::async {
                     return;
 
                 cancelled_ = true;
-                this->dispatch(0, ec ? ec : AsyncErrorCode::kOperationCanceled);
+                this->dispatch(ec ? ec : AsyncErrorCode::kOperationCanceled, 0);
             }
 
             void detach() override {
@@ -129,12 +129,12 @@ namespace uranus::actor::async {
                 }
             }
 
-            void dispatch(uint32_t tick, error_code ec) override {
+            void dispatch(error_code ec, uint32_t tick) override {
                 if (std::exchange(completed_, true))
                     return;
 
                 detach();
-                std::invoke(std::move(handler_), tick, ec);
+                std::invoke(std::move(handler_), ec, tick);
             }
 
             [[nodiscard]] bool cancelled() const noexcept override {
