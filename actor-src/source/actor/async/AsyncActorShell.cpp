@@ -168,29 +168,6 @@ namespace uranus::actor::async {
     AsyncActorShell::~AsyncActorShell() {
     }
 
-    // AsyncOperate *AsyncActorShell::findAsyncOperate(const int64_t id) const {
-    //     const auto it = operateMap_.find(id);
-    //     return it != operateMap_.end() ? it->second.get() : nullptr;
-    // }
-    //
-    // void AsyncActorShell::releaseAsyncOperate(int64_t id) {
-    //     if (operateMap_.erase(id) > 0) {
-    //         idAlloc_.recycleID(id);
-    //     }
-    // }
-    //
-    // void AsyncActorShell::discardAsyncOperate(const int64_t id) {
-    //     if (operateMap_.erase(id) > 0) {
-    //         discardSet_.insert(id);
-    //     }
-    // }
-    //
-    // void AsyncActorShell::recycleOperateID(const int64_t id) {
-    //     if (discardSet_.erase(id) > 0) {
-    //         idAlloc_.recycleID(id);
-    //     }
-    // }
-
     // void AsyncActorShell::spawnCoroutine(Awaitable<> coro) {
     //     if (!inLoopThread()) {
     //         runInThread([this, coro = std::move(coro)]() mutable {
@@ -223,6 +200,34 @@ namespace uranus::actor::async {
 
     AsyncActorShell::ExecutorAdapter AsyncActorShell::get_executor() noexcept {
         return ExecutorAdapter(this);
+    }
+
+    int64_t AsyncActorShell::acquireOperateID() {
+        if (isTerminated())
+            return -1;
+
+        const auto id = idAlloc_.acquireID();
+        const auto [_, res] = usings_.emplace(id);
+
+        return res ? id : -1;
+    }
+
+    void AsyncActorShell::releaseOperateID(const int64_t id) {
+        if (usings_.erase(id) > 0) {
+            idAlloc_.recycleID(id);
+        }
+    }
+
+    void AsyncActorShell::discardOperateID(const int64_t id) {
+        if (usings_.erase(id) > 0) {
+            discards_.insert(id);
+        }
+    }
+
+    void AsyncActorShell::recycleOperateID(const int64_t id) {
+        if (discards_.erase(id) > 0) {
+            idAlloc_.recycleID(id);
+        }
     }
 
     void AsyncActorShell::dispose() {

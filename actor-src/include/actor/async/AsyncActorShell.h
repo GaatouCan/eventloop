@@ -2,15 +2,17 @@
 
 #include "actor/AbstractActorShell.h"
 
-#include <absl/container/flat_hash_map.h>
+#include <absl/container/flat_hash_set.h>
 #include <asio/execution_context.hpp>
 #include <asio/execution/blocking.hpp>
 #include <asio/execution/context.hpp>
+#include <common/IdentAllocator.h>
 
 
 namespace uranus::actor::async {
 
-    using absl::flat_hash_map;
+    using absl::flat_hash_set;
+    using common::IdentAllocator;
     using asio::execution_context;
     using asio::execution::blocking_t;
     using asio::execution::context_t;
@@ -63,10 +65,6 @@ namespace uranus::actor::async {
         // int64_t createAsyncOpearte(Args &&... args);
         //
         // AsyncOperate *findAsyncOperate(int64_t id) const;
-        //
-        // void releaseAsyncOperate(int64_t id);
-        // void discardAsyncOperate(int64_t id);
-        // void recycleOperateID(int64_t id);
 
         // void spawnCoroutine(Awaitable<void> coro);
         //
@@ -77,15 +75,20 @@ namespace uranus::actor::async {
         // void emplaceCoroutineHandle(coroutine_handle<> handle);
         // void eraseCoroutineHandle(coroutine_handle<> handle);
 
+        int64_t acquireOperateID();
+        void releaseOperateID(int64_t id);
+        void discardOperateID(int64_t id);
+        void recycleOperateID(int64_t id);
+
     protected:
         void dispose() override;
 
         void handleExecutable(Envelope &&evl) noexcept override;
 
-    // private:
-    //     IdentAllocator<int64_t, false> idAlloc_;
-    //     flat_hash_map<int64_t, unique_ptr<AsyncOperate>> operateMap_;
-    //     flat_hash_set<int64_t> discardSet_;
+    private:
+        IdentAllocator<int64_t, false> idAlloc_;
+        flat_hash_set<int64_t> usings_;
+        flat_hash_set<int64_t> discards_;
 
         // flat_hash_set<coroutine_handle<>> coros_;
     };

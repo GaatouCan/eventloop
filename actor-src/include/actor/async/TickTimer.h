@@ -1,13 +1,12 @@
 #pragma once
 
+#include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncOperate.h"
-#include "actor/async/AsyncActorShell.h"
 
-#include <utility>
 #include <memory>
+#include <utility>
 #include <absl/container/flat_hash_map.h>
-#include <common/IdentAllocator.h>
 
 
 namespace uranus::actor::async {
@@ -15,7 +14,6 @@ namespace uranus::actor::async {
     using std::unique_ptr;
     using std::make_unique;
     using absl::flat_hash_map;
-    using common::IdentAllocator;
 
     class AsyncActorShell;
     class TickTimer;
@@ -38,16 +36,14 @@ namespace uranus::actor::async {
             template<asio::completion_handler_for<void(uint32_t, error_code)> Handler>
             int64_t createOperate(TickTimer *timer, Handler &&handler);
 
-            bool cancel(int64_t id, error_code ec = AsyncErrorCode::kOperationCanceled) noexcept;
-            bool onTimeout(int64_t id, uint32_t tick, error_code ec);
+            bool cancel(int64_t oid, error_code ec = AsyncErrorCode::kOperationCanceled) noexcept;
+            bool onTimeout(int64_t oid, uint32_t tick, error_code ec);
 
         private:
             AsyncActorShell *shell() noexcept;
-
             void shutdown() override;
 
         private:
-            IdentAllocator<int64_t, false> idAllocator_;
             flat_hash_map<int64_t, unique_ptr<BaseAsyncWaitOperate>> operations_;
         };
     }
@@ -62,6 +58,8 @@ namespace uranus::actor::async {
     public:
         explicit TickTimer(AsyncActorShell *shell);
         ~TickTimer();
+
+        DISABLE_COPY_MOVE(TickTimer)
 
         template<asio::completion_token_for<void(uint32_t, error_code)> CompletionToken>
         auto asyncWait(const uint32_t tick, CompletionToken &&token) {
@@ -179,11 +177,7 @@ namespace uranus::actor::async {
                 return -1;
 
             auto op = make_unique<AsyncWaitOperate<Handler>>(timer, std::move(handler));
-
-            const auto id = idAllocator_.acquireID();
-            const auto [_, res] = operations_.try_emplace(id, std::move(op));
-
-            return res ? id : -1;
+            return shell()->acquireOperateID();
         }
     }
 }

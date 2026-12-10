@@ -1,6 +1,6 @@
 #include "actor/async/TickTimer.h"
-#include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncActorShell.h"
+#include "actor/async/AsyncErrorCode.h"
 
 namespace uranus::actor::async {
     TickTimer::TickTimer(AsyncActorShell *shell)
@@ -9,6 +9,7 @@ namespace uranus::actor::async {
     }
 
     TickTimer::~TickTimer() {
+        cancel();
     }
 
     void TickTimer::cancel() {
@@ -33,7 +34,7 @@ namespace uranus::actor::async {
 
         execution_context::id TickTimerService::id{};
 
-        TickTimerService::TickTimerService(asio::execution_context &owner)
+        TickTimerService::TickTimerService(execution_context &owner)
             : service(owner) {
         }
 
@@ -52,12 +53,12 @@ namespace uranus::actor::async {
             temp.clear();
         }
 
-        bool TickTimerService::cancel(int64_t id, error_code ec) noexcept {
-            const auto it = operations_.find(id);
+        bool TickTimerService::cancel(const int64_t oid, const error_code ec) noexcept {
+            const auto it = operations_.find(oid);
             if (it == operations_.end())
                 return false;
 
-            auto op = std::move(it->second);
+            const auto op = std::move(it->second);
             operations_.erase(it);
 
             // 只解绑不触发
@@ -69,24 +70,26 @@ namespace uranus::actor::async {
             }
 
             op->cancel(ec);
-            idAllocator_.recycleID(id);
+            shell()->discardOperateID(oid);
 
             return true;
         }
 
-        bool TickTimerService::onTimeout(int64_t id, uint32_t tick, error_code ec) {
+        bool TickTimerService::onTimeout(const int64_t oid, const uint32_t tick, const error_code ec) {
             if (shell()->isTerminated())
                 return false;
 
-            const auto it = operations_.find(id);
-            if (it == operations_.end())
+            const auto it = operations_.find(oid);
+            if (it == operations_.end()) {
+                shell()->recycleOperateID(oid);
                 return false;
+            }
 
-            auto op = std::move(it->second);
+            const auto op = std::move(it->second);
             operations_.erase(it);
 
             op->dispatch(tick, ec);
-            idAllocator_.recycleID(id);
+            shell()->releaseOperateID(oid);
 
             return true;
         }
