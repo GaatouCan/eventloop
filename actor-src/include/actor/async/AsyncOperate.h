@@ -19,7 +19,7 @@ namespace uranus::actor::async {
 
         DISABLE_COPY_MOVE(AsyncOperate)
 
-        virtual void cancel(error_code = AsyncErrorCode::kOperationCanceled) noexcept = 0;
+        virtual void cancel(error_code = AsyncErrorCode::kOperationCanceled) = 0;
         virtual void detach() = 0;
 
         [[nodiscard]] virtual bool cancelled() const noexcept = 0;

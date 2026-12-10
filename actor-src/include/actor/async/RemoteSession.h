@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <utility>
+#include <absl/cleanup/cleanup.h>
 #include <absl/container/flat_hash_map.h>
 
 
@@ -52,6 +53,7 @@ namespace uranus::actor::async {
                 if (id < 0)
                     throw std::runtime_error("Failed to allocate async operate ident");
 
+                id_ = id;
                 if (const auto ec = shell_->sendRequest(f, t, id, std::move(r))) {
                     auto *shell = shell_;
                     auto *op = shell_->findAsyncOperate(id);
@@ -59,8 +61,10 @@ namespace uranus::actor::async {
                     assert(op != nullptr);
                     assert(dynamic_cast<detail::BaseRemoteCallOperate *>(op));
 
+                    absl::Cleanup release = [shell, id] {
+                        shell->releaseAsyncOperate(id);
+                    };
                     op->cancel(ec);
-                    shell->releaseAsyncOperate(id);
 
                     return;
                 }
@@ -109,7 +113,7 @@ namespace uranus::actor::async {
 
             ~RemoteCallOperate() override = default;
 
-            void cancel(const error_code ec) noexcept override {
+            void cancel(const error_code ec) override {
                 if (completed_)
                     return;
 

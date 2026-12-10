@@ -1,6 +1,8 @@
 #include "actor/async/RemoteSession.h"
 #include "actor/async/AsyncActorShell.h"
 
+#include <exception>
+
 namespace uranus::actor::async {
     namespace detail {
         BaseRemoteCallOperate::BaseRemoteCallOperate(RemoteSession *sess)
@@ -21,7 +23,13 @@ namespace uranus::actor::async {
     }
 
     RemoteSession::~RemoteSession() {
-        cancel();
+        try {
+            cancel();
+        } catch (...) {
+            if (auto *pipeline = shell_->pipeline(); pipeline != nullptr) {
+                pipeline->fireException(std::current_exception());
+            }
+        }
     }
 
     void RemoteSession::cancel() {

@@ -1,6 +1,8 @@
 #include "actor/async/TickTimer.h"
 #include "actor/async/AsyncActorShell.h"
 
+#include <exception>
+
 namespace uranus::actor::async {
     TickTimer::TickTimer(AsyncActorShell *shell)
         : shell_(shell),
@@ -8,7 +10,13 @@ namespace uranus::actor::async {
     }
 
     TickTimer::~TickTimer() {
-        cancel();
+        try {
+            cancel();
+        } catch (...) {
+            if (auto *pipeline = shell_->pipeline(); pipeline != nullptr) {
+                pipeline->fireException(std::current_exception());
+            }
+        }
     }
 
     void TickTimer::cancel() {

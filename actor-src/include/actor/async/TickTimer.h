@@ -115,7 +115,7 @@ namespace uranus::actor::async {
 
             ~AsyncWaitOperate() override = default;
 
-            void cancel(const error_code ec) noexcept override {
+            void cancel(const error_code ec) override {
                 if (completed_)
                     return;
 
