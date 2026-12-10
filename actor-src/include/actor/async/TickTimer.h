@@ -24,36 +24,12 @@ namespace uranus::actor::async {
 
         template<asio::completion_handler_for<void(uint32_t, error_code)> Handler>
         class AsyncWaitOperate;
-
-        class ACTOR_API TickTimerService final : public execution_context::service {
-
-        public:
-            static execution_context::id id;
-
-            explicit TickTimerService(execution_context &owner);
-            ~TickTimerService() override;
-
-            template<asio::completion_handler_for<void(uint32_t, error_code)> Handler>
-            int64_t createOperate(TickTimer *timer, Handler &&handler);
-
-            bool cancel(int64_t oid, error_code ec = AsyncErrorCode::kOperationCanceled) noexcept;
-            bool onTimeout(int64_t oid, uint32_t tick, error_code ec);
-
-        private:
-            AsyncActorShell *shell() noexcept;
-            void shutdown() override;
-
-        private:
-            flat_hash_map<int64_t, unique_ptr<BaseAsyncWaitOperate>> operations_;
-        };
     }
 
     class ACTOR_API TickTimer final {
 
         template<asio::completion_handler_for<void(uint32_t, error_code)>>
         friend class detail::AsyncWaitOperate;
-
-        friend class detail::TickTimerService;
 
     public:
         explicit TickTimer(AsyncActorShell *shell);
@@ -63,12 +39,13 @@ namespace uranus::actor::async {
 
         template<asio::completion_token_for<void(uint32_t, error_code)> CompletionToken>
         auto asyncWait(const uint32_t tick, CompletionToken &&token) {
-            auto init = [this](asio::completion_handler_for<void(uint32_t, error_code)> auto handler, const uint32_t t) {
+            auto init = [this]<asio::completion_handler_for<void(uint32_t, error_code)> CompletionHandler>(
+                CompletionHandler handler,
+                const uint32_t t
+            ) {
                 assert(id_ < 0);
 
-                auto &service = asio::use_service<detail::TickTimerService>(*shell_);
-                const auto id = service.createOperate(this, std::move(handler));
-
+                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
                 if (id < 0)
                     throw std::runtime_error("Failed to allocate async operate ident");
 
@@ -81,12 +58,13 @@ namespace uranus::actor::async {
 
         template<asio::completion_token_for<void(uint32_t, error_code)> CompletionToken>
         auto asyncWaitAt(const uint32_t tick, CompletionToken &&token) {
-            auto init = [this](asio::completion_handler_for<void(uint32_t, error_code)> auto handler, const uint32_t t) {
+            auto init = [this]<asio::completion_handler_for<void(uint32_t, error_code)> CompletionHandler>(
+                CompletionHandler handler,
+                const uint32_t t
+            ) {
                 assert(id_ < 0);
 
-                auto &service = asio::use_service<detail::TickTimerService>(*shell_);
-                const auto id = service.createOperate(this, std::move(handler));
-
+                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
                 if (id < 0)
                     throw std::runtime_error("Failed to allocate async operate ident");
 
@@ -170,14 +148,5 @@ namespace uranus::actor::async {
             bool cancelled_;
             bool completed_;
         };
-
-        template<asio::completion_handler_for<void(uint32_t, error_code)> Handler>
-        int64_t TickTimerService::createOperate(TickTimer *timer, Handler &&handler) {
-            if (shell()->isTerminated())
-                return -1;
-
-            auto op = make_unique<AsyncWaitOperate<Handler>>(timer, std::move(handler));
-            return shell()->acquireOperateID();
-        }
     }
 }

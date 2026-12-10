@@ -1,8 +1,9 @@
 #pragma once
 
 #include "actor/AbstractActorShell.h"
+#include "actor/async/AsyncOperate.h"
 
-#include <absl/container/flat_hash_set.h>
+#include <absl/container/flat_hash_map.h>
 #include <asio/execution_context.hpp>
 #include <asio/execution/blocking.hpp>
 #include <asio/execution/context.hpp>
@@ -11,7 +12,7 @@
 
 namespace uranus::actor::async {
 
-    using absl::flat_hash_set;
+    using absl::flat_hash_map;
     using common::IdentAllocator;
     using asio::execution_context;
     using asio::execution::blocking_t;
@@ -24,8 +25,6 @@ namespace uranus::actor::async {
         class ACTOR_API AsyncContext final : public execution_context {
 
         public:
-            using execution_context::shutdown;
-
             AsyncContext() = delete;
 
             explicit AsyncContext(AsyncActorShell *shell) noexcept;
@@ -75,24 +74,14 @@ namespace uranus::actor::async {
         execution_context &get_execution_context();
         ExecutorAdapter get_executor() noexcept;
 
-        // template<class Operate, class ... Args>
-        // requires std::derived_from<Operate, AsyncOperate>
-        // int64_t createAsyncOpearte(Args &&... args);
-        //
-        // AsyncOperate *findAsyncOperate(int64_t id) const;
+        template<class Operate, class ... Args>
+        requires std::derived_from<Operate, AsyncOperate>
+        int64_t createAsyncOpearte(Args &&... args);
 
-        // void spawnCoroutine(Awaitable<void> coro);
-        //
-        // template<class Func>
-        // requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<void>>
-        // void spawnCoroutine(Func func);
-        //
-        // void emplaceCoroutineHandle(coroutine_handle<> handle);
-        // void eraseCoroutineHandle(coroutine_handle<> handle);
+        AsyncOperate *findAsyncOperate(int64_t id) const;
 
-        int64_t acquireOperateID();
-        void releaseOperateID(int64_t id);
-        void discardOperateID(int64_t id);
+        void releaseAsyncOperate(int64_t id);
+        void discardAsyncOperate(int64_t id);
         void recycleOperateID(int64_t id);
 
     protected:
@@ -104,45 +93,9 @@ namespace uranus::actor::async {
         AsyncContext asyncCtx_;
 
         IdentAllocator<int64_t, false> idAlloc_;
-        flat_hash_set<int64_t> usings_;
-        flat_hash_set<int64_t> discards_;
-
-        // flat_hash_set<coroutine_handle<>> coros_;
+        flat_hash_map<int64_t, unique_ptr<AsyncOperate>> operates_;
     };
 
-    // template<class Operate, class... Args>
-    // requires std::derived_from<Operate, AsyncOperate>
-    // int64_t AsyncActorShell::createAsyncOpearte(Args &&...args) {
-    //     if (isTerminated())
-    //         return -1;
-    //
-    //     auto op = make_unique<Operate>(std::forward<Args>(args)...);
-    //
-    //     const auto id = idAlloc_.acquireID();
-    //     const auto [_, res] = operateMap_.try_emplace(id, std::move(op));
-    //
-    //     return res ? id : -1;
-    // }
-
-    // template<class Func>
-    // requires std::invocable<Func &> && std::same_as<std::invoke_result_t<Func &>, Awaitable<void>>
-    // void AsyncActorShell::spawnCoroutine(Func func) {
-    //     if (!this->inLoopThread()) {
-    //         this->runInThread([this, func = std::move(func)]() mutable {
-    //             this->spawnCoroutine(std::move(func));
-    //         });
-    //         return;
-    //     }
-    //
-    //     if (this->isTerminated())
-    //         return;
-    //
-    //     auto transform = [](Func callable) static -> Awaitable<> {
-    //         co_await std::invoke(callable);
-    //     };
-    //
-    //     this->spawnCoroutine(transform(std::move(func)));
-    // }
     template<class Func>
     void AsyncActorShell::ExecutorAdapter::execute(Func &&func) const {
         if (shell_ == nullptr)
@@ -155,6 +108,18 @@ namespace uranus::actor::async {
 
         shell_->runInThread(std::forward<Func>(func));
     }
-}
 
-// #include "actor/async/internal/Awaitable.inl"
+    template<class Operate, class ... Args>
+    requires std::derived_from<Operate, AsyncOperate>
+    int64_t AsyncActorShell::createAsyncOpearte(Args &&...args) {
+        if (isTerminated())
+            return -1;
+
+        auto op = make_unique<Operate>(std::forward<Args>(args)...);
+
+        const auto id = idAlloc_.acquireID();
+        const auto [_, res] = operates_.try_emplace(id, std::move(op));
+
+        return res ? id : -1;
+    }
+}

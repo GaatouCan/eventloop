@@ -1,95 +1,7 @@
 #include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncErrorCode.h"
-#include "actor/async/TickTimer.h"
 
 namespace uranus::actor::async {
-    // namespace {
-    //     class Detached;
-    //
-    //     class DetachedPromise final {
-    //
-    //     public:
-    //         struct InitialAwaiter final {
-    //             [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-    //             bool await_suspend(coroutine_handle<DetachedPromise> handle);
-    //             constexpr void await_resume() const noexcept {}
-    //         };
-    //
-    //         struct FinalAwaiter final {
-    //             [[nodiscard]] constexpr bool await_ready() const noexcept { return false; }
-    //             bool await_suspend(coroutine_handle<DetachedPromise> handle) noexcept;
-    //             constexpr void await_resume() const noexcept {}
-    //         };
-    //
-    //         DetachedPromise() = delete;
-    //
-    //         template<class T = void>
-    //         DetachedPromise(AsyncActorShell *shell, Awaitable<T> &)
-    //             : shell_(shell) {
-    //         }
-    //
-    //         Detached get_return_object() noexcept;
-    //
-    //         constexpr InitialAwaiter initial_suspend() noexcept { return {}; }
-    //         constexpr FinalAwaiter final_suspend() noexcept { return {}; }
-    //
-    //         constexpr void return_void() noexcept {}
-    //         void unhandled_exception() noexcept;
-    //
-    //         template<class U>
-    //         constexpr Awaitable<U> &await_transform(Awaitable<U> &awaitable) noexcept {
-    //             return awaitable;
-    //         }
-    //
-    //         template<class U>
-    //         constexpr Awaitable<U> &&await_transform(Awaitable<U> &&awaitable) noexcept {
-    //             return std::move(awaitable);
-    //         }
-    //
-    //     public:
-    //         AsyncActorShell *shell_;
-    //         coroutine_handle<> continuation_;
-    //     };
-    //
-    //     class Detached final {
-    //
-    //     public:
-    //         using promise_type = DetachedPromise;
-    //
-    //         Detached() = delete;
-    //
-    //         explicit constexpr Detached(coroutine_handle<promise_type> coro) noexcept
-    //             : coro_(coro) {
-    //         }
-    //
-    //     private:
-    //         coroutine_handle<promise_type> coro_;
-    //     };
-    //
-    //     bool DetachedPromise::InitialAwaiter::await_suspend(coroutine_handle<DetachedPromise> handle) {
-    //         handle.promise().shell_->emplaceCoroutineHandle(handle);
-    //         return false;
-    //     }
-    //
-    //     bool DetachedPromise::FinalAwaiter::await_suspend(coroutine_handle<DetachedPromise> handle) noexcept {
-    //         handle.promise().shell_->eraseCoroutineHandle(handle);
-    //         return false;
-    //     }
-    //
-    //     Detached DetachedPromise::get_return_object() noexcept {
-    //         return Detached{coroutine_handle<DetachedPromise>::from_promise(*this)};
-    //     }
-    //
-    //     void DetachedPromise::unhandled_exception() noexcept {
-    //         shell_->pipeline()->fireException(std::current_exception());
-    //     }
-    // }
-
-    // AsyncActorShell::ExecutorAdapter::ExecutorAdapter() noexcept
-    //     : shell_(nullptr),
-    //       enqueue_(false) {
-    // }
-
     AsyncActorShell::AsyncContext::AsyncContext(AsyncActorShell *shell) noexcept
         : shell_(shell) {
     }
@@ -172,42 +84,10 @@ namespace uranus::actor::async {
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id),
           asyncCtx_(this) {
-        // asio::make_service<detail::TickTimerService>(*this);
-        // asio::make_service<RemoteSessionService>(*this);
     }
 
     AsyncActorShell::~AsyncActorShell() {
     }
-
-    // void AsyncActorShell::spawnCoroutine(Awaitable<> coro) {
-    //     if (!inLoopThread()) {
-    //         runInThread([this, coro = std::move(coro)]() mutable {
-    //             spawnCoroutine(std::move(coro));
-    //         });
-    //         return;
-    //     }
-    //
-    //     if (isTerminated())
-    //         return;
-    //
-    //     auto launch = [](AsyncActorShell *, Awaitable<> await) static -> Detached {
-    //         co_await std::move(await);
-    //     };
-    //
-    //     try {
-    //         [[maybe_unused]] auto detached = launch(this, std::move(coro));
-    //     } catch (...) {
-    //         pipeline()->fireException(std::current_exception());
-    //     }
-    // }
-    //
-    // void AsyncActorShell::emplaceCoroutineHandle(coroutine_handle<> handle) {
-    //     coros_.emplace(handle);
-    // }
-    //
-    // void AsyncActorShell::eraseCoroutineHandle(const coroutine_handle<> handle) {
-    //     coros_.erase(handle);
-    // }
 
     execution_context &AsyncActorShell::get_execution_context() {
         return asyncCtx_;
@@ -217,36 +97,34 @@ namespace uranus::actor::async {
         return ExecutorAdapter(this);
     }
 
-    int64_t AsyncActorShell::acquireOperateID() {
-        if (isTerminated())
-            return -1;
-
-        const auto id = idAlloc_.acquireID();
-        const auto [_, res] = usings_.emplace(id);
-
-        return res ? id : -1;
+    AsyncOperate *AsyncActorShell::findAsyncOperate(int64_t id) const {
+        const auto it = operates_.find(id);
+        return it != operates_.end() ? it->second.get() : nullptr;
     }
 
-    void AsyncActorShell::releaseOperateID(const int64_t id) {
-        if (usings_.erase(id) > 0) {
-            idAlloc_.recycleID(id);
-        }
+    void AsyncActorShell::releaseAsyncOperate(const int64_t id) {
+        const auto count = operates_.erase(id);
+
+        assert(idAlloc_.isInUsing(id));
+        assert(count > 0);
+
+        idAlloc_.releaseID(id);
     }
 
-    void AsyncActorShell::discardOperateID(const int64_t id) {
-        if (usings_.erase(id) > 0) {
-            discards_.insert(id);
-        }
+    void AsyncActorShell::discardAsyncOperate(const int64_t id) {
+        const auto count = operates_.erase(id);
+
+        assert(idAlloc_.isInUsing(id));
+        assert(count > 0);
+
+        idAlloc_.discardID(id);
     }
 
     void AsyncActorShell::recycleOperateID(const int64_t id) {
-        if (discards_.erase(id) > 0) {
-            idAlloc_.recycleID(id);
-        }
+        idAlloc_.recycleID(id);
     }
 
     void AsyncActorShell::dispose() {
-        asyncCtx_.shutdown();
         AbstractActorShell::dispose();
     }
 

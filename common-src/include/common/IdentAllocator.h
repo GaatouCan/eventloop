@@ -33,6 +33,8 @@ namespace uranus::common {
 
         Type usage() const;
 
+        [[nodiscard]] bool isInUsing(Type id) const;
+
     private:
         const Type start_;
 
@@ -204,5 +206,16 @@ namespace uranus::common {
             return usings_.size();
         }
         return usings_.size();
+    }
+
+    template<class Type, bool bConcurrent>
+    requires (std::integral<Type> && !std::same_as<std::remove_cv_t<Type>, bool>)
+    bool IdentAllocator<Type, bConcurrent>::isInUsing(Type id) const {
+        if constexpr (bConcurrent) {
+            std::shared_lock lock{mtx_};
+            return usings_.contains(id);
+        } else {
+            return usings_.contains(id);
+        }
     }
 }
