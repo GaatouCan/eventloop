@@ -34,4 +34,3 @@ namespace uranus::actor {
 #define GAMEWORLD_MODULE(module) \
     DISABLE_COPY_MOVE(module) \
     [[nodiscard]] constexpr const char *name() const noexcept override { return #module; }
-    

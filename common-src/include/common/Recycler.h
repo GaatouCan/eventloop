@@ -41,7 +41,7 @@ namespace uranus::common {
             using Type = kClearType<T>;
 
             Recycler<Type> *const recycler;
-            std::stack<RecyclerElement<Type>, vector<RecyclerElement<Type>>> stack;
+            std::stack<RecyclerElement<Type>, vector<RecyclerElement<Type>>> element;
             std::thread::id tid;
             int64_t usage;
 
@@ -145,7 +145,7 @@ namespace uranus::common {
               usage(0) {
             for (auto idx = recycler->minCapacity_; idx > 0; --idx) {
                 auto *elem = recycler->create(RecyclerHandle<Type>(recycler));
-                stack.push({ elem, ElementDeleter<T>{} });
+                element.push({ elem, ElementDeleter<T>{} });
             }
 
             recycler->insertThread(tid);
@@ -217,7 +217,7 @@ namespace uranus::common {
     requires std::derived_from<T, Recyclable>
     Recycler<T>::Type *Recycler<T>::acquire() {
         auto &data = detail::ThreadLocalData<Type>::instance(this);
-        if (data.stack.empty()) {
+        if (data.element.empty()) {
             if (auto *weak = this->getThreadQueue(data.tid); weak != nullptr && weak->size_approx() > 0) {
                 vector<detail::RecyclerElement<Type>> bulk(16);
 
@@ -230,15 +230,15 @@ namespace uranus::common {
                     data.usage -= static_cast<int64_t>(num);
 
                     while (num-- > 0) {
-                        data.stack.push(std::move(bulk[num]));
+                        data.element.push(std::move(bulk[num]));
                     }
                 }
             }
         }
 
-        if (!data.stack.empty()) {
-            auto *elem = data.stack.top().release();
-            data.stack.pop();
+        if (!data.element.empty()) {
+            auto *elem = data.element.top().release();
+            data.element.pop();
 
             ++data.usage;
             elem->initial();
@@ -276,7 +276,7 @@ namespace uranus::common {
 
         if (tid == std::this_thread::get_id()) {
             auto &data = detail::ThreadLocalData<Type>::instance(this);
-            data.stack.push(std::move(elem));
+            data.element.push(std::move(elem));
             --data.usage;
             return;
         }
@@ -289,7 +289,7 @@ namespace uranus::common {
     void Recycler<T>::shrink() {
         auto &data = detail::ThreadLocalData<Type>::instance(this);
 
-        const size_t idle  = data.stack.size();
+        const size_t idle  = data.element.size();
         const size_t total = data.usage + idle;
 
         if (idle < halfCollect_)
@@ -309,8 +309,8 @@ namespace uranus::common {
         if (num <= 0)
             return;
 
-        while (num-- > 0 && !data.stack.empty()) {
-            data.stack.pop();
+        while (num-- > 0 && !data.element.empty()) {
+            data.element.pop();
         }
     }
 
