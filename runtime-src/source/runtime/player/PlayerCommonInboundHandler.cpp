@@ -83,9 +83,9 @@ namespace uranus::runtime {
             return;
 
         auto *mgr = GET_MODULE(shell, PlayerManager);
-        timer_ = make_unique<TickTimer>(shell);
+        timer_ = make_unique<default_token::as_default_on_t<TickTimer<>>>(shell);
         co_spawn(shell->get_executor(), [this, mgr, pid] -> awaitable<void> {
-            const auto [ec, tick] = co_await timer_->asyncWait(5 * 100, asio::as_tuple(use_awaitable));
+            const auto [ec, tick] = co_await timer_->asyncWait(5 * 100);
             if (ec) {
                 co_return;
             }

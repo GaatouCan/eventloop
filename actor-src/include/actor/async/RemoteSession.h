@@ -4,20 +4,9 @@
 #include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncOperate.h"
 
-#include <memory>
-#include <utility>
-#include <absl/container/flat_hash_map.h>
-
-
 namespace uranus::actor::async {
 
-    using std::unique_ptr;
-    using std::make_unique;
-    using absl::flat_hash_map;
     using PackageUnique = Package::PackageUnique;
-
-    class AsyncActorShell;
-    class RemoteSession;
 
     namespace detail {
 
@@ -25,83 +14,48 @@ namespace uranus::actor::async {
 
         template<asio::completion_handler_for<void(error_code, PackageUnique)> Handler>
         class RemoteCallOperate;
-    }
 
-    class ACTOR_API RemoteSession final {
+        class ACTOR_API BaseRemoteSession {
 
-        template<asio::completion_handler_for<void(error_code, PackageUnique)> >
-        friend class detail::RemoteCallOperate;
+            template<asio::completion_handler_for<void(error_code, PackageUnique)> >
+            friend class RemoteCallOperate;
 
-    public:
-        explicit RemoteSession(AsyncActorShell *shell);
-        ~RemoteSession();
+        public:
+            BaseRemoteSession() = delete;
 
-        DISABLE_COPY_MOVE(RemoteSession)
+            explicit BaseRemoteSession(AsyncActorShell *shell);
+            virtual ~BaseRemoteSession();
 
-        template<asio::completion_token_for<void(error_code, PackageUnique)> CompletionToken>
-        auto remoteCall(int flag, int64_t target, PackageUnique &&req, CompletionToken &&token) {
-            auto init = [this]<asio::completion_handler_for<void(error_code, PackageUnique)> CompletionHandler>(
-                CompletionHandler handler,
-                const int f,
-                const int64_t t,
-                PackageUnique &&r
-            ) {
-                assert(id_ < 0);
+            DISABLE_COPY_MOVE(BaseRemoteSession)
 
-                const auto id = shell_->createAsyncOpearte<detail::RemoteCallOperate<CompletionHandler>>(this, std::move(handler));
-                if (id < 0)
-                    throw std::runtime_error("Failed to allocate async operate ident");
+            void cancel();
 
-                id_ = id;
-                if (const auto ec = shell_->sendRequest(f, t, id, std::move(r))) {
-                    auto *shell = shell_;
-                    auto *op = shell_->findAsyncOperate(id);
+        protected:
+            AsyncActorShell *const shell_;
+            int64_t id_;
+        };
 
-                    assert(op != nullptr);
-                    assert(dynamic_cast<detail::BaseRemoteCallOperate *>(op));
-
-                    op->cancel(ec);
-                    shell->releaseAsyncOperate(id);
-
-                    return;
-                }
-
-                shell_->expiresAfter(30 * 100, id);
-            };
-
-            return asio::async_initiate<CompletionToken, void(error_code, PackageUnique)>(init, token, flag, target, std::move(req));
-        }
-
-        void cancel();
-
-    private:
-        AsyncActorShell *const shell_;
-        int64_t id_;
-    };
-
-    namespace detail {
         class ACTOR_API BaseRemoteCallOperate : public AsyncOperate {
 
-            friend class uranus::actor::async::RemoteSession;
-            friend class RemoteSessionService;
+            friend class BaseRemoteSession;
 
         public:
             BaseRemoteCallOperate() = delete;
 
-            explicit BaseRemoteCallOperate(RemoteSession *sess);
+            explicit BaseRemoteCallOperate(BaseRemoteSession *sess);
             ~BaseRemoteCallOperate() override;
 
             void operator()(error_code ec, PackageUnique response);
             virtual void dispatch(error_code ec, PackageUnique response) = 0;
 
         protected:
-            RemoteSession *sess_;
+            BaseRemoteSession *sess_;
         };
 
         template<asio::completion_handler_for<void(error_code, PackageUnique)> Handler>
         class RemoteCallOperate final : public BaseRemoteCallOperate {
         public:
-            RemoteCallOperate(RemoteSession *sess, Handler &&handler)
+            RemoteCallOperate(BaseRemoteSession *sess, Handler &&handler)
                 : BaseRemoteCallOperate(sess),
                   handler_(std::move(handler)),
                   cancelled_(false),
@@ -147,4 +101,66 @@ namespace uranus::actor::async {
             bool completed_;
         };
     }
+
+    template<typename Executor = AsyncActorShell::ExecutorAdapter>
+    class RemoteSession final : public detail::BaseRemoteSession {
+
+    public:
+        using executor_type = Executor;
+
+        template <typename Other>
+        struct rebind_executor
+        {
+            using other = RemoteSession<Other>;
+        };
+
+        explicit RemoteSession(AsyncActorShell *shell)
+            : BaseRemoteSession(shell) {
+
+        }
+
+        ~RemoteSession() override {
+
+        }
+
+        DISABLE_COPY_MOVE(RemoteSession)
+
+        [[nodiscard]] executor_type get_executor() const noexcept {
+            return executor_type{shell_->get_executor()};
+        }
+
+        template<asio::completion_token_for<void(error_code, PackageUnique)> CompletionToken = asio::default_completion_token_t<executor_type>>
+        auto remoteCall(int flag, int64_t target, PackageUnique &&req, CompletionToken &&token = asio::default_completion_token_t<executor_type>{}) {
+            auto init = [this]<asio::completion_handler_for<void(error_code, PackageUnique)> CompletionHandler>(
+                CompletionHandler handler,
+                const int f,
+                const int64_t t,
+                PackageUnique &&r
+            ) {
+                assert(id_ < 0);
+
+                const auto id = shell_->createAsyncOpearte<detail::RemoteCallOperate<CompletionHandler>>(this, std::move(handler));
+                if (id < 0)
+                    throw std::runtime_error("Failed to allocate async operate ident");
+
+                id_ = id;
+                if (const auto ec = shell_->sendRequest(f, t, id, std::move(r))) {
+                    auto *shell = shell_;
+                    auto *op = shell_->findAsyncOperate(id);
+
+                    assert(op != nullptr);
+                    assert(dynamic_cast<detail::BaseRemoteCallOperate *>(op));
+
+                    op->cancel(ec);
+                    shell->releaseAsyncOperate(id);
+
+                    return;
+                }
+
+                shell_->expiresAfter(30 * 100, id);
+            };
+
+            return asio::async_initiate<CompletionToken, void(error_code, PackageUnique)>(init, token, flag, target, std::move(req));
+        }
+    };
 }

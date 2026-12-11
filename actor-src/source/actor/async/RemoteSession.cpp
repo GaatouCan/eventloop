@@ -1,30 +1,16 @@
 #include "actor/async/RemoteSession.h"
-#include "actor/async/AsyncActorShell.h"
 
-namespace uranus::actor::async {
-    namespace detail {
-        BaseRemoteCallOperate::BaseRemoteCallOperate(RemoteSession *sess)
-            : sess_(sess) {
-        }
-
-        BaseRemoteCallOperate::~BaseRemoteCallOperate() {
-        }
-
-        void BaseRemoteCallOperate::operator()(const error_code ec, PackageUnique response) {
-            this->dispatch(ec, std::move(response));
-        }
-    }
-
-    RemoteSession::RemoteSession(AsyncActorShell *shell)
+namespace uranus::actor::async::detail {
+    BaseRemoteSession::BaseRemoteSession(AsyncActorShell *shell)
         : shell_(shell),
           id_(-1) {
     }
 
-    RemoteSession::~RemoteSession() {
+    BaseRemoteSession::~BaseRemoteSession() {
         cancel();
     }
 
-    void RemoteSession::cancel() {
+    void BaseRemoteSession::cancel() {
         if (id_ < 0)
             return;
 
@@ -34,11 +20,22 @@ namespace uranus::actor::async {
         if (temp == nullptr)
             return;
 
-        auto *op = dynamic_cast<detail::BaseRemoteCallOperate *>(temp);
+        auto *op = dynamic_cast<BaseRemoteCallOperate *>(temp);
         if (op == nullptr)
             return;
 
         op->sess_ = nullptr;
         op->cancel(AsyncErrorCode::kOperationCanceled);
+    }
+
+    BaseRemoteCallOperate::BaseRemoteCallOperate(BaseRemoteSession *sess)
+        : sess_(sess) {
+    }
+
+    BaseRemoteCallOperate::~BaseRemoteCallOperate() {
+    }
+
+    void BaseRemoteCallOperate::operator()(const error_code ec, PackageUnique response) {
+        this->dispatch(ec, std::move(response));
     }
 }

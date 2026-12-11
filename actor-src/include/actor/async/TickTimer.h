@@ -4,108 +4,55 @@
 #include "actor/async/AsyncErrorCode.h"
 #include "actor/async/AsyncOperate.h"
 
-#include <memory>
-#include <utility>
-#include <absl/container/flat_hash_map.h>
-
-
 namespace uranus::actor::async {
-
-    using std::unique_ptr;
-    using std::make_unique;
-    using absl::flat_hash_map;
-
-    class AsyncActorShell;
-    class TickTimer;
-
     namespace detail {
 
         class BaseAsyncWaitOperate;
 
         template<asio::completion_handler_for<void(error_code, uint32_t)> Handler>
         class AsyncWaitOperate;
-    }
 
-    class ACTOR_API TickTimer final {
+        class ACTOR_API BaseTickTimer {
 
-        template<asio::completion_handler_for<void(error_code, uint32_t)>>
-        friend class detail::AsyncWaitOperate;
+            template<asio::completion_handler_for<void(error_code, uint32_t)>>
+            friend class AsyncWaitOperate;
 
-    public:
-        explicit TickTimer(AsyncActorShell *shell);
-        ~TickTimer();
+        public:
+            BaseTickTimer() = delete;
 
-        DISABLE_COPY_MOVE(TickTimer)
+            explicit BaseTickTimer(AsyncActorShell *shell);
+            virtual ~BaseTickTimer();
 
-        template<asio::completion_token_for<void(error_code, uint32_t)> CompletionToken>
-        auto asyncWait(const uint32_t tick, CompletionToken &&token) {
-            auto init = [this]<asio::completion_handler_for<void(error_code, uint32_t)> CompletionHandler>(
-                CompletionHandler handler,
-                const uint32_t t
-            ) {
-                assert(id_ < 0);
+            DISABLE_COPY_MOVE(BaseTickTimer)
 
-                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
-                if (id < 0)
-                    throw std::runtime_error("Failed to allocate async operate ident");
+            void cancel();
 
-                id_ = id;
-                shell_->expiresAfter(t, id_);
-            };
-
-            return asio::async_initiate<CompletionToken, void(error_code, uint32_t)>(init, token, tick);
-        }
-
-        template<asio::completion_token_for<void(error_code, uint32_t)> CompletionToken>
-        auto asyncWaitAt(const uint32_t tick, CompletionToken &&token) {
-            auto init = [this]<asio::completion_handler_for<void(error_code, uint32_t)> CompletionHandler>(
-                CompletionHandler handler,
-                const uint32_t t
-            ) {
-                assert(id_ < 0);
-
-                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
-                if (id < 0)
-                    throw std::runtime_error("Failed to allocate async operate ident");
-
-                id_ = id;
-                shell_->expiresAt(t, id_);
-            };
-
-            return asio::async_initiate<CompletionToken, void(error_code, uint32_t)>(init, token, tick);
-        }
-
-        void cancel();
-
-    private:
-        AsyncActorShell *const shell_;
-        int64_t id_;
-    };
-
-    namespace detail {
+        protected:
+            AsyncActorShell *const shell_;
+            int64_t id_;
+        };
 
         class ACTOR_API BaseAsyncWaitOperate : public AsyncOperate {
 
-            friend class uranus::actor::async::TickTimer;
-            friend class TickTimerService;
+            friend class BaseTickTimer;
 
         public:
             BaseAsyncWaitOperate() = delete;
 
-            explicit BaseAsyncWaitOperate(TickTimer *timer);
+            explicit BaseAsyncWaitOperate(BaseTickTimer *timer);
             ~BaseAsyncWaitOperate() override;
 
             void operator()(error_code ec, uint32_t tick);
             virtual void dispatch(error_code ec, uint32_t tick) = 0;
 
         protected:
-            TickTimer *timer_;
+            BaseTickTimer *timer_;
         };
 
         template<asio::completion_handler_for<void(error_code, uint32_t)> Handler>
         class AsyncWaitOperate final : public BaseAsyncWaitOperate {
         public:
-            AsyncWaitOperate(TickTimer *timer, Handler &&handler)
+            AsyncWaitOperate(BaseTickTimer *timer, Handler &&handler)
                 : BaseAsyncWaitOperate(timer),
                   handler_(std::move(handler)),
                   cancelled_(false),
@@ -152,4 +99,67 @@ namespace uranus::actor::async {
             bool completed_;
         };
     }
+
+    template<typename Executor = AsyncActorShell::ExecutorAdapter>
+    class TickTimer final : public detail::BaseTickTimer {
+    public:
+        using executor_type = Executor;
+
+        template <typename Other>
+        struct rebind_executor
+        {
+            using other = TickTimer<Other>;
+        };
+
+        explicit TickTimer(AsyncActorShell *shell)
+            : BaseTickTimer(shell) {
+
+        }
+
+        ~TickTimer() override = default;
+
+        DISABLE_COPY_MOVE(TickTimer)
+
+        [[nodiscard]] executor_type get_executor() const noexcept {
+            return executor_type{shell_->get_executor()};
+        }
+
+        template<asio::completion_token_for<void(error_code, uint32_t)> CompletionToken = asio::default_completion_token_t<executor_type>>
+        auto asyncWait(const uint32_t tick, CompletionToken &&token = asio::default_completion_token_t<executor_type>{}) {
+            auto init = [this]<asio::completion_handler_for<void(error_code, uint32_t)> CompletionHandler>(
+                CompletionHandler handler,
+                const uint32_t t
+            ) {
+                assert(id_ < 0);
+
+                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
+                if (id < 0)
+                    throw std::runtime_error("Failed to allocate async operate ident");
+
+                id_ = id;
+                shell_->expiresAfter(t, id_);
+            };
+
+            return asio::async_initiate<CompletionToken, void(error_code, uint32_t)>(init, token, tick);
+        }
+
+        template<asio::completion_token_for<void(error_code, uint32_t)> CompletionToken = asio::default_completion_token_t<executor_type>>
+        auto asyncWaitAt(const uint32_t tick, CompletionToken &&token = asio::default_completion_token_t<executor_type>{}) {
+            auto init = [this]<asio::completion_handler_for<void(error_code, uint32_t)> CompletionHandler>(
+                CompletionHandler handler,
+                const uint32_t t
+            ) {
+                assert(id_ < 0);
+
+                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
+                if (id < 0)
+                    throw std::runtime_error("Failed to allocate async operate ident");
+
+                id_ = id;
+                shell_->expiresAt(t, id_);
+            };
+
+            return asio::async_initiate<CompletionToken, void(error_code, uint32_t)>(init, token, tick);
+        }
+    };
 }

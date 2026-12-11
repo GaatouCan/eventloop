@@ -1,17 +1,16 @@
 #include "actor/async/TickTimer.h"
-#include "actor/async/AsyncActorShell.h"
 
-namespace uranus::actor::async {
-    TickTimer::TickTimer(AsyncActorShell *shell)
+namespace uranus::actor::async::detail {
+    BaseTickTimer::BaseTickTimer(AsyncActorShell *shell)
         : shell_(shell),
           id_(-1) {
     }
 
-    TickTimer::~TickTimer() {
+    BaseTickTimer::~BaseTickTimer() {
         cancel();
     }
 
-    void TickTimer::cancel() {
+    void BaseTickTimer::cancel() {
         if (id_ < 0)
             return;
 
@@ -29,16 +28,14 @@ namespace uranus::actor::async {
         op->cancel(AsyncErrorCode::kOperationCanceled);
     }
 
-    namespace detail {
-        BaseAsyncWaitOperate::BaseAsyncWaitOperate(TickTimer *timer)
-            : timer_(timer) {
-        }
+    BaseAsyncWaitOperate::BaseAsyncWaitOperate(BaseTickTimer *timer)
+        : timer_(timer) {
+    }
 
-        BaseAsyncWaitOperate::~BaseAsyncWaitOperate() {
-        }
+    BaseAsyncWaitOperate::~BaseAsyncWaitOperate() {
+    }
 
-        void BaseAsyncWaitOperate::operator()(const error_code ec, const uint32_t tick) {
-            this->dispatch(ec, tick);
-        }
+    void BaseAsyncWaitOperate::operator()(const error_code ec, const uint32_t tick) {
+        this->dispatch(ec, tick);
     }
 }

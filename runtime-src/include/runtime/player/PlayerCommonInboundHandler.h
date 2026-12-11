@@ -22,6 +22,7 @@ namespace uranus::runtime {
     using actor::player::PlayerShellHandlerContext;
     using actor::ActorShellHandlerContext;
     using actor::async::TickTimer;
+    using network::default_token;
 
     class RUNTIME_API PlayerCommonInboundHandler final : public PlayerShellInboundHandler {
 
@@ -44,6 +45,6 @@ namespace uranus::runtime {
         void caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept override;
 
     private:
-        unique_ptr<TickTimer> timer_;
+        unique_ptr<default_token::as_default_on_t<TickTimer<>>> timer_;
     };
 }
