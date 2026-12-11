@@ -9,4 +9,9 @@ namespace uranus::actor::service {
     }
 
     BaseService::~BaseService() = default;
+
+    async::AsyncActorShell::ExecutorAdapter BaseService::get_executor() const noexcept {
+        auto *shell = dynamic_cast<async::AsyncActorShell *>(this->getContext());
+        return shell->get_executor();
+    }
 }
