@@ -1,7 +1,5 @@
 #pragma once
 
-#include "pipeline/AbstractHandlerContext.h"
-
 namespace uranus::pipeline {
     template<PipelineHandlerType T>
     AbstractHandlerContext<T>::AbstractHandlerContext(AbstractPipeline<T> *pipeline)
