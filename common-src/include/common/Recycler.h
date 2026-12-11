@@ -2,7 +2,6 @@
 
 #include "common/BaseRecycler.h"
 #include "common/Recyclable.h"
-#include "common/RecyclerHandle.h"
 
 #include <common/ConcurrentQueue.h>
 #include <common/noncopy.h>
@@ -21,14 +20,13 @@ namespace uranus::common {
     using std::shared_mutex;
     using std::unique_lock;
     using std::shared_lock;
+    using std::atomic_flag;
     using absl::flat_hash_map;
+    using ThreadID = std::thread::id;
 
     template<class T>
     requires std::derived_from<T, Recyclable>
     class Recycler;
-
-    template<class U>
-    class RecyclerHandle;
 
     namespace detail {
         template<class T>
@@ -55,6 +53,29 @@ namespace uranus::common {
             static ThreadLocalData &instance(Recycler<Type> *recycler);
         };
     }
+
+    template<class T>
+    class RecyclerHandle final {
+
+    public:
+        RecyclerHandle() = delete;
+
+        explicit RecyclerHandle(BaseRecycler *recycler);
+
+        RecyclerHandle(const RecyclerHandle &rhs);
+        RecyclerHandle(RecyclerHandle &&rhs) noexcept;
+
+        RecyclerHandle &operator=(const RecyclerHandle &) = delete;
+        RecyclerHandle &operator=(RecyclerHandle &&) noexcept = delete;
+
+        void initial();
+        void recycle(T *ptr);
+
+    private:
+        BaseRecycler * const owner_;
+        const ThreadID tid_;
+        atomic_flag flag_;
+    };
 
     template<class T>
     requires std::derived_from<T, Recyclable>
@@ -131,11 +152,7 @@ namespace uranus::common {
         double collectThreshold_;
         double collectRate_;
     };
-}
 
-#include "common/internal/RecyclerHandle.inl"
-
-namespace uranus::common {
     namespace detail {
         template<class T>
         requires std::derived_from<T, Recyclable>
@@ -165,6 +182,44 @@ namespace uranus::common {
             thread_local ThreadLocalData inst(recycler);
             return inst;
         }
+    }
+
+    template<class T>
+    RecyclerHandle<T>::RecyclerHandle(BaseRecycler *recycler)
+        : owner_(recycler),
+          tid_(std::this_thread::get_id()) {
+        static_assert(std::derived_from<T, Recyclable>);
+    }
+
+    template<class T>
+    RecyclerHandle<T>::RecyclerHandle(const RecyclerHandle &rhs)
+        : owner_(rhs.owner_),
+          tid_(rhs.tid_) {
+    }
+
+    template<class T>
+    RecyclerHandle<T>::RecyclerHandle(RecyclerHandle &&rhs) noexcept
+        : owner_(rhs.owner_),
+          tid_(rhs.tid_) {
+
+    }
+
+    template<class T>
+    void RecyclerHandle<T>::initial() {
+        flag_.clear(std::memory_order_release);
+    }
+
+    template<class T>
+    void RecyclerHandle<T>::recycle(T *ptr) {
+        if (flag_.test_and_set(std::memory_order_acq_rel))
+            return;
+
+        if (owner_ != nullptr) {
+            static_cast<Recycler<T> *>(owner_)->recycle(tid_, ptr);
+            return;
+        }
+
+        delete ptr;
     }
 
     template<class T>

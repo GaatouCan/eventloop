@@ -3,8 +3,7 @@
 #include "actor/actor.export.h"
 
 #include <common/BufferHeap.h>
-#include <common/Recyclable.h>
-#include <common/RecyclerHandle.h>
+#include <common/Recycler.h>
 #include <network/Message.h>
 
 #include <string>

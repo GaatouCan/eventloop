@@ -21,4 +21,4 @@ namespace uranus::pipeline {
     };
 }
 
-#include "pipeline/internal/AbstractHandlerContext.inl"
+#include "pipeline/internal/AbstractHandlerContext.inl" // IWYU pragma: keep
