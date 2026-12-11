@@ -48,6 +48,11 @@ target_link_libraries(runtime PUBLIC spdlog::spdlog)
 target_link_libraries(runtime PUBLIC yaml-cpp::yaml-cpp)
 target_link_libraries(runtime PUBLIC absl::flags absl::flags_parse)
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # GCC 编译器
+    target_compile_options(runtime PUBLIC $<$<CXX_COMPILER_ID:GNU>:--param=destructive-interference-size=64>)
+endif()
+
 set_target_properties(runtime PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(runtime PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 set_target_properties(runtime PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output/lib)
