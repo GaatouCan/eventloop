@@ -21,7 +21,6 @@ namespace uranus::actor {
 
     class GameWorld;
     class DataAsset;
-    // class ActorShellObject;
 
     class ACTOR_API AbstractActorShell : public ActorShell,
                                          public DefaultAttributeMap,
