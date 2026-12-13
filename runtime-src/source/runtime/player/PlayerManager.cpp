@@ -4,7 +4,7 @@
 #include "runtime/config/ConfigManager.h"
 
 #include <actor/ActorCommonInboundHandler.h>
-#include <actor/async/AsyncInboundHandler.h>
+#include <actor/async/AsyncInboundAdapter.h>
 #include <actor/player/PlayerChannel.h>
 #include <common/utils.h>
 
@@ -18,7 +18,7 @@ namespace uranus::runtime {
     using actor::player::kInvalidPlayerID;
     using actor::ActorShellHandler;
     using actor::ActorCommonInboundHandler;
-    using actor::async::AsyncInboundHandler;
+    using actor::async::AsyncInboundAdapter;
 
     namespace fs = std::filesystem;
 
