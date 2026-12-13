@@ -20,19 +20,29 @@ namespace uranus::actor {
     using ActorTask = AnyInvocable<void(BaseActor *)>;
 
     enum class EnvelopeType {
+        /** 无效类型 **/
         kInvalid        = 0,
 
+        /** 在 Shell 中执行的无参任务 **/
         kRunnable       = 1,
+        /** 接收 Actor 指针的任务 **/
         kActorTask      = 2,
 
+        /** 周期性 Tick 通知 **/
         kRepeated       = 3,
+        /** 定时器到期或异步操作超时通知 **/
         kTimeout        = 4,
 
+        /** 普通数据包 **/
         kPackage        = 5,
+        /** Actor 远程调用请求 **/
         kRequest        = 6,
+        /** Actor 远程调用响应 **/
         kResponse       = 7,
 
+        /** 普通业务数据 **/
         kDataAsset      = 8,
+        /** 业务异步操作结果 **/
         kAsyncResult    = 9,
     };
 
