@@ -18,7 +18,7 @@ namespace uranus::actor {
     AbstractActorShell::AbstractActorShell(GameWorld *world, const ExecutorID &eid)
         : DefaultExecutor(world, eid) {
         DefaultExecutor::onTimeout(&Envelope::fromTimeout);
-        DefaultExecutor::onRepeatedTick(&Envelope::fromRepeate);
+        DefaultExecutor::onRepeatedTick(&Envelope::fromRepeated);
     }
 
     AbstractActorShell::~AbstractActorShell() {

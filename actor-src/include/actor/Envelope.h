@@ -1,10 +1,11 @@
 #pragma once
 
-#include "actor/CommonPayload.h"
+#include "actor/DataAsset.h"
 #include "actor/Package.h"
 
 #include <variant>
 #include <absl/functional/any_invocable.h>
+
 
 namespace uranus::actor {
 
@@ -20,13 +21,13 @@ namespace uranus::actor {
     enum class EnvelopeType {
         kInvalid    = 0,
         kRunnable   = 1,
-        kRepeate    = 2,
+        kRepeated   = 2,
         kPackage    = 3,
         kRequest    = 4,
         kResponse   = 5,
         kTimeout    = 6,
         kTask       = 7,
-        kCommon     = 8,
+        kDataAsset  = 8,
     };
 
     enum class EnvelopeFlag {
@@ -49,7 +50,7 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        variant<Runnable, PackageUnique, uint32_t, ActorTask, unique_ptr<CommonPayload>> payload;
+        variant<Runnable, PackageUnique, uint32_t, ActorTask, unique_ptr<DataAsset>> payload;
 
         static Envelope fromPackage(
             int32_t flag,
@@ -75,10 +76,10 @@ namespace uranus::actor {
 
         static Envelope fromTimeout(int64_t tid, uint32_t tick);
 
-        static Envelope fromRepeate(uint32_t tick);
+        static Envelope fromRepeated(uint32_t tick);
 
         static Envelope fromTask(int32_t flag, int64_t src, ActorTask &&task);
 
-        static Envelope fromCommon(int32_t flag, int64_t src, int64_t ext, unique_ptr<CommonPayload> &&data);
+        static Envelope fromDataAsset(int32_t flag, int64_t src, int64_t ext, unique_ptr<DataAsset> &&data);
     };
 }

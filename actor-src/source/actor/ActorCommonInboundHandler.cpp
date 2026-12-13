@@ -15,7 +15,7 @@ namespace uranus::actor {
                 }
             }
             break;
-            case EnvelopeType::kRepeate: {
+            case EnvelopeType::kRepeated: {
                 if (const uint32_t *tick = std::get_if<uint32_t>(&evl.payload)) {
                     actor->onTick(*tick);
                 }

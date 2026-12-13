@@ -67,10 +67,10 @@ namespace uranus::actor {
         return evl;
     }
 
-    Envelope Envelope::fromRepeate(uint32_t tick) {
+    Envelope Envelope::fromRepeated(uint32_t tick) {
         Envelope evl;
 
-        evl.type = EnvelopeType::kRepeate;
+        evl.type = EnvelopeType::kRepeated;
         evl.payload = tick;
 
         return evl;
@@ -92,15 +92,15 @@ namespace uranus::actor {
         return evl;
     }
 
-    Envelope Envelope::fromCommon(
+    Envelope Envelope::fromDataAsset(
         const int32_t flag,
         const int64_t src,
         const int64_t ext,
-        unique_ptr<CommonPayload> &&data
+        unique_ptr<DataAsset> &&data
     ) {
         Envelope evl;
 
-        evl.type = EnvelopeType::kCommon;
+        evl.type = EnvelopeType::kDataAsset;
         evl.flag = flag;
         evl.source = src;
         evl.extend = ext;
