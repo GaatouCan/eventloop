@@ -39,8 +39,15 @@ include(GenerateExportHeader)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
-if (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if (APPLE)
     set(THREADS_PREFER_PTHREAD_FLAG TRUE)
+
+    find_package(Threads REQUIRED)
+elseif (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(THREADS_PREFER_PTHREAD_FLAG TRUE)
+    set(CMAKE_INSTALL_RPATH "$ORIGIN")
+    set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+
     find_package(Threads REQUIRED)
 endif ()
 
@@ -54,11 +61,6 @@ find_package(yaml-cpp CONFIG REQUIRED)
 include(CTest)
 if (BUILD_TESTING)
     find_package(GTest CONFIG REQUIRED)
-endif ()
-
-if (UNIX AND NOT APPLE)
-    set(CMAKE_INSTALL_RPATH "$ORIGIN")
-    set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 endif ()
 
 add_subdirectory(common-src)
