@@ -1,8 +1,7 @@
 #pragma once
 
 #include "common/common.export.h"
-
-#include <common/noncopy.h>
+#include "common/noncopy.h"
 
 
 namespace uranus::common {
