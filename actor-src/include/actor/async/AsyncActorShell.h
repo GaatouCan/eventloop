@@ -76,7 +76,7 @@ namespace uranus::actor::async {
 
         template<class Operate, class ... Args>
         requires std::derived_from<Operate, AsyncOperate>
-        int64_t createAsyncOpearte(Args &&... args);
+        int64_t createAsyncOperate(Args &&... args);
 
         AsyncOperate *findAsyncOperate(int64_t id) const;
 
@@ -111,7 +111,7 @@ namespace uranus::actor::async {
 
     template<class Operate, class ... Args>
     requires std::derived_from<Operate, AsyncOperate>
-    int64_t AsyncActorShell::createAsyncOpearte(Args &&...args) {
+    int64_t AsyncActorShell::createAsyncOperate(Args &&...args) {
         if (isTerminated())
             return -1;
 

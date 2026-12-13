@@ -132,7 +132,7 @@ namespace uranus::actor::async {
             ) {
                 assert(id_ < 0);
 
-                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
+                const auto id = shell_->createAsyncOperate<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
                 if (id < 0)
                     throw std::runtime_error("Failed to allocate async operate ident");
 
@@ -151,7 +151,7 @@ namespace uranus::actor::async {
             ) {
                 assert(id_ < 0);
 
-                const auto id = shell_->createAsyncOpearte<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
+                const auto id = shell_->createAsyncOperate<detail::AsyncWaitOperate<CompletionHandler>>(this, std::move(handler));
                 if (id < 0)
                     throw std::runtime_error("Failed to allocate async operate ident");
 
