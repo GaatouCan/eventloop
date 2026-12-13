@@ -29,6 +29,9 @@ if (WIN32)
             @ONLY
     )
     target_sources(runtime PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/runtime-version.rc)
+elseif (UNIX AND NOT APPLE)
+    set(CMAKE_INSTALL_RPATH "$ORIGIN")
+    set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 endif ()
 
 generate_export_header(runtime
