@@ -56,6 +56,11 @@ if (BUILD_TESTING)
     find_package(GTest CONFIG REQUIRED)
 endif ()
 
+if (UNIX AND NOT APPLE)
+    set(CMAKE_INSTALL_RPATH "$ORIGIN")
+    set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+endif ()
+
 add_subdirectory(common-src)
 add_subdirectory(pipeline-src)
 add_subdirectory(eventloop-src)
