@@ -52,6 +52,7 @@ namespace uranus::actor::async {
                     shell->discardAsyncOperate(oid);
                 } else {
                     // 可能其它操作超时了 先弃用id
+                    op->cancel(AsyncErrorCode::kTimeout);
                     shell->discardAsyncOperate(oid);
                 }
             }
