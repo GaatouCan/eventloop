@@ -62,7 +62,7 @@ namespace uranus::actor {
 
         evl.type = EnvelopeType::kTimeout;
         evl.extend = tid;
-        evl.source = tid;
+        evl.source = tick;
 
         return evl;
     }
