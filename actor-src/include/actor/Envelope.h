@@ -28,6 +28,9 @@ namespace uranus::actor {
         kTimeout    = 6,
         kTask       = 7,
         kDataAsset  = 8,
+
+        // 特地为通用异步操作设置
+        kAsyncResponse  = 9,
     };
 
     enum class EnvelopeFlag {
@@ -80,6 +83,13 @@ namespace uranus::actor {
 
         static Envelope fromTask(int32_t flag, int64_t src, ActorTask &&task);
 
-        static Envelope fromDataAsset(int32_t flag, int64_t src, int64_t ext, unique_ptr<DataAsset> &&data);
+        static Envelope fromDataAsset(
+            int32_t flag,
+            int64_t src,
+            int64_t ext,
+            unique_ptr<DataAsset> &&data
+        );
+
+        static Envelope fromAsyncResponse(int64_t oid, unique_ptr<DataAsset> &&data);
     };
 }

@@ -54,6 +54,13 @@ namespace uranus::actor::async {
                 // TODO: else if other async operate
             }
             break;
+            case EnvelopeType::kAsyncResponse: {
+                const auto oid = evl.source;
+                if (auto *response = std::get_if<unique_ptr<DataAsset>>(&evl.payload)) {
+                    // TODO:
+                }
+            }
+            break;
             default: {
                 ctx->fireEnvelope(std::move(evl));
             }

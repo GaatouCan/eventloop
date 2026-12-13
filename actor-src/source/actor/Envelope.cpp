@@ -108,4 +108,14 @@ namespace uranus::actor {
 
         return evl;
     }
+
+    Envelope Envelope::fromAsyncResponse(const int64_t oid, unique_ptr<DataAsset>&& data) {
+        Envelope evl;
+
+        evl.type = EnvelopeType::kAsyncResponse;
+        evl.extend = oid;
+        evl.payload = std::move(data);
+
+        return evl;
+    }
 }
