@@ -62,16 +62,16 @@ namespace uranus::actor {
 
         evl.type = EnvelopeType::kTimeout;
         evl.extend = tid;
-        evl.payload = tick;
+        evl.source = tid;
 
         return evl;
     }
 
-    Envelope Envelope::fromRepeated(uint32_t tick) {
+    Envelope Envelope::fromRepeated(const uint32_t tick) {
         Envelope evl;
 
         evl.type = EnvelopeType::kRepeated;
-        evl.payload = tick;
+        evl.source = tick;
 
         return evl;
     }
@@ -83,7 +83,7 @@ namespace uranus::actor {
     ) {
         Envelope evl;
 
-        evl.type = EnvelopeType::kTask;
+        evl.type = EnvelopeType::kActorTask;
         evl.flag = flag;
         evl.source = src;
         evl.extend = 0;
@@ -109,10 +109,10 @@ namespace uranus::actor {
         return evl;
     }
 
-    Envelope Envelope::fromAsyncResponse(const int64_t oid, unique_ptr<DataAsset>&& data) {
+    Envelope Envelope::fromAsyncResult(const int64_t oid, unique_ptr<AsyncResult>&& data) {
         Envelope evl;
 
-        evl.type = EnvelopeType::kAsyncResponse;
+        evl.type = EnvelopeType::kAsyncResult;
         evl.extend = oid;
         evl.payload = std::move(data);
 

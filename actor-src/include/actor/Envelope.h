@@ -1,7 +1,7 @@
 #pragma once
 
-#include "actor/DataAsset.h"
 #include "actor/Package.h"
+#include "actor/async/AsyncResult.h"
 
 #include <variant>
 #include <absl/functional/any_invocable.h>
@@ -14,23 +14,26 @@ namespace uranus::actor {
     using std::unique_ptr;
     using std::variant;
     using absl::AnyInvocable;
+    using async::AsyncResult;
     using PackageUnique = Package::PackageUnique;
     using Runnable = AnyInvocable<void()>;
     using ActorTask = AnyInvocable<void(BaseActor *)>;
 
     enum class EnvelopeType {
-        kInvalid    = 0,
-        kRunnable   = 1,
-        kRepeated   = 2,
-        kPackage    = 3,
-        kRequest    = 4,
-        kResponse   = 5,
-        kTimeout    = 6,
-        kTask       = 7,
-        kDataAsset  = 8,
+        kInvalid        = 0,
 
-        // 特地为通用异步操作设置
-        kAsyncResponse  = 9,
+        kRunnable       = 1,
+        kActorTask      = 2,
+
+        kRepeated       = 3,
+        kTimeout        = 4,
+
+        kPackage        = 5,
+        kRequest        = 6,
+        kResponse       = 7,
+
+        kDataAsset      = 8,
+        kAsyncResult    = 9,
     };
 
     enum class EnvelopeFlag {
@@ -53,7 +56,7 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        variant<Runnable, PackageUnique, uint32_t, ActorTask, unique_ptr<DataAsset>> payload;
+        variant<Runnable, ActorTask, PackageUnique, unique_ptr<DataAsset>> payload;
 
         static Envelope fromPackage(
             int32_t flag,
@@ -90,6 +93,6 @@ namespace uranus::actor {
             unique_ptr<DataAsset> &&data
         );
 
-        static Envelope fromAsyncResponse(int64_t oid, unique_ptr<DataAsset> &&data);
+        static Envelope fromAsyncResult(int64_t oid, unique_ptr<AsyncResult> &&data);
     };
 }

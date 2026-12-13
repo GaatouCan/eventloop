@@ -42,10 +42,8 @@ namespace uranus::actor::async {
                 }
 
                 if (auto *timeout = dynamic_cast<detail::BaseAsyncWaitOperate *>(op)) {
-                    if (auto *tick = std::get_if<uint32_t>(&evl.payload)) {
-                        std::invoke(*timeout, error_code{}, *tick);
-                        shell->releaseAsyncOperate(oid);
-                    }
+                    std::invoke(*timeout, error_code{}, static_cast<uint32_t>(evl.source));
+                    shell->releaseAsyncOperate(oid);
                 } else if (auto *sess = dynamic_cast<detail::BaseRemoteCallOperate *>(op)) {
                     // timeout 先到，只释放操作；ID 保留到迟到响应被消费后再回收。
                     std::invoke(*sess, AsyncErrorCode::kTimeout, nullptr);
@@ -54,8 +52,8 @@ namespace uranus::actor::async {
                 // TODO: else if other async operate
             }
             break;
-            case EnvelopeType::kAsyncResponse: {
-                const auto oid = evl.source;
+            case EnvelopeType::kAsyncResult: {
+                const auto oid = evl.extend;
                 if (auto *response = std::get_if<unique_ptr<DataAsset>>(&evl.payload)) {
                     // TODO:
                 }
