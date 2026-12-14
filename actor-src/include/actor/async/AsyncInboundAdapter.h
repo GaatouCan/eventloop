@@ -14,6 +14,7 @@ namespace uranus::actor::async {
     public:
         void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) final;
 
+    protected:
         virtual bool handleAsyncResult(AsyncActorShell *shell, int64_t id, AsyncOperate *operate, AsyncResult *result) = 0;
     };
 }
