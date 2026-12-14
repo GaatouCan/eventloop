@@ -66,6 +66,17 @@ namespace uranus::actor::async {
             bool enqueue_;
         };
 
+        class ACTOR_API AsyncDetached final {
+
+        public:
+            explicit AsyncDetached(AsyncActorShell *shell) noexcept;
+
+            void operator()(const std::exception_ptr &ex) const noexcept;
+
+        private:
+            AsyncActorShell * const shell_;
+        };
+
         AsyncActorShell(GameWorld *world, const ExecutorID &id);
         ~AsyncActorShell() override;
 
@@ -73,6 +84,7 @@ namespace uranus::actor::async {
 
         execution_context &get_execution_context();
         ExecutorAdapter get_executor() noexcept;
+        AsyncDetached detached() noexcept;
 
         template<class Operate, class ... Args>
         requires std::derived_from<Operate, AsyncOperate>

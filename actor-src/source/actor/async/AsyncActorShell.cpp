@@ -81,6 +81,15 @@ namespace uranus::actor::async {
         return shell_;
     }
 
+    AsyncActorShell::AsyncDetached::AsyncDetached(AsyncActorShell *shell) noexcept
+        : shell_(shell){
+
+    }
+
+    void AsyncActorShell::AsyncDetached::operator()(const std::exception_ptr &ex) const noexcept {
+        shell_->pipeline()->fireException(ex);
+    }
+
     AsyncActorShell::AsyncActorShell(GameWorld *world, const ExecutorID &id)
         : AbstractActorShell(world, id),
           asyncCtx_(this) {
@@ -95,6 +104,10 @@ namespace uranus::actor::async {
 
     AsyncActorShell::ExecutorAdapter AsyncActorShell::get_executor() noexcept {
         return ExecutorAdapter(this);
+    }
+
+    AsyncActorShell::AsyncDetached AsyncActorShell::detached() noexcept {
+        return AsyncDetached{this};
     }
 
     AsyncOperate *AsyncActorShell::findAsyncOperate(int64_t id) const {

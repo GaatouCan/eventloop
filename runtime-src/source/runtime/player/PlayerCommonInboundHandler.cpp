@@ -6,7 +6,6 @@
 #include <actor/player/PlayerShellHandlerContext.h>
 
 #include <asio/co_spawn.hpp>
-#include <asio/detached.hpp>
 #include <asio/use_awaitable.hpp>
 #include <spdlog/spdlog.h>
 
@@ -16,7 +15,6 @@ namespace uranus::runtime {
     using std::error_code;
     using std::exception_ptr;
     using asio::co_spawn;
-    using asio::detached;
     using asio::awaitable;
     using asio::use_awaitable;
     using actor::player::PlayerShell;
@@ -90,7 +88,7 @@ namespace uranus::runtime {
                 co_return;
             }
             mgr->removePlayer(pid);
-        }, detached);
+        }, shell->detached());
     }
 
     void PlayerCommonInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
