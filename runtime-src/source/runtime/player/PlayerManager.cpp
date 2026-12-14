@@ -137,6 +137,7 @@ namespace uranus::runtime {
                 pipeline->pushBack(name, ptr, [del](ActorShellHandler *h) {
                     std::invoke(del, h);
                 });
+                SPDLOG_INFO("[Player - {}] - Installed handler[{}]", pid, name);
             }
         }
 
