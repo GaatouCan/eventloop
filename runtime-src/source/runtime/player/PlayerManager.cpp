@@ -134,9 +134,7 @@ namespace uranus::runtime {
             const auto name = handler.as<std::string>();
             const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(name);
             if (ptr != nullptr) {
-                pipeline->pushBack(name, ptr, [del](ActorShellHandler *h) {
-                    std::invoke(del, h);
-                });
+                pipeline->pushBack(name, ptr, del);
                 SPDLOG_INFO("[Player - {}] - Installed handler[{}]", pid, name);
             }
         }
