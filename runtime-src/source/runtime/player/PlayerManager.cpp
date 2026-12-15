@@ -132,9 +132,9 @@ namespace uranus::runtime {
 
         for (const auto &handler : cfg["player"]["handler"]) {
             const auto name = handler.as<std::string>();
-            const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(name);
+            auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(name);
             if (ptr != nullptr) {
-                pipeline->pushBack(name, ptr, del);
+                pipeline->pushBack(name, ptr, std::move(del));
                 SPDLOG_INFO("[Player - {}] - Installed handler[{}]", pid, name);
             }
         }

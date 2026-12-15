@@ -194,9 +194,9 @@ namespace uranus::runtime {
         auto *pipeline = shell->pipeline();
         for (const auto &handler : serviceCfg["handler"]) {
             const auto handlerName = handler.as<string>();
-            const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(handlerName);
+            auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(handlerName);
             if (ptr != nullptr) {
-                pipeline->pushBack(handlerName, ptr, del);
+                pipeline->pushBack(handlerName, ptr, std::move(del));
                 SPDLOG_INFO("[{}] - Installed service handler[{}]", serviceName, handlerName);
             }
         }
@@ -432,9 +432,9 @@ namespace uranus::runtime {
             auto *pipeline = shell->pipeline();
             for (const auto &handler : item["handler"]) {
                 const auto handlerName = handler.as<string>();
-                const auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(handlerName);
+                auto [ptr, del] = PipelineHandlerFactory::instance().create<ActorShellHandler>(handlerName);
                 if (ptr != nullptr) {
-                    pipeline->pushBack(handlerName, ptr, del);
+                    pipeline->pushBack(handlerName, ptr, std::move(del));
                     SPDLOG_INFO("[{}] - Installed service handler[{}]", serviceName, handlerName);
                 }
             }
