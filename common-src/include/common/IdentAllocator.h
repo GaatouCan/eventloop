@@ -2,11 +2,13 @@
 
 #include <atomic>
 #include <concepts>
+#include <cstdint>
 #include <limits>
 #include <mutex>
 #include <set>
 #include <shared_mutex>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 
@@ -38,7 +40,6 @@ namespace uranus::common {
     private:
         const Type start_;
 
-        std::set<Type> usings_;
         std::set<Type> discards_;
         std::set<Type> recycled_;
 
@@ -72,7 +73,7 @@ namespace uranus::common {
             std::unique_lock lock{mtx_};
             if (const auto iter = recycled_.begin(); iter != recycled_.end()) {
                 const auto res = *iter;
-                usings_.insert(recycled_.extract(iter));
+                recycled_.erase(iter);
                 return res;
             }
 
@@ -81,25 +82,19 @@ namespace uranus::common {
                 throw std::overflow_error("IdentAllocator ID space exhausted");
             }
 
-            const auto res = next_++;
-            usings_.insert(res);
-
-            return res;
+            return next_++;
         }
         else {
             if (const auto iter = recycled_.begin(); iter != recycled_.end()) {
                 const auto res = *iter;
-                usings_.insert(recycled_.extract(iter));
+                recycled_.erase(iter);
                 return res;
             }
 
             if (next_ == (std::numeric_limits<Type>::max)()) {
                 throw std::overflow_error("IdentAllocator ID space exhausted");
             }
-            const auto res = next_++;
-            usings_.insert(res);
-
-            return res;
+            return next_++;
         }
     }
 
@@ -110,31 +105,28 @@ namespace uranus::common {
             std::unique_lock lock{mtx_};
 
             // 只接受已分配区间 [start_, next_id_) 内的 id,否则会破坏"全部回收"的判定
-            if (id < start_ || id >= next_.load())
+            if (id < start_ || id >= next_.load() || discards_.contains(id))
                 return;
 
-            if (auto node = usings_.extract(id); !node.empty()) {
-                if (!recycled_.insert(std::move(node)).inserted)
-                    return;
+            if (!recycled_.insert(id).second)
+                return;
 
-                // 所有分配出去的 id 都已回收:清空回收池,next_id_ 回到初始值
-                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_.load() - start_)) {
-                    recycled_.clear();
-                    next_ = start_;
-                }
+            const auto allocated = static_cast<std::uintmax_t>(next_.load()) - static_cast<std::uintmax_t>(start_);
+            if (discards_.empty() && recycled_.size() == allocated) {
+                recycled_.clear();
+                next_ = start_;
             }
         } else {
-            if (id < start_ || id >= next_)
+            if (id < start_ || id >= next_ || discards_.contains(id))
                 return;
 
-            if (auto node = usings_.extract(id); !node.empty()) {
-                if (!recycled_.insert(std::move(node)).inserted)
-                    return;
+            if (!recycled_.insert(id).second)
+                return;
 
-                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_ - start_)) {
-                    recycled_.clear();
-                    next_ = start_;
-                }
+            const auto allocated = static_cast<std::uintmax_t>(next_) - static_cast<std::uintmax_t>(start_);
+            if (discards_.empty() && recycled_.size() == allocated) {
+                recycled_.clear();
+                next_ = start_;
             }
         }
     }
@@ -145,19 +137,15 @@ namespace uranus::common {
         if constexpr (bConcurrent) {
             std::unique_lock lock{mtx_};
 
-            if (id < start_ || id >= next_.load())
+            if (id < start_ || id >= next_.load() || recycled_.contains(id))
                 return;
 
-            if (auto node = usings_.extract(id); !node.empty()) {
-                discards_.insert(std::move(node));
-            }
+            discards_.insert(id);
         } else {
-            if (id < start_ || id >= next_)
+            if (id < start_ || id >= next_ || recycled_.contains(id))
                 return;
 
-            if (auto node = usings_.extract(id); !node.empty()) {
-                discards_.insert(std::move(node));
-            }
+            discards_.insert(id);
         }
     }
 
@@ -175,7 +163,8 @@ namespace uranus::common {
                 if (!recycled_.insert(std::move(node)).inserted)
                     return;
 
-                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_.load() - start_)) {
+                const auto allocated = static_cast<std::uintmax_t>(next_.load()) - static_cast<std::uintmax_t>(start_);
+                if (discards_.empty() && recycled_.size() == allocated) {
                     recycled_.clear();
                     next_ = start_;
                 }
@@ -189,7 +178,8 @@ namespace uranus::common {
                 if (!recycled_.insert(std::move(node)).inserted)
                     return;
 
-                if (usings_.empty() && discards_.empty() && recycled_.size() == static_cast<std::size_t>(next_ - start_)) {
+                const auto allocated = static_cast<std::uintmax_t>(next_) - static_cast<std::uintmax_t>(start_);
+                if (discards_.empty() && recycled_.size() == allocated) {
                     recycled_.clear();
                     next_ = start_;
                 }
@@ -203,9 +193,9 @@ namespace uranus::common {
     Type IdentAllocator<Type, bConcurrent>::usage() const {
         if constexpr (bConcurrent) {
             std::shared_lock lock{mtx_};
-            return usings_.size();
+            return static_cast<Type>(next_.load() - start_ - discards_.size() - recycled_.size());
         }
-        return usings_.size();
+        return static_cast<Type>(next_ - start_ - discards_.size() - recycled_.size());
     }
 
     template<class Type, bool bConcurrent>
@@ -213,9 +203,9 @@ namespace uranus::common {
     bool IdentAllocator<Type, bConcurrent>::isInUsing(Type id) const {
         if constexpr (bConcurrent) {
             std::shared_lock lock{mtx_};
-            return usings_.contains(id);
+            return id >= start_ && id < next_.load() && !discards_.contains(id) && !recycled_.contains(id);
         } else {
-            return usings_.contains(id);
+            return id >= start_ && id < next_ && !discards_.contains(id) && !recycled_.contains(id);
         }
     }
 }
