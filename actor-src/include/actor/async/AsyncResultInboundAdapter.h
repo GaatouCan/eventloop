@@ -19,6 +19,6 @@ namespace uranus::actor::async {
             kDiscard,
         };
 
-        virtual ReturnCode handleAsyncResult(AsyncOperate *op, AsyncResult *res) const = 0;
+        virtual ReturnCode handleAsyncResult(ActorShellHandlerContext *ctx, AsyncOperate *op, AsyncResult *res) const = 0;
     };
 }

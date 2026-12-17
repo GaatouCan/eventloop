@@ -26,7 +26,7 @@ namespace uranus::actor::async {
                 if (result == nullptr)
                     return;
 
-                if (const auto code = this->handleAsyncResult(op, result); code == ReturnCode::kRelease) {
+                if (const auto code = this->handleAsyncResult(ctx, op, result); code == ReturnCode::kRelease) {
                     shell->releaseAsyncOperate(oid);
                 } else {
                     shell->discardAsyncOperate(oid);
