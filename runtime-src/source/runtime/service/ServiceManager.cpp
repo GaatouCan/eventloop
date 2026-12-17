@@ -6,7 +6,7 @@
 #include "runtime/service/ServiceCommonOutboundHandler.h"
 
 #include <actor/ActorCommonInboundHandler.h>
-#include <actor/async/AsyncInboundAdapter.h>
+#include <actor/async/AsyncInboundHandler.h>
 #include <common/utils.h>
 
 #include <absl/strings/str_split.h>
@@ -20,7 +20,7 @@ namespace uranus::runtime {
     using actor::service::kServiceIDKey;
     using actor::ActorShellHandler;
     using actor::ActorCommonInboundHandler;
-    using actor::async::AsyncInboundAdapter;
+    using actor::async::AsyncInboundHandler;
 
     namespace fs = std::filesystem;
 

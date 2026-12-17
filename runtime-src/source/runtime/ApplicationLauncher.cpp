@@ -12,7 +12,7 @@
 
 #include <actor/ActorCommonInboundHandler.h>
 #include <actor/PackageCodec.h>
-#include <actor/async/AsyncInboundAdapter.h>
+#include <actor/async/AsyncInboundHandler.h>
 
 #include <csignal>
 #include <absl/flags/flag.h>
@@ -26,7 +26,7 @@ namespace uranus::runtime {
 
     using actor::PackageCodec;
     using actor::ActorCommonInboundHandler;
-    using actor::async::AsyncInboundAdapter;
+    using actor::async::AsyncInboundHandler;
 
     ApplicationLauncher::ApplicationLauncher() {
         world_ = make_unique<GameWorldEngine>();
@@ -49,7 +49,7 @@ namespace uranus::runtime {
         absl::ParseCommandLine(argc, argv);
 
         PipelineHandlerFactory::instance().registerPipelineHandler<ActorCommonInboundHandler>("actor.inbound.common");
-        // PipelineHandlerFactory::instance().registerPipelineHandler<AsyncInboundAdapter>("actor.inbound.async");
+        PipelineHandlerFactory::instance().registerPipelineHandler<AsyncInboundHandler>("actor.inbound.async");
 
         PipelineHandlerFactory::instance().registerPipelineHandler<PackageCodec>("client.codec.package");
         PipelineHandlerFactory::instance().registerPipelineHandler<ClientLoginHandler>("client.inbound.login");
