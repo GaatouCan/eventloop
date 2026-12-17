@@ -1,12 +1,13 @@
-#include "actor/async/AsyncInboundHandler.h"
+#include "actor/async/ActorAsyncInboundHandler.h"
 #include "actor/ActorShellHandlerContext.h"
 #include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncErrorCode.h"
 #include "actor/async/RemoteSession.h"
 #include "actor/async/TickTimer.h"
 
+
 namespace uranus::actor::async {
-    void AsyncInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
+    void ActorAsyncInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
         auto *shell = dynamic_cast<AsyncActorShell *>(ctx->shell());
         if (shell == nullptr)
             return;
@@ -57,25 +58,6 @@ namespace uranus::actor::async {
                 }
             }
             break;
-            // case EnvelopeType::kAsyncResult: {
-            //     const auto oid = evl.extend;
-            //
-            //     auto *op = shell->findAsyncOperate(oid);
-            //     if (op == nullptr) {
-            //         // timeout 已移除操作，响应到达后回收保留的 ID。
-            //         shell->recycleOperateID(oid);
-            //         return;
-            //     }
-            //
-            //     if (const auto *data = std::get_if<unique_ptr<DataAsset>>(&evl.payload)) {
-            //         if (auto *result = dynamic_cast<AsyncResult *>(data->get())) {
-            //             const auto res = this->handleAsyncResult(shell, oid, op, result);
-            //         }
-            //     }
-            //
-            //     shell->discardAsyncOperate(oid);
-            // }
-            // break;
             default: {
                 ctx->fireEnvelope(std::move(evl));
             }
