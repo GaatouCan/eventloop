@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/Envelope.h"
 
@@ -11,10 +11,10 @@ namespace uranus::actor {
     using std::error_code;
     using std::exception_ptr;
 
-    /***************************************************************************
+    /**
      * 流水线与处理器上下文共用的入站事件入口。流水线从头开始查找，
      * 上下文从当前节点之后继续。只有掩码匹配的处理器会收到对应事件。
-     **************************************************************************/
+     **/
     class ACTOR_API ActorShellInboundInvoker {
 
     public:

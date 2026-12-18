@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncErrorCode.h"
@@ -32,10 +32,10 @@ namespace uranus::actor::async {
             int64_t id_;
         };
 
-        /***********************************************************************
+        /**
          * TickTimer 等待操作的公共基类。定时器到期时，入站处理器用操作 ID 找到它，
          * 将到期信封中的 tick 交给对应的完成逻辑。
-         **********************************************************************/
+         **/
         class ACTOR_API BaseAsyncWaitOperate : public AsyncOperate {
 
             friend class BaseTickTimer;

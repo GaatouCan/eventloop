@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorShellHandler.h"
 #include "actor/ActorShellInboundInvoker.h"
@@ -13,10 +13,10 @@ namespace uranus::actor {
 
     class AbstractActorShell;
 
-    /***************************************************************************
+    /**
      * 一个 Shell 的处理器链。入站事件从首个匹配节点开始，出站发送从末个匹配节点开始。
      * 处理器内部要延续当前遍历时，使用传入的 ActorShellHandlerContext。
-     **************************************************************************/
+     **/
     class ACTOR_API ActorShellPipeline : public virtual Pipeline<ActorShellHandler>,
                                          public virtual ActorShellInboundInvoker,
                                          public virtual ActorShellOutboundInvoker {

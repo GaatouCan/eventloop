@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/actor.export.h"
 #include "actor/async/AsyncErrorCode.h"
@@ -11,11 +11,11 @@ namespace uranus::actor::async {
 
     using std::error_code;
 
-    /***************************************************************************
+    /**
      * 由 AsyncActorShell 按操作 ID 持有的异步状态。仅在所属 Shell 内读写操作和注册表。
      * 完成回调可能立即重入，调用前先标记完成并解除与发起对象的关联。
      * Shell 清理时会直接分离并销毁操作，因此资源清理应依靠 RAII。
-     **************************************************************************/
+     **/
     class ACTOR_API AsyncOperate {
 
     public:

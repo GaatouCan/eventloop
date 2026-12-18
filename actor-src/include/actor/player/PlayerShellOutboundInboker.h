@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorShellOutboundInvoker.h"
 
@@ -7,10 +7,10 @@ namespace uranus::actor::player {
     class PlayerShell;
     class BasePlayer;
 
-    /***************************************************************************
+    /**
      * 在通用发送接口上提供玩家相关查询。处理器可从玩家上下文取得 Shell 和业务实例，
      * 查询结果均为借用指针。
-     **************************************************************************/
+     **/
     class ACTOR_API PlayerShellOutboundInvoker : public virtual ActorShellOutboundInvoker {
 
     public:

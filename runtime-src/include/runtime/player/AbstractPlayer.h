@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "runtime/runtime.export.h"
 
@@ -14,11 +14,11 @@ namespace uranus::runtime {
     using PackageUnique = actor::Package::PackageUnique;
 
 
-    /***************************************************************************
+    /**
      * 业务玩家可继承此类并通过 PlayerManager::registerPlayer<T>() 注册。
      * 实现 onPackage、onRequest 和 onReconnect。默认换绑流程不会自动调用 onReconnect。
      * 下列发送方法均移交包的所有权，需要请求响应时使用 RemoteSession。
-     **************************************************************************/
+     **/
     class RUNTIME_API AbstractPlayer : public BasePlayer {
 
     public:

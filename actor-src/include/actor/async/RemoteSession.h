@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/async/AsyncActorShell.h"
 #include "actor/async/AsyncErrorCode.h"
@@ -35,10 +35,10 @@ namespace uranus::actor::async {
             int64_t id_;
         };
 
-        /***********************************************************************
+        /**
          * RemoteSession 的请求操作基类，供入站处理器按会话 ID 找到对应的完成逻辑。
          * 响应和超时共用同一 ID，先到者完成操作，后到者触发 ID 回收。
-         **********************************************************************/
+         **/
         class ACTOR_API BaseRemoteCallOperate : public AsyncOperate {
 
             friend class BaseRemoteSession;

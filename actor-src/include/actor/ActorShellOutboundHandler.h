@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorShellHandler.h"
 #include "actor/Package.h"
@@ -12,12 +12,12 @@ namespace uranus::actor {
 
     class ActorShellHandlerContext;
 
-    /***************************************************************************
+    /**
      * 玩家和服务共用的出站处理器。重写 getOutboundMask()，按需组合
      * kSendPackage、kSendRequest 和 kSendResponse。掩码为零时不会收到发送事件。
      * 出站按安装顺序反向遍历。转发时调用 ctx 的同名方法，从当前节点向前查找，
      * 直接调用 Shell 的发送方法会从流水线末端重新开始。
-     **************************************************************************/
+     **/
     class ACTOR_API ActorShellOutboundHandler : public virtual ActorShellHandler {
 
     public:

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/Package.h"
 
@@ -15,11 +15,11 @@ namespace uranus::actor {
 
     using PackageUnique = Package::PackageUnique;
 
-    /***************************************************************************
+    /**
      * 玩家与服务的业务基类。Shell 持有实例，通过入站处理器分派生命周期事件和消息。
      * 同一 Shell 串行处理排队的信封。初始化和启动回调由启动方直接调用，
      * 需要在所属执行器中运行的工作可通过 Shell 排队。
-     **************************************************************************/
+     **/
     class ACTOR_API BaseActor {
 
     public:

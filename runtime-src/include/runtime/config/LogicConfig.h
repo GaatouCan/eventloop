@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "runtime/runtime.export.h"
 
@@ -6,10 +6,10 @@
 
 namespace uranus::runtime {
 
-    /***************************************************************************
+    /**
      * 由 ConfigManager 持有的业务配置。应用在启动回调中注册配置，
      * ConfigManager 启动时逐项调用 load，业务模块通过 find 或 findT 查询。
-     **************************************************************************/
+     **/
     class RUNTIME_API LogicConfig {
 
         friend class ConfigManager;

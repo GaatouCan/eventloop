@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/Envelope.h"
 #include "actor/ServerModule.h"
@@ -14,10 +14,10 @@ namespace uranus::actor {
     using eventloop::EventLoop;
 
 
-    /***************************************************************************
+    /**
      * 以 Envelope 为任务类型的事件循环，同时提供模块注册和查询。
      * 应用在启动回调中注册模块，Actor 通过所属世界访问同一组模块。
-     **************************************************************************/
+     **/
     class ACTOR_API GameWorld : public virtual EventLoop<Envelope> {
 
     public:

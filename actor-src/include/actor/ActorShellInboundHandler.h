@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorShellHandler.h"
 #include "actor/Envelope.h"
@@ -13,11 +13,11 @@ namespace uranus::actor {
 
     class ActorShellHandlerContext;
 
-    /***************************************************************************
+    /**
      * 玩家和服务共用的入站处理器。重写 getInboundMask()，将所需的
      * ActorShellHandlerMask 枚举值转为 int 后按位或。掩码为零时不会收到事件。
      * 流水线按安装顺序查找匹配节点。要继续传播事件，请调用 ctx 上对应的 fire 方法。
-     **************************************************************************/
+     **/
     class ACTOR_API ActorShellInboundHandler : public virtual ActorShellHandler {
 
     public:

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorShellInboundHandler.h"
 #include "actor/service/ServiceShellHandler.h"
@@ -11,11 +11,11 @@ namespace uranus::actor::service {
 
     class ServiceShellHandlerContext;
 
-    /***************************************************************************
+    /**
      * 服务入站处理器。在通用 Shell 事件之外，处理服务实例的初始化。
      * 重写 getInboundMask() 选择 ServiceShellHandlerMask 事件。要拦截业务包和请求，
      * 选择 kReceived 并实现 handleEnvelope，未消费的消息通过 ctx 继续转发。
-     **************************************************************************/
+     **/
     class ACTOR_API ServiceShellInboundHandler : public virtual ServiceShellHandler, public virtual ActorShellInboundHandler {
 
     public:

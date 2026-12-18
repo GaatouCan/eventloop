@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorShellInboundAdapter.h"
 
@@ -8,11 +8,11 @@ namespace uranus::actor::async {
     class AsyncOperate;
     class AsyncResult;
 
-    /***************************************************************************
+    /**
      * 处理业务自定义的 kAsyncResult 信封。实现 handleAsyncResult 并在工厂注册，
      * 把处理器加入目标 Shell 的 YAML 流水线。服务中应排在 service.inbound.common 前。
      * 内置 actor.inbound.async 负责请求响应和超时，其他信封会继续向后传递。
-     **************************************************************************/
+     **/
     class ACTOR_API AsyncResultInboundAdapter : public ActorShellInboundAdapter {
 
     public:

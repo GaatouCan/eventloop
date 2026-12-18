@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/Package.h"
 
@@ -14,11 +14,11 @@ namespace uranus::actor {
     class ServerModule;
 
 
-    /***************************************************************************
+    /**
      * Actor、流水线和处理器上下文共用的模块查询与发送接口。
      * Actor 发起发送时，流水线从末端查找处理器。上下文转发时从当前节点向前查找。
      * flag 由 EnvelopeFlag 组合而成，目标类型决定如何解释 target。
-     **************************************************************************/
+     **/
     class ACTOR_API ActorShellOutboundInvoker {
 
     public:

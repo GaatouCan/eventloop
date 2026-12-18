@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/actor.export.h"
 
@@ -9,10 +9,10 @@ namespace uranus::actor {
 
     class GameWorld;
 
-    /***************************************************************************
+    /**
      * 由 GameWorld 持有的运行时模块，供多个 Actor 按名称查找。
      * 使用 GameWorldEngine 时，先注册依赖，再注册使用这些依赖的模块。
-     **************************************************************************/
+     **/
     class ACTOR_API ServerModule {
 
     public:

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorContext.h"
 #include "actor/Envelope.h"
@@ -12,10 +12,10 @@ namespace uranus::actor {
 
     class BaseActor;
 
-    /***************************************************************************
+    /**
      * 将业务 Actor 与信封执行器关联。外部调用者通过队列提交消息或任务，
      * 同一 Shell 串行处理队列，不同 Shell 可以共享工作线程。
-     **************************************************************************/
+     **/
     class ACTOR_API ActorShell : public ActorContext, public virtual Executor<Envelope> {
 
     public:

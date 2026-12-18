@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "runtime/runtime.export.h"
 
@@ -14,11 +14,11 @@ namespace uranus::runtime {
     using actor::player::PlayerID;
     using PackageUnique = actor::Package::PackageUnique;
 
-    /***************************************************************************
+    /**
      * 业务服务可继承此类并通过 ServiceManager::registerService<T>(path) 注册。
      * 实现 name、onPackage 和 onRequest。下列发送方法均为单向发送，
      * 需要等待玩家或其他服务响应时使用 RemoteSession。
-     **************************************************************************/
+     **/
     class RUNTIME_API AbstractService : public BaseService {
 
     public:

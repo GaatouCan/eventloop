@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "runtime/runtime.export.h"
 
@@ -13,11 +13,11 @@ namespace uranus::runtime {
     using PackageUnique = actor::Package::PackageUnique;
     using std::shared_ptr;
 
-    /***************************************************************************
+    /**
      * 客户端登录流水线使用的认证模块。应用需注册具体实现，保留 LoginAuth 模块名，
      * 并实现 ServerModule 的启动和终止回调。请求由网关 I/O 线程分派，
      * 不同连接可能并发调用。异步处理时请复制连接的共享指针并移走请求包。
-     **************************************************************************/
+     **/
     class RUNTIME_API LoginAuth : public ServerModule {
 
     public:

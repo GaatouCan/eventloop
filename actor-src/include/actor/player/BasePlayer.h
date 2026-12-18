@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/BaseActor.h"
 #include "actor/async/AsyncActorShell.h"
@@ -10,10 +10,10 @@ namespace uranus::actor::player {
 
     ACTOR_API extern const common::AttributeKey<PlayerID> kPlayerIDKey;
 
-    /***************************************************************************
+    /**
      * 绑定到 PlayerShell 的玩家业务基类。继承 BaseActor 的包处理和请求回调，
      * 通过 get_executor() 可把协程调度到该玩家的执行器。
-     **************************************************************************/
+     **/
     class ACTOR_API BasePlayer : public BaseActor {
 
     public:

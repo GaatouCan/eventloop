@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/ActorShellInboundHandler.h"
 #include "actor/player/PlayerShellHandler.h"
@@ -15,11 +15,11 @@ namespace uranus::actor::player {
     class PlayerShellHandlerContext;
     class PlayerChannel;
 
-    /***************************************************************************
+    /**
      * 玩家入站处理器。在通用 Shell 事件之外，处理首次绑定和连接变更。
      * 在 getInboundMask() 中选择 PlayerShellHandlerMask 的 kInitial、kRebind
      * 或其他需要的事件。仅观察事件时，需通过 ctx 转发给后续处理器。
-     **************************************************************************/
+     **/
     class ACTOR_API PlayerShellInboundHandler : public virtual PlayerShellHandler, public virtual ActorShellInboundHandler {
 
     public:

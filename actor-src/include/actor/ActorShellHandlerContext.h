@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "actor/actor.export.h"
 
@@ -15,10 +15,10 @@ namespace uranus::actor {
 
     class AbstractActorShell;
 
-    /***************************************************************************
+    /**
      * 标识流水线中的当前处理器及其位置。入站用 fire 方法向后传递，
      * 出站用 send 方法向前传递。直接从流水线重新发起同一事件可能再次进入当前处理器。
-     **************************************************************************/
+     **/
     class ACTOR_API ActorShellHandlerContext : public virtual PipelineHandlerContext<ActorShellHandler>,
                                                public virtual ActorShellInboundInvoker,
                                                public virtual ActorShellOutboundInvoker {
