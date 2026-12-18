@@ -32,6 +32,10 @@ namespace uranus::actor::async {
             int64_t id_;
         };
 
+        /***********************************************************************
+         * TickTimer 等待操作的公共基类。定时器到期时，入站处理器用操作 ID 找到它，
+         * 将到期信封中的 tick 交给对应的完成逻辑。
+         **********************************************************************/
         class ACTOR_API BaseAsyncWaitOperate : public AsyncOperate {
 
             friend class BaseTickTimer;
@@ -43,6 +47,9 @@ namespace uranus::actor::async {
             ~BaseAsyncWaitOperate() override;
 
             void operator()(error_code ec, uint32_t tick);
+
+            // 完成一次等待。成功时 tick 为触发时的时钟计数，取消时传入错误码和 0。
+            // 调用用户回调前先分离定时器，忽略已经完成的等待。
             virtual void dispatch(error_code ec, uint32_t tick) = 0;
 
         protected:

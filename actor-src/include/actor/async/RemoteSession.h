@@ -35,6 +35,10 @@ namespace uranus::actor::async {
             int64_t id_;
         };
 
+        /***********************************************************************
+         * RemoteSession 的请求操作基类，供入站处理器按会话 ID 找到对应的完成逻辑。
+         * 响应和超时共用同一 ID，先到者完成操作，后到者触发 ID 回收。
+         **********************************************************************/
         class ACTOR_API BaseRemoteCallOperate : public AsyncOperate {
 
             friend class BaseRemoteSession;
@@ -46,6 +50,9 @@ namespace uranus::actor::async {
             ~BaseRemoteCallOperate() override;
 
             void operator()(error_code ec, PackageUnique response);
+
+            // 将响应所有权或失败错误码交给完成回调。先标记完成并分离会话，
+            // 确保取消后再收到响应或超时也不会重复调用。
             virtual void dispatch(error_code ec, PackageUnique response) = 0;
 
         protected:

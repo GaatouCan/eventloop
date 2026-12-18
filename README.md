@@ -10,14 +10,38 @@ Uranus 是一个面向游戏服务端的 C++23 异步运行时库。它将网络
 | [`pipeline`](pipeline-src/) | 头文件库，提供 Handler、Context 以及入站和出站事件遍历。 |
 | [`eventloop`](eventloop-src/) | 将 Executor 调度到工作线程，管理任务队列、定时 tick、周期通知和停机信号。 |
 | [`network`](network-src/) | 基于 standalone Asio 的 Channel、编解码接口、网络流水线、I/O Context 池和 TLS 支持。 |
-| [`actor`](actor-src/) | 定义 `GameWorld`、`Envelope`、数据包及其编解码器、玩家与服务 Shell，以及 Actor 协程。 |
+| [`actor`](actor-src/) | 定义 `GameWorld`、`Envelope`、`Package` 和 `PackageCodec`，提供玩家与服务 Shell、Asio 执行器适配器、定时器和请求会话。 |
 | [`runtime`](runtime-src/) | 组装上述组件，提供应用启动器、YAML 配置、TLS 网关、登录接口和玩家与服务管理器。 |
 
 ## 执行模型
 
-- 网关通过 Asio 协程处理连接与网络数据。登录处理器将登录与退出请求交给应用实现的 `LoginAuth`。已登录客户端的业务包由 `ClientCommonInboundHandler` 封装为 `Envelope`，投递给对应的 `PlayerShell`。
-- 每个玩家或服务 Shell 都是一个 Executor。单个 Shell 串行消费自己的队列，不同 Shell 可以在事件循环的多个工作线程上并行。运行时出站处理器通过玩家与服务管理器查找同一运行时内的目标并投递消息。
-- Actor 可以用 `spawnCoroutine` 启动 `Awaitable`，用 `TickTimer` 等待 tick，用 `RemoteSession` 等待请求响应或超时，并用 `asyncInitiate` 接入回调式操作。跨线程完成的操作会回到所属 Shell 继续执行。
+网关在 Asio I/O 线程上处理连接与网络数据。`PackageCodec` 解码客户端数据包，`ClientLoginHandler` 将登录与退出请求交给应用实现的 `LoginAuth`。客户端登录后，`ClientCommonInboundHandler` 将业务包封装成 `Envelope`，投递到对应的 `PlayerShell`。
+
+每个 `PlayerShell` 或 `ServiceShell` 都是一个 Executor。单个 Shell 串行消费自己的队列，不同 Shell 可以在多个工作线程上并行。玩家可以向服务发起请求，服务可以向玩家或其他服务发起请求。出站处理器通过管理器查找同一运行时内的目标，接收方通过 `onPackage` 处理普通消息，通过 `onRequest` 处理请求并返回响应。
+
+### Actor 协程与异步操作
+
+玩家和服务可以通过 `get_executor()` 取得所属 Shell 的 Asio 执行器，用 `asio::co_spawn` 启动返回 `asio::awaitable<void>` 的协程。在所属 Shell 内，执行器可以直接执行任务。跨线程、跨 Shell 或要求 `blocking.never` 时，执行器通过 `runInThread` 将任务放入目标 Shell 的队列。
+
+| 操作 | 接口 | 行为 |
+| --- | --- | --- |
+| 等待定时器 | [`TickTimer`](actor-src/include/actor/async/TickTimer.h) | `asyncWait` 等待指定数量的 tick，`asyncWaitAt` 等到指定的绝对 tick。每个 tick 为 10 毫秒。 |
+| 发起请求 | [`RemoteSession::remoteCall`](actor-src/include/actor/async/RemoteSession.h) | 路由失败时立即以原始错误码完成。提交成功后等待响应，超时时间为 3000 个 tick（30 秒）。 |
+
+这些接口通过 `asio::async_initiate` 支持回调和协程。每个定时器或会话同时只能有一个待完成的操作。请在所属 Shell 内发起和取消操作，并保持对象存活至操作完成。取消或析构可能立即触发回调。
+
+以 [`PlayerCommonInboundHandler::channelRebind`](runtime-src/source/runtime/player/PlayerCommonInboundHandler.cpp) 为例，玩家断线后，协程通过 `co_await timer_->asyncWait(5 * 100)` 等待 5 秒。玩家在此期间重连会取消定时器，否则管理器会移除该玩家。
+
+### 异步消息的处理
+
+示例配置在玩家和服务流水线中都启用了 `actor.inbound.common` 和 `actor.inbound.async`。前者执行排队的任务并分发周期通知，后者由 [`ActorAsyncInboundHandler`](actor-src/source/actor/async/ActorAsyncInboundHandler.cpp) 处理超时和请求响应。
+
+如果业务需要把外部异步操作的结果送回 Actor，可以按以下步骤接入。
+
+1. 继承 [`AsyncResultInboundAdapter`](actor-src/include/actor/async/AsyncResultInboundAdapter.h) 并实现 `handleAsyncResult`。在 `PipelineHandlerFactory` 注册处理器，再将其名称加入相应的 YAML 流水线。服务流水线中应将它放在 `service.inbound.common` 之前，因为后者不会转发未识别的消息。
+2. 在所属 Shell 内调用 [`AsyncActorShell::createAsyncOperate<T>`](actor-src/include/actor/async/AsyncActorShell.h) 注册操作，`T` 需继承 `AsyncOperate`。取得非负操作 ID 后再启动外部操作。
+3. 外部操作完成后，用 `Envelope::fromAsyncResult` 封装操作 ID 和结果，再通过 `pushEnvelope` 投递到所属 Shell。处理器根据 ID 找到操作后调用 `handleAsyncResult`。
+4. 如果没有后续消息，返回 `ReturnCode::kRelease` 以释放操作和 ID。如果仍有超时消息在途，返回 `ReturnCode::kDiscard` 以释放操作并保留 ID，等超时消息到达后再回收 ID。
 
 ## 构建与测试
 
@@ -37,7 +61,7 @@ ctest --test-dir .build_debug -C Debug --output-on-failure
 库文件输出到 `output/`，归档和导入库输出到 `output/lib/`。多配置生成器会使用对应的配置子目录。
 
 - [`eventloop_tests`](tests/eventloop/) 验证 Executor 注册与查找，以及跨线程提交的 runnable 在工作线程上的执行。交互式 Ctrl+C 测试默认禁用。
-- [`runtime_tests`](tests/runtime/) 中的 `RuntimeTest.DemoGameWorld` 演示运行时装配、启动和停机。它使用示例 YAML 和 TLS 证书，默认配置端口为 `9000`。上面的复制命令将这些文件放到 CTest 的运行时测试工作目录。
+- [`runtime_tests`](tests/runtime/) 中的 `RuntimeTest.DemoGameWorld` 演示运行时装配、启动和停机。它使用示例 YAML 和 TLS 证书，默认监听端口为 `9000`。上面的复制命令将这些文件放到 CTest 的运行时测试工作目录。该测试没有注册 `LoginAuth`，也不发起客户端登录或 Actor 请求。
 
 ## 接入业务应用
 
@@ -57,7 +81,7 @@ target_link_libraries(my_server PRIVATE uranus::runtime)
 
 1. 在应用的 `main` 中调用 [`ApplicationLauncher::run`](runtime-src/include/runtime/ApplicationLauncher.h)。启动器解析命令行、注册内置流水线处理器并加载配置，然后调用应用传入的注册回调。
 2. 在回调中按依赖顺序注册所需模块。使用示例客户端流水线时，应用需要注册具体的 [`LoginAuth`](runtime-src/include/runtime/login/LoginAuth.h) 实现，以及 `PlayerManager`、`ServiceManager` 和 `Gateway`。世界引擎按注册顺序启动模块，停机时按相反顺序调用模块的终止钩子。
-3. 通过 `PlayerManager::registerPlayer<T>()` 注册玩家实现，通过 `ServiceManager::registerService<T>("core.demo")` 注册与 YAML 中 `service.core` 条目匹配的服务。核心服务随世界启动，扩展服务可以在运行时通过 `launchService` 和 `shutdownService` 管理。管理器也支持从可执行文件旁的 `player/`、`core/` 和 `extend/` 目录加载业务动态库。
+3. 通过 `PlayerManager::registerPlayer<T>()` 注册玩家实现。示例中的 `ServiceManager::registerService<T>("core.demo")` 对应 YAML 的 `service.core` 列表中名为 `demo` 的服务，随世界启动。扩展服务用 `extend.<name>` 注册，调用 `launchService(name)` 时读取 `service.extend.<name>`，通过 `shutdownService(sid)` 停止。管理器也支持从可执行文件旁的 `player/`、`core/` 和 `extend/` 目录加载业务动态库。
 4. 从包含 `config/` 的工作目录启动应用。默认配置是 [`config/server.yaml`](config/server.yaml)，可以用 `--config=/path/to/server.yaml` 指定其他 YAML。网关仍从工作目录下的 `config/server.crt` 和 `config/server.key` 读取 TLS 文件。
 
-示例配置用 `server.network` 设置监听端口和 I/O 线程数，用 `server.worker.threads` 设置 Actor 工作线程数。客户端、玩家和服务流水线按 YAML 中的 handler 名称和顺序组装。注册回调和核心服务的最小示例见 [RuntimeTest.cpp](tests/runtime/RuntimeTest.cpp)。开发约定见 [AGENTS.md](AGENTS.md)。
+示例配置用 `server.network.port` 设置监听端口，用 `server.network.threads` 和 `server.worker.threads` 分别设置网关 I/O 线程数和 Actor 工作线程数。客户端、玩家和服务流水线按 YAML 中的名称和顺序安装处理器，未注册或类型不匹配的处理器会被跳过。内置名称见 [ApplicationLauncher.cpp](runtime-src/source/runtime/ApplicationLauncher.cpp)，注册回调和核心服务示例见 [RuntimeTest.cpp](tests/runtime/RuntimeTest.cpp)。开发约定见 [AGENTS.md](AGENTS.md)。
