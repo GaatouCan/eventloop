@@ -178,11 +178,11 @@ namespace uranus::actor::player{
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
-            ctx->fireException(std::move(ex));
+            ctx->fireException(ex);
             return;
         }
 
-        handler->caughtException(ctx, std::move(ex));
+        handler->caughtException(ctx, ex);
     }
 
     void DefaultPlayerShellHandlerContext::sendPackage(
@@ -260,10 +260,6 @@ namespace uranus::actor::player{
 
         handler->sendResponse(ctx, flag, target, sess, std::move(pkg));
     }
-
-    // void DefaultPlayerShellHandlerContext::PushRunnable(Runnable &&func) {
-    //     getPlayerShell()->PushRunnable(std::move(func));
-    // }
 
     AbstractActorShell *DefaultPlayerShellHandlerContext::shell() const {
         if (const auto *p = dynamic_cast<DefaultPlayerShellPipeline *>(pipeline())) {

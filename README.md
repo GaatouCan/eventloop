@@ -36,9 +36,11 @@ Uranus 是一个面向游戏服务端的 C++23 异步运行时库。它将网络
 
 示例配置在玩家和服务流水线中都启用了 `actor.inbound.common` 和 `actor.inbound.async`。前者执行排队的任务并分发周期通知，后者由 [`ActorAsyncInboundHandler`](actor-src/source/actor/async/ActorAsyncInboundHandler.cpp) 处理超时和请求响应。
 
+`player.inbound.common` 和 `service.inbound.common` 分别处理玩家和服务的普通消息（`kPackage`）与请求（`kRequest`）。遇到其他消息类型时，两者都会在 `default` 分支调用 `ctx->fireEnvelope(std::move(evl))`，将消息传给下一个订阅了 `kReceived` 的处理器。
+
 如果业务需要把外部异步操作的结果送回 Actor，可以按以下步骤接入。
 
-1. 继承 [`AsyncResultInboundAdapter`](actor-src/include/actor/async/AsyncResultInboundAdapter.h) 并实现 `handleAsyncResult`。在 `PipelineHandlerFactory` 注册处理器，再将其名称加入相应的 YAML 流水线。服务流水线中应将它放在 `service.inbound.common` 之前，因为后者不会转发未识别的消息。
+1. 继承 [`AsyncResultInboundAdapter`](actor-src/include/actor/async/AsyncResultInboundAdapter.h) 并实现 `handleAsyncResult`。在 `PipelineHandlerFactory` 注册处理器，再将其名称加入相应的 YAML 流水线。该处理器可以放在 `player.inbound.common` 或 `service.inbound.common` 之后接收 `kAsyncResult`。
 2. 在所属 Shell 内调用 [`AsyncActorShell::createAsyncOperate<T>`](actor-src/include/actor/async/AsyncActorShell.h) 注册操作，`T` 需继承 `AsyncOperate`。取得非负操作 ID 后再启动外部操作。
 3. 外部操作完成后，用 `Envelope::fromAsyncResult` 封装操作 ID 和结果，再通过 `pushEnvelope` 投递到所属 Shell。处理器根据 ID 找到操作后调用 `handleAsyncResult`。
 4. 如果没有后续消息，返回 `ReturnCode::kRelease` 以释放操作和 ID。如果仍有超时消息在途，返回 `ReturnCode::kDiscard` 以释放操作并保留 ID，等超时消息到达后再回收 ID。

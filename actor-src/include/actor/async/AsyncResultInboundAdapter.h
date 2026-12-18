@@ -10,8 +10,9 @@ namespace uranus::actor::async {
 
     /**
      * 处理业务自定义的 kAsyncResult 信封。实现 handleAsyncResult 并在工厂注册，
-     * 把处理器加入目标 Shell 的 YAML 流水线。服务中应排在 service.inbound.common 前。
-     * 内置 actor.inbound.async 负责请求响应和超时，其他信封会继续向后传递。
+     * 将处理器加入目标 Shell 的 YAML 流水线。player.inbound.common 和
+     * service.inbound.common 都会转发 kAsyncResult，因此可将本处理器放在它们之后。
+     * 请求响应和超时由内置的 actor.inbound.async 处理。
      **/
     class ACTOR_API AsyncResultInboundAdapter : public ActorShellInboundAdapter {
 

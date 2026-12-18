@@ -67,7 +67,6 @@ namespace uranus::runtime {
                     if (flag != 0) {
                         const auto from = evl.source;
                         const auto sess = evl.extend;
-                        // const auto tick = static_cast<uint32_t>(evl.tick);
 
                         auto res = ser->onRequest(evl.flag, evl.source, pkg->get());
                         shell->sendResponse(flag, from, sess, std::move(res));
@@ -75,7 +74,10 @@ namespace uranus::runtime {
                 }
             }
             break;
-            default: break;
+            default: {
+                ctx->fireEnvelope(std::move(evl));
+            }
+            break;
         }
     }
 

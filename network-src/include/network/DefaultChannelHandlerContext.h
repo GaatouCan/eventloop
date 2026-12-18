@@ -136,7 +136,7 @@ namespace uranus::network {
 
         if (auto *next = dynamic_cast<DefaultChannelHandlerContext *>(raw)) {
             if (auto *handler = dynamic_cast<ChannelInboundHandler<T> *>(next->handler())) {
-                handler->caughtException(next, std::move(ex));
+                handler->caughtException(next, ex);
             }
         }
     }

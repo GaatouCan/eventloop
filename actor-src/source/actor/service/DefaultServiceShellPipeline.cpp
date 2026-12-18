@@ -101,7 +101,7 @@ namespace uranus::actor::service {
         handler->handleEnvelope(ctx, std::move(evl));
     }
 
-    void DefaultServiceShellPipeline::fireErrorCode(error_code ec) {
+    void DefaultServiceShellPipeline::fireErrorCode(const error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode), nullptr);
         if (raw == nullptr)
             return;
@@ -122,7 +122,7 @@ namespace uranus::actor::service {
         handler->handleErrorCode(ctx, ec);
     }
 
-    void DefaultServiceShellPipeline::fireException(exception_ptr ex) noexcept {
+    void DefaultServiceShellPipeline::fireException(const exception_ptr ex) noexcept {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kException), nullptr);
         if (raw == nullptr)
             return;
@@ -136,11 +136,11 @@ namespace uranus::actor::service {
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
-            ctx->fireException(std::move(ex));
+            ctx->fireException(ex);
             return;
         }
 
-        handler->caughtException(ctx, std::move(ex));
+        handler->caughtException(ctx, ex);
     }
 
     void DefaultServiceShellPipeline::sendPackage(
@@ -218,10 +218,6 @@ namespace uranus::actor::service {
 
         handler->sendResponse(ctx, flag, target, sess, std::move(pkg));
     }
-
-    // void DefaultServiceShellPipeline::PushRunnable(Runnable &&func) {
-    //     shell_->PushRunnable(std::move(func));
-    // }
 
     ServiceShell *DefaultServiceShellPipeline::getServiceShell() const {
         return shell_;

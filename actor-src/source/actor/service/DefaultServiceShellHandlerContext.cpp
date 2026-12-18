@@ -153,11 +153,11 @@ namespace uranus::actor::service {
         auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
         if (handler == nullptr) {
             SPDLOG_WARN("Service[{}] Cast inbound handler failed", getServiceShell()->getServiceID());
-            ctx->fireException(std::move(ex));
+            ctx->fireException(ex);
             return;
         }
 
-        handler->caughtException(ctx, std::move(ex));
+        handler->caughtException(ctx, ex);
     }
 
     AbstractActorShell *DefaultServiceShellHandlerContext::shell() const {
@@ -270,8 +270,4 @@ namespace uranus::actor::service {
 
         handler->sendResponse(ctx, flag, target, sess, std::move(pkg));
     }
-
-    // void DefaultServiceShellHandlerContext::PushRunnable(Runnable &&func) {
-    //     getServiceShell()->PushRunnable(std::move(func));
-    // }
 };

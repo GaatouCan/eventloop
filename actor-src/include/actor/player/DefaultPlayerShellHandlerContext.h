@@ -40,8 +40,6 @@ namespace uranus::actor::player {
         error_code sendRequest(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
         void sendResponse(int flag, int64_t target, int64_t sess, PackageUnique &&pkg) override;
 
-        // void PushRunnable(Runnable &&func) override;
-
         [[nodiscard]] AbstractActorShell *shell() const override;
         [[nodiscard]] PlayerShell *getPlayerShell() const override;
 
