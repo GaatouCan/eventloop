@@ -126,9 +126,7 @@ namespace uranus::actor::async {
 
         }
 
-        ~RemoteSession() override {
-
-        }
+        ~RemoteSession() override = default;
 
         DISABLE_COPY_MOVE(RemoteSession)
 
