@@ -31,10 +31,7 @@ namespace uranus::runtime {
     PlayerCommonInboundHandler::~PlayerCommonInboundHandler() = default;
 
     int PlayerCommonInboundHandler::getInboundMask() const {
-        return static_cast<int>(PlayerShellHandlerMask::kInitial) |
-               static_cast<int>(PlayerShellHandlerMask::kActive) |
-               static_cast<int>(PlayerShellHandlerMask::kInactive) |
-               static_cast<int>(PlayerShellHandlerMask::kRebind) |
+        return static_cast<int>(PlayerShellHandlerMask::kRebind) |
                static_cast<int>(PlayerShellHandlerMask::kReceived) |
                static_cast<int>(PlayerShellHandlerMask::kErrorCode) |
                static_cast<int>(PlayerShellHandlerMask::kException);
@@ -45,21 +42,21 @@ namespace uranus::runtime {
         const shared_ptr<PlayerChannel> &ch,
         DataAsset *data
     ) {
-        if (auto *plr = ctx->getPlayer(); plr != nullptr) {
-            plr->onInitial(data);
-        }
+        // if (auto *plr = ctx->getPlayer(); plr != nullptr) {
+        //     plr->onInitial(data);
+        // }
     }
 
     void PlayerCommonInboundHandler::actorShellActive(ActorShellHandlerContext *ctx) {
-        if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
-            plr->onStart();
-        }
+        // if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
+        //     plr->onStart();
+        // }
     }
 
     void PlayerCommonInboundHandler::actorShellInactive(ActorShellHandlerContext *ctx) {
-        if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
-            plr->onTerminate();
-        }
+        // if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
+        //     plr->onTerminate();
+        // }
     }
 
     void PlayerCommonInboundHandler::channelRebind(

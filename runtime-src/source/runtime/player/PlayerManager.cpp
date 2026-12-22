@@ -3,7 +3,7 @@
 #include "runtime/PipelineHandlerFactory.h"
 #include "runtime/config/ConfigManager.h"
 
-#include <actor/ActorCommonInboundHandler.h>
+#include <actor/ActorRunnableInboundHandler.h>
 #include <actor/async/ActorAsyncInboundHandler.h>
 #include <actor/player/PlayerChannel.h>
 #include <common/utils.h>
@@ -17,7 +17,7 @@ namespace uranus::runtime {
     using actor::player::kPlayerIDKey;
     using actor::player::kInvalidPlayerID;
     using actor::ActorShellHandler;
-    using actor::ActorCommonInboundHandler;
+    using actor::ActorRunnableInboundHandler;
     using actor::async::ActorAsyncInboundHandler;
 
     namespace fs = std::filesystem;

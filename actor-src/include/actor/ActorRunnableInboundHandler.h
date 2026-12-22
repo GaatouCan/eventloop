@@ -5,9 +5,10 @@
 
 namespace uranus::actor {
 
-    class ACTOR_API ActorCommonInboundHandler final : public ActorShellInboundAdapter {
+    class ACTOR_API ActorRunnableInboundHandler final : public ActorShellInboundAdapter {
 
     public:
         void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) override;
+        void handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) override;
     };
 }

@@ -32,6 +32,7 @@ namespace uranus::actor::player {
         void fireChannelRebind(const shared_ptr<PlayerChannel> &ch) override;
 
         void fireEnvelope(Envelope &&evl) override;
+        void fireDispose(Envelope &&evl) override;
 
         void fireErrorCode(error_code ec) override;
         void fireException(exception_ptr ex) noexcept override;

@@ -13,6 +13,7 @@ namespace uranus::actor {
         kActive         = 1,
         kInactive       = 1 << 1,
         kReceived       = 1 << 2,
+        kDispose        = 1 << 3,
         kException      = 1 << 15,
         kErrorCode      = 1 << 16,
         kSendPackage    = 1 << 17,

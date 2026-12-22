@@ -9,15 +9,12 @@
 
 namespace uranus::actor {
 
-    class BaseActor;
-
     using std::unique_ptr;
     using std::variant;
     using absl::AnyInvocable;
     using async::AsyncResult;
     using PackageUnique = Package::PackageUnique;
     using Runnable = AnyInvocable<void()>;
-    using ActorTask = AnyInvocable<void(BaseActor *)>;
 
     enum class EnvelopeType {
         /** 无效类型 **/
@@ -25,25 +22,23 @@ namespace uranus::actor {
 
         /** 在 Shell 中执行的无参任务 **/
         kRunnable       = 1,
-        /** 接收 Actor 指针的任务 **/
-        kActorTask      = 2,
 
         /** 周期性 Tick 通知 **/
-        kRepeated       = 3,
+        kRepeated       = 2,
         /** 定时器到期或异步操作超时通知 **/
-        kTimeout        = 4,
+        kTimeout        = 3,
 
         /** 普通数据包 **/
-        kPackage        = 5,
+        kPackage        = 4,
         /** Actor 远程调用请求 **/
-        kRequest        = 6,
+        kRequest        = 5,
         /** Actor 远程调用响应 **/
-        kResponse       = 7,
+        kResponse       = 6,
 
         /** 普通业务数据 **/
-        kDataAsset      = 8,
+        kDataAsset      = 7,
         /** 业务异步操作结果 **/
-        kAsyncResult    = 9,
+        kAsyncResult    = 8,
     };
 
     enum class EnvelopeFlag {
@@ -66,7 +61,7 @@ namespace uranus::actor {
         int64_t source = 0;
         int64_t extend = 0;
 
-        variant<Runnable, ActorTask, PackageUnique, unique_ptr<DataAsset>> payload;
+        variant<Runnable, PackageUnique, unique_ptr<DataAsset>> payload;
 
         static Envelope fromPackage(
             int32_t flag,
@@ -89,12 +84,8 @@ namespace uranus::actor {
         );
 
         static Envelope fromRunnable(Runnable &&func);
-
         static Envelope fromTimeout(int64_t tid, uint32_t tick);
-
         static Envelope fromRepeated(uint32_t tick);
-
-        static Envelope fromTask(int32_t flag, int64_t src, ActorTask &&task);
 
         static Envelope fromDataAsset(
             int32_t flag,

@@ -143,6 +143,27 @@ namespace uranus::actor::player{
         handler->handleEnvelope(ctx, std::move(evl));
     }
 
+    void DefaultPlayerShellHandlerContext::fireDispose(Envelope &&evl) {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kDispose));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", getPlayerShell()->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", getPlayerShell()->getPlayerID());
+            ctx->fireDispose(std::move(evl));
+            return;
+        }
+
+        handler->handleDispose(ctx, std::move(evl));
+    }
+
     void DefaultPlayerShellHandlerContext::fireErrorCode(error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode));
         if (raw == nullptr)

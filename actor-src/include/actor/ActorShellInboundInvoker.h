@@ -30,6 +30,8 @@ namespace uranus::actor {
         // 把当前信封移交给下一个订阅 kReceived 的处理器，直接在本次调用中分派。
         virtual void fireEnvelope(Envelope &&evl) = 0;
 
+        virtual void fireDispose(Envelope &&evl) = 0;
+
         // 将错误码传给下一个订阅 kErrorCode 的处理器。
         virtual void fireErrorCode(error_code ec) = 0;
 

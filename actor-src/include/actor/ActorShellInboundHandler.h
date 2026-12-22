@@ -36,6 +36,8 @@ namespace uranus::actor {
         // 让后续处理器有机会处理任务、响应和超时。
         virtual void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) = 0;
 
+        virtual void handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) = 0;
+
         // 处理流水线报告的错误码。需要继续传播时调用 ctx->fireErrorCode(ec)。
         virtual void handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) = 0;
 

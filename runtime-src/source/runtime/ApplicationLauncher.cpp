@@ -10,7 +10,7 @@
 #include "runtime/service/SerivceCommonInboundHandler.h"
 #include "runtime/service/ServiceCommonOutboundHandler.h"
 
-#include <actor/ActorCommonInboundHandler.h>
+#include <actor/ActorRunnableInboundHandler.h>
 #include <actor/PackageCodec.h>
 #include <actor/async/ActorAsyncInboundHandler.h>
 
@@ -25,7 +25,7 @@ ABSL_FLAG(std::string, config, uranus::runtime::kServerConfigFile, "服务器配
 namespace uranus::runtime {
 
     using actor::PackageCodec;
-    using actor::ActorCommonInboundHandler;
+    using actor::ActorRunnableInboundHandler;
     using actor::async::ActorAsyncInboundHandler;
 
     ApplicationLauncher::ApplicationLauncher() {
@@ -48,7 +48,7 @@ namespace uranus::runtime {
         // 解析命令行参数,必须在回调之前,保证业务代码读取 flag 时已生效
         absl::ParseCommandLine(argc, argv);
 
-        PipelineHandlerFactory::instance().registerPipelineHandler<ActorCommonInboundHandler>("actor.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ActorRunnableInboundHandler>("actor.inbound.runnable");
         PipelineHandlerFactory::instance().registerPipelineHandler<ActorAsyncInboundHandler>("actor.inbound.async");
 
         PipelineHandlerFactory::instance().registerPipelineHandler<PackageCodec>("client.codec.package");

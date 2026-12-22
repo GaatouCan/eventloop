@@ -54,7 +54,6 @@ namespace uranus::actor {
         }
 
         SPDLOG_INFO("Starting actor shell alias executor[{}-{}]", id().loop, id().index);
-
         DefaultExecutor::start();
 
         try {
@@ -100,13 +99,14 @@ namespace uranus::actor {
 
     void AbstractActorShell::dispose() {
         SPDLOG_INFO("Dispose actor shell alias executor[{}-{}]", id().loop, id().index);
-        DefaultExecutor::dispose();
 
         try {
             pipeline_->fireShellInactive();
         } catch (...) {
             pipeline_->fireException(std::current_exception());
         }
+
+        DefaultExecutor::dispose();
     }
 
     void AbstractActorShell::handleExecutable(Envelope &&evl) noexcept {
@@ -118,6 +118,10 @@ namespace uranus::actor {
     }
 
     void AbstractActorShell::disposeExecutable(Envelope &&evl) noexcept {
-        // TODO
+        try {
+            pipeline_->fireDispose(std::move(evl));
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
+        }
     }
 }

@@ -24,6 +24,7 @@ namespace uranus::actor::service {
         void fireShellInactive() override;
 
         void fireEnvelope(Envelope &&evl) override;
+        void fireDispose(Envelope &&evl) override;
 
         void fireErrorCode(error_code ec) override;
         void fireException(exception_ptr ex) noexcept override;

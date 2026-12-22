@@ -14,30 +14,27 @@ namespace uranus::runtime {
     using actor::EnvelopeType;
 
     int ServiceCommonInboundHandler::getInboundMask() const {
-        return static_cast<int>(ServiceShellHandlerMask::kInitial) |
-               static_cast<int>(ServiceShellHandlerMask::kActive) |
-               static_cast<int>(ServiceShellHandlerMask::kInactive) |
-               static_cast<int>(ServiceShellHandlerMask::kReceived) |
+        return static_cast<int>(ServiceShellHandlerMask::kReceived) |
                static_cast<int>(ServiceShellHandlerMask::kErrorCode) |
                static_cast<int>(ServiceShellHandlerMask::kException);
     }
 
     void ServiceCommonInboundHandler::serviceInitial(ServiceShellHandlerContext *ctx, DataAsset *data) {
-        if (auto *ser = ctx->getService()) {
-            ser->onInitial(data);
-        }
+        // if (auto *ser = ctx->getService()) {
+        //     ser->onInitial(data);
+        // }
     }
 
     void ServiceCommonInboundHandler::actorShellActive(ActorShellHandlerContext *ctx) {
-        if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getService()) {
-            ser->onStart();
-        }
+        // if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getService()) {
+        //     ser->onStart();
+        // }
     }
 
     void ServiceCommonInboundHandler::actorShellInactive(ActorShellHandlerContext *ctx) {
-        if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getService()) {
-            ser->onTerminate();
-        }
+        // if (auto *ser = dynamic_cast<ServiceShellHandlerContext *>(ctx)->getService()) {
+        //     ser->onTerminate();
+        // }
     }
 
     void ServiceCommonInboundHandler::handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) {
