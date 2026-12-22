@@ -100,13 +100,12 @@ namespace uranus::actor {
     void AbstractActorShell::dispose() {
         SPDLOG_INFO("Dispose actor shell alias executor[{}-{}]", id().loop, id().index);
 
+        DefaultExecutor::dispose();
         try {
             pipeline_->fireShellInactive();
         } catch (...) {
             pipeline_->fireException(std::current_exception());
         }
-
-        DefaultExecutor::dispose();
     }
 
     void AbstractActorShell::handleExecutable(Envelope &&evl) noexcept {

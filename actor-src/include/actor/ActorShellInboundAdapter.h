@@ -21,5 +21,7 @@ namespace uranus::actor {
 
         void handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) override;
         void caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept override;
+
+        void handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) override;
     };
 }
