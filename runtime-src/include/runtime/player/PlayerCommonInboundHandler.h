@@ -40,6 +40,7 @@ namespace uranus::runtime {
         void channelRebind(PlayerShellHandlerContext *ctx, const shared_ptr<PlayerChannel> &ch) override;
 
         void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) override;
+        void handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) override;
 
         void handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) override;
         void caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept override;

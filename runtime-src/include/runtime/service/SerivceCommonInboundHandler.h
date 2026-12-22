@@ -27,6 +27,7 @@ namespace uranus::runtime {
         void actorShellInactive(ActorShellHandlerContext *ctx) override;
 
         void handleEnvelope(ActorShellHandlerContext *ctx, Envelope &&evl) override;
+        void handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) override;
 
         void handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) override;
         void caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept override;

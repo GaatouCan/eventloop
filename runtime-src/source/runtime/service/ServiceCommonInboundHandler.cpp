@@ -78,6 +78,9 @@ namespace uranus::runtime {
         }
     }
 
+    void ServiceCommonInboundHandler::handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) {
+    }
+
     void ServiceCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) {
     }
 

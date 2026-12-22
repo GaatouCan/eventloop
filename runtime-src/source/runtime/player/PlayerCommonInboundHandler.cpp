@@ -122,6 +122,9 @@ namespace uranus::runtime {
         }
     }
 
+    void PlayerCommonInboundHandler::handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) {
+    }
+
     void PlayerCommonInboundHandler::handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) {
     }
 
