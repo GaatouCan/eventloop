@@ -30,7 +30,7 @@ Uranus 是一个面向游戏服务端的 C++23 异步运行时库。它将网络
 
 这些接口通过 `asio::async_initiate` 支持回调和协程。每个定时器或会话同时只能有一个待完成的操作。请在所属 Shell 内发起和取消操作，并保持对象存活至操作完成。取消或析构可能立即触发回调。
 
-以 [`PlayerCommonInboundHandler::channelRebind`](runtime-src/source/runtime/player/PlayerCommonInboundHandler.cpp) 为例，玩家断线后，协程通过 `co_await timer_->asyncWait(5 * 100)` 等待 5 秒。玩家在此期间重连会取消定时器，否则管理器会移除该玩家。
+以 [`PlayerCommonInboundHandler::channelRebind`](runtime-src/source/runtime/player/PlayerPackageInboundHandler.cpp) 为例，玩家断线后，协程通过 `co_await timer_->asyncWait(5 * 100)` 等待 5 秒。玩家在此期间重连会取消定时器，否则管理器会移除该玩家。
 
 ### 异步消息的处理
 
