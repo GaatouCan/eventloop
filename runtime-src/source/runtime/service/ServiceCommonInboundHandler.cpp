@@ -1,9 +1,11 @@
+#include "runtime/service/AbstractService.h"
 #include "runtime/service/SerivceCommonInboundHandler.h"
 
 #include <actor/service/ServiceShell.h>
 #include <actor/service/ServiceShellHandlerContext.h>
 
 #include <spdlog/spdlog.h>
+
 
 namespace uranus::runtime {
     
@@ -45,6 +47,11 @@ namespace uranus::runtime {
         auto *ser = shell->getService();
         if (ser == nullptr)
             return;
+
+        if (shell->hasAttr(kServiceLoadCompleted)) {
+            ctx->fireEnvelope(std::move(evl));
+            return;
+        }
 
         switch (evl.type) {
             case EnvelopeType::kPackage: {

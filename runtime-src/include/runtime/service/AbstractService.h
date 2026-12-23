@@ -14,6 +14,9 @@ namespace uranus::runtime {
     using actor::player::PlayerID;
     using PackageUnique = actor::Package::PackageUnique;
 
+    RUNTIME_API extern const common::AttributeKey<bool> kServiceLoadCompleted;
+
+
     /**
      * 业务服务可继承此类并通过 ServiceManager::registerService<T>(path) 注册。
      * 实现 name、onPackage 和 onRequest。下列发送方法均为单向发送，

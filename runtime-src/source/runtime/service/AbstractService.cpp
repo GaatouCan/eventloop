@@ -8,12 +8,13 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using actor::service::ServiceShell;
 
+    const common::AttributeKey<bool> kServiceLoadCompleted;
+
     AbstractService::AbstractService(ActorContext *ctx)
         : BaseService(ctx) {
     }
 
-    AbstractService::~AbstractService() {
-    }
+    AbstractService::~AbstractService() = default;
 
     ServiceID AbstractService::getServiceID() const {
         if (const auto *shell = dynamic_cast<ServiceShell *>(getContext())) {

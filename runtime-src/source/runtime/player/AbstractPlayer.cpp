@@ -9,12 +9,13 @@ namespace uranus::runtime {
     using actor::EnvelopeFlag;
     using actor::player::PlayerShell;
 
+    const common::AttributeKey<bool> kPlayerLoadCompleted;
+
     AbstractPlayer::AbstractPlayer(ActorContext *ctx)
         : BasePlayer(ctx) {
     }
 
-    AbstractPlayer::~AbstractPlayer() {
-    }
+    AbstractPlayer::~AbstractPlayer() = default;
 
     PlayerID AbstractPlayer::getPlayerID() const {
         if (const auto *shell = dynamic_cast<PlayerShell *>(getContext())) {

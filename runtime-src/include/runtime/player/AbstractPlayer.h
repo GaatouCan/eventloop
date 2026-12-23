@@ -13,6 +13,8 @@ namespace uranus::runtime {
     using actor::service::ServiceID;
     using PackageUnique = actor::Package::PackageUnique;
 
+    RUNTIME_API extern const common::AttributeKey<bool> kPlayerLoadCompleted;
+
 
     /**
      * 业务玩家可继承此类并通过 PlayerManager::registerPlayer<T>() 注册。

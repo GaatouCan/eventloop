@@ -1,4 +1,5 @@
 #include "runtime/player/PlayerCommonInboundHandler.h"
+#include "runtime/player/AbstractPlayer.h"
 #include "runtime/player/PlayerManager.h"
 
 #include <actor/GameWorld.h>
@@ -42,21 +43,15 @@ namespace uranus::runtime {
         const shared_ptr<PlayerChannel> &ch,
         DataAsset *data
     ) {
-        // if (auto *plr = ctx->getPlayer(); plr != nullptr) {
-        //     plr->onInitial(data);
-        // }
+
     }
 
     void PlayerCommonInboundHandler::actorShellActive(ActorShellHandlerContext *ctx) {
-        // if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
-        //     plr->onStart();
-        // }
+
     }
 
     void PlayerCommonInboundHandler::actorShellInactive(ActorShellHandlerContext *ctx) {
-        // if (auto *plr = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayer(); plr != nullptr) {
-        //     plr->onTerminate();
-        // }
+
     }
 
     void PlayerCommonInboundHandler::channelRebind(
@@ -96,8 +91,17 @@ namespace uranus::runtime {
         auto *shell = dynamic_cast<PlayerShellHandlerContext *>(ctx)->getPlayerShell();
         if (shell == nullptr)
             return;
+        
+        if (!shell->hasAttr(kPlayerLoadCompleted)) {
+            ctx->fireEnvelope(std::move(evl));
+            return;
+        }
 
         switch (evl.type) {
+            case EnvelopeType::kRepeated: {
+                plr->onTick(evl.source);
+            }
+            break;
             case EnvelopeType::kPackage: {
                 if (const auto *pkg = std::get_if<PackageUnique>(&evl.payload)) {
                     plr->onPackage(evl.flag, evl.source, pkg->get());
