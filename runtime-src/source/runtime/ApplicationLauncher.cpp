@@ -5,9 +5,10 @@
 #include "runtime/gateway/ClientCommonInboundHandler.h"
 #include "runtime/gateway/ClientCommonOutboundHandler.h"
 #include "runtime/gateway/ClientLoginHandler.h"
-#include "runtime/player/PlayerPackageInboundHandler.h"
 #include "runtime/player/PlayerCommonOutboundHandler.h"
-#include "runtime/service/SerivceCommonInboundHandler.h"
+#include "runtime/player/PlayerPackageInboundHandler.h"
+#include "runtime/player/PlayerRebindInboundHandler.h"
+#include "runtime/service/SerivcePackageInboundHandler.h"
 #include "runtime/service/ServiceCommonOutboundHandler.h"
 
 #include <actor/ActorRunnableInboundHandler.h>
@@ -56,10 +57,11 @@ namespace uranus::runtime {
         PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonInboundHandler>("client.inbound.common");
         PipelineHandlerFactory::instance().registerPipelineHandler<ClientCommonOutboundHandler>("client.outbound.common");
 
-        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerPackageInboundHandler>("player.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerRebindInboundHandler>("player.inbound.rebind");
+        PipelineHandlerFactory::instance().registerPipelineHandler<PlayerPackageInboundHandler>("player.inbound.package");
         PipelineHandlerFactory::instance().registerPipelineHandler<PlayerCommonOutboundHandler>("player.outbound.common");
 
-        PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonInboundHandler>("service.inbound.common");
+        PipelineHandlerFactory::instance().registerPipelineHandler<ServicePackageInboundHandler>("service.inbound.package");
         PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonOutboundHandler>("service.outbound.common");
 
 

@@ -2,7 +2,7 @@
 #include "runtime/GameWorldEngine.h"
 #include "runtime/PipelineHandlerFactory.h"
 #include "runtime/config/ConfigManager.h"
-#include "runtime/service/SerivceCommonInboundHandler.h"
+#include "runtime/service/SerivcePackageInboundHandler.h"
 #include "runtime/service/ServiceCommonOutboundHandler.h"
 
 #include <actor/ActorRunnableInboundHandler.h>
