@@ -13,7 +13,7 @@ namespace uranus::actor::async {
                 const auto oid = evl.extend;
                 auto *op = shell->findAsyncOperate(oid);
                 if (op == nullptr) {
-                    // timeout 已移除操作，响应到达后回收保留的 ID。
+                    // 超时先到时操作已被移除，迟到的异步结果只负责回收保留的 ID。
                     shell->recycleOperateID(oid);
                     return;
                 }
@@ -26,10 +26,19 @@ namespace uranus::actor::async {
                 if (result == nullptr)
                     return;
 
-                if (const auto code = this->handleAsyncResult(ctx, op, result); code == ReturnCode::kRelease) {
-                    shell->releaseAsyncOperate(oid);
-                } else {
-                    shell->discardAsyncOperate(oid);
+                switch (this->handleAsyncResult(ctx, op, result)) {
+                    case ReturnCode::kRelease: {
+                        shell->releaseAsyncOperate(oid);
+                    }
+                    break;
+                    case ReturnCode::kDiscard: {
+                        shell->discardAsyncOperate(oid);
+                    }
+                    break;
+                    case ReturnCode::kFire: {
+                        ctx->fireEnvelope(std::move(evl));
+                    }
+                    break;
                 }
             }
             break;
