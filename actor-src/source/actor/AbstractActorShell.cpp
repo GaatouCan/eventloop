@@ -108,6 +108,14 @@ namespace uranus::actor {
         }
     }
 
+    void AbstractActorShell::beginProcess() {
+
+    }
+
+    void AbstractActorShell::afterProcess() {
+
+    }
+
     void AbstractActorShell::handleExecutable(Envelope &&evl) noexcept {
         try {
             pipeline_->fireEnvelope(std::move(evl));

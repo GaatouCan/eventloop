@@ -124,11 +124,6 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
-    void DefaultExecutor<Ex>::beginProcess() {
-        // 空函数体即可
-    }
-
-    template<class Ex>
     bool DefaultExecutor<Ex>::process(const int weight) {
         // 近似队列长度只用于计算批次预算，不能用于判断是否已排空。
         const size_t length = queue_.size_approx();
@@ -159,11 +154,6 @@ namespace uranus::eventloop {
 
         // 取满时可能仍有剩余任务，并发提交是否需要补调度由脏标记判定。
         return num < count;
-    }
-
-    template<class Ex>
-    void DefaultExecutor<Ex>::afterProcess() {
-        // 空函数体即可
     }
 
     template<class Ex>

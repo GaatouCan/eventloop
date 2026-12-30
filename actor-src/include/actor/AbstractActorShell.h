@@ -60,7 +60,10 @@ namespace uranus::actor {
 
         void dispose() override;
 
+        void beginProcess() override;
         void handleExecutable(Envelope &&evl) noexcept override;
+        void afterProcess() override;
+
         void disposeExecutable(Envelope &&evl) noexcept override;
 
     private:
