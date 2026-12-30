@@ -33,6 +33,12 @@ namespace uranus::actor::player {
 
     }
 
+    void PlayerShellInboundAdapter::handleBeginProcess(ActorShellHandlerContext *ctx) {
+    }
+
+    void PlayerShellInboundAdapter::handleAfterProcess(ActorShellHandlerContext *ctx) {
+    }
+
     void PlayerShellInboundAdapter::handleErrorCode(
         ActorShellHandlerContext *ctx,
         error_code ec

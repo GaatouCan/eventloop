@@ -25,17 +25,21 @@ namespace uranus::actor::service {
 
     }
 
+    void ServiceShellInboundAdapter::handleBeginProcess(ActorShellHandlerContext *ctx) {
+    }
+
+    void ServiceShellInboundAdapter::handleAfterProcess(ActorShellHandlerContext *ctx) {
+    }
+
     void ServiceShellInboundAdapter::handleErrorCode(
         ActorShellHandlerContext *ctx,
         error_code ec
     ) {
-
     }
 
     void ServiceShellInboundAdapter::caughtException(
         ActorShellHandlerContext *ctx,
         exception_ptr ex
     ) noexcept {
-
     }
 }

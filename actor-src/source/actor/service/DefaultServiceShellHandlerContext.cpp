@@ -139,7 +139,49 @@ namespace uranus::actor::service {
         handler->handleDispose(ctx, std::move(evl));
     }
 
-    void DefaultServiceShellHandlerContext::fireErrorCode(error_code ec) {
+    void DefaultServiceShellHandlerContext::fireBeginProcess() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kBeginProcess));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", getServiceShell()->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", getServiceShell()->getServiceID());
+            ctx->fireBeginProcess();
+            return;
+        }
+
+        handler->handleBeginProcess(ctx);
+    }
+
+    void DefaultServiceShellHandlerContext::fireAfterProcess() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kAfterProcess));
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", getServiceShell()->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", getServiceShell()->getServiceID());
+            ctx->fireAfterProcess();
+            return;
+        }
+
+        handler->handleAfterProcess(ctx);
+    }
+
+    void DefaultServiceShellHandlerContext::fireErrorCode(const error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode));
         if (raw == nullptr)
             return;

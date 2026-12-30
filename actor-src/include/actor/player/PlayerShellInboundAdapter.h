@@ -16,6 +16,9 @@ namespace uranus::actor::player {
 
         void handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) override;
 
+        void handleBeginProcess(ActorShellHandlerContext *ctx) override;
+        void handleAfterProcess(ActorShellHandlerContext *ctx) override;
+
         void handleErrorCode(ActorShellHandlerContext *ctx, error_code ec) override;
         void caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept override;
     };

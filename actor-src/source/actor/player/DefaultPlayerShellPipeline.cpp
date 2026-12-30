@@ -147,7 +147,49 @@ namespace uranus::actor::player {
         handler->handleDispose(ctx, std::move(evl));
     }
 
-    void DefaultPlayerShellPipeline::fireErrorCode(error_code ec) {
+    void DefaultPlayerShellPipeline::fireBeginProcess() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kBeginProcess), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", shell_->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", shell_->getPlayerID());
+            ctx->fireBeginProcess();
+            return;
+        }
+
+        handler->handleBeginProcess(ctx);
+    }
+
+    void DefaultPlayerShellPipeline::fireAfterProcess() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kAfterProcess), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Player[{}] Cast pipeline context failed", shell_->getPlayerID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Player[{}] Cast inbound handler failed", shell_->getPlayerID());
+            ctx->fireAfterProcess();
+            return;
+        }
+
+        handler->handleAfterProcess(ctx);
+    }
+
+    void DefaultPlayerShellPipeline::fireErrorCode(const error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode), nullptr);
         if (raw == nullptr)
             return;

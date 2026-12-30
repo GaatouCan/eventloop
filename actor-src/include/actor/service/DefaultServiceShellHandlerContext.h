@@ -32,6 +32,9 @@ namespace uranus::actor::service {
         void fireEnvelope(Envelope &&evl) override;
         void fireDispose(Envelope &&evl) override;
 
+        void fireBeginProcess() override;
+        void fireAfterProcess() override;
+
         void fireErrorCode(error_code ec) override;
         void fireException(exception_ptr ex) noexcept override;
 

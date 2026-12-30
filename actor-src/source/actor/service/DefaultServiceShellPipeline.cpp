@@ -122,6 +122,48 @@ namespace uranus::actor::service {
         handler->handleDispose(ctx, std::move(evl));
     }
 
+    void DefaultServiceShellPipeline::fireBeginProcess() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kBeginProcess), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireBeginProcess();
+            return;
+        }
+
+        handler->handleBeginProcess(ctx);
+    }
+
+    void DefaultServiceShellPipeline::fireAfterProcess() {
+        auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kAfterProcess), nullptr);
+        if (raw == nullptr)
+            return;
+
+        auto *ctx = dynamic_cast<ActorShellHandlerContext *>(raw);
+        if (ctx == nullptr) {
+            SPDLOG_ERROR("Service[{}] Cast pipeline context failed", shell_->getServiceID());
+            return;
+        }
+
+        auto *handler = dynamic_cast<ActorShellInboundHandler *>(ctx->handler());
+        if (handler == nullptr) {
+            SPDLOG_WARN("Service[{}] Cast inbound handler failed", shell_->getServiceID());
+            ctx->fireAfterProcess();
+            return;
+        }
+
+        handler->handleAfterProcess(ctx);
+    }
+
     void DefaultServiceShellPipeline::fireErrorCode(const error_code ec) {
         auto *raw = this->findNextInboundContext(static_cast<int>(ActorShellHandlerMask::kErrorCode), nullptr);
         if (raw == nullptr)

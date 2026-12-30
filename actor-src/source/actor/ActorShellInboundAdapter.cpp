@@ -21,6 +21,12 @@ namespace uranus::actor {
     void ActorShellInboundAdapter::caughtException(ActorShellHandlerContext *ctx, exception_ptr ex) noexcept {
     }
 
+    void ActorShellInboundAdapter::handleBeginProcess(ActorShellHandlerContext *ctx) {
+    }
+
+    void ActorShellInboundAdapter::handleAfterProcess(ActorShellHandlerContext *ctx) {
+    }
+
     void ActorShellInboundAdapter::handleDispose(ActorShellHandlerContext *ctx, Envelope &&evl) {
     }
 }
