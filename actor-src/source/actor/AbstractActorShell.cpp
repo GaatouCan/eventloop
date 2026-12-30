@@ -109,11 +109,19 @@ namespace uranus::actor {
     }
 
     void AbstractActorShell::beginProcess() {
-
+        try {
+            pipeline_->fireBeginProcess();
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
+        }
     }
 
     void AbstractActorShell::afterProcess() {
-
+        try {
+            pipeline_->fireAfterProcess();
+        } catch (...) {
+            pipeline_->fireException(std::current_exception());
+        }
     }
 
     void AbstractActorShell::handleExecutable(Envelope &&evl) noexcept {
