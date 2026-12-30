@@ -554,7 +554,7 @@ namespace uranus::eventloop {
             bool requeued = false;
 
             {
-                // 临时记录执行上下文，嵌套运行其他事件循环后恢复外层执行器。
+                // 批次执行期间记录当前执行器，供 inLoopThread() 判断执行器身份。
                 auto *previous = std::exchange(kCurrentExecutor, exec.get());
                 absl::Cleanup cleanup = [previous] {
                     kCurrentExecutor = previous;

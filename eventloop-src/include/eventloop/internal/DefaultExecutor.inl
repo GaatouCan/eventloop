@@ -131,17 +131,21 @@ namespace uranus::eventloop {
         size_t count = length / divisor + (length % divisor != 0);
         count = std::clamp(count, std::size_t{1}, kMaxBatchSize);
 
-        // 局部缓冲支持嵌套调度，并在批次结束时释放未被移走的任务资源。
-        std::array<ExecutableType, kMaxBatchSize> bulk{};
+        // 同一工作线程串行处理各批次，复用缓冲区可避免每批都初始化整个数组。
+        thread_local std::array<ExecutableType, kMaxBatchSize> bulk{};
 
         const size_t num = queue_.try_dequeue_bulk(token_, bulk.begin(), count);
-
         SPDLOG_TRACE("Executor[{}-{}] dequeue {} element(s)", this->id().loop, this->id().index, num);
 
         // 已出队的整批任务执行完毕，停机判断保留在批次边界。
         for (size_t idx = 0; idx < num; idx++) {
             SPDLOG_TRACE("Executor[{}-{}] processing[{}/{}]...", this->id().loop, this->id().index, idx, num);
             this->handleExecutable(std::move(bulk[idx]));
+        }
+
+        // 批次结束时只重置本批用过的槽位，释放处理后仍由缓冲区持有的资源。
+        for (size_t idx = 0; idx < num; idx++) {
+            bulk[idx] = ExecutableType{};
         }
 
         // 取满时可能仍有剩余任务，并发提交是否需要补调度由脏标记判定。
