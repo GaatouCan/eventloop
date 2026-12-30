@@ -69,7 +69,11 @@ namespace uranus::eventloop {
         void onRepeatedTick(RepeatedCallback &&func);
         void setRepeatedTick(int64_t tick);
 
+        void beginProcess() override;
         bool process(int weight) override;
+        void afterProcess() override;
+
+
         void dispose() override;
 
         static DefaultExecutor *currentInThreadExecutor();

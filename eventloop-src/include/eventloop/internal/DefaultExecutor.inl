@@ -124,6 +124,11 @@ namespace uranus::eventloop {
     }
 
     template<class Ex>
+    void DefaultExecutor<Ex>::beginProcess() {
+        // 空函数体即可
+    }
+
+    template<class Ex>
     bool DefaultExecutor<Ex>::process(const int weight) {
         // 近似队列长度只用于计算批次预算，不能用于判断是否已排空。
         const size_t length = queue_.size_approx();
@@ -137,6 +142,8 @@ namespace uranus::eventloop {
         const size_t num = queue_.try_dequeue_bulk(token_, bulk.begin(), count);
         SPDLOG_TRACE("Executor[{}-{}] dequeue {} element(s)", this->id().loop, this->id().index, num);
 
+        this->beginProcess();
+
         // 已出队的整批任务执行完毕，停机判断保留在批次边界。
         for (size_t idx = 0; idx < num; idx++) {
             SPDLOG_TRACE("Executor[{}-{}] processing[{}/{}]...", this->id().loop, this->id().index, idx, num);
@@ -148,8 +155,15 @@ namespace uranus::eventloop {
             bulk[idx] = ExecutableType{};
         }
 
+        this->afterProcess();
+
         // 取满时可能仍有剩余任务，并发提交是否需要补调度由脏标记判定。
         return num < count;
+    }
+
+    template<class Ex>
+    void DefaultExecutor<Ex>::afterProcess() {
+        // 空函数体即可
     }
 
     template<class Ex>

@@ -44,12 +44,15 @@ namespace uranus::eventloop {
         virtual void expiresAfter(int64_t tick, int64_t id) = 0;
         virtual void expiresAt(int64_t tick, int64_t id) = 0;
 
-        virtual uint32_t getCurrentTick() const = 0;
+        [[nodiscard]] virtual uint32_t getCurrentTick() const = 0;
 
     protected:
         virtual void onTimeout(TimeoutCallback &&cb) = 0;
 
+        virtual void beginProcess() = 0;
         virtual bool process(int weight) = 0;
+        virtual void afterProcess() = 0;
+
         virtual void dispose() = 0;
     };
 
