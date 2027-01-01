@@ -2,11 +2,8 @@
 #include "runtime/GameWorldEngine.h"
 #include "runtime/PipelineHandlerFactory.h"
 #include "runtime/config/ConfigManager.h"
-#include "runtime/service/SerivcePackageInboundHandler.h"
-#include "runtime/service/ServiceCommonOutboundHandler.h"
+#include "runtime/service/ServiceLaunchConfig.h"
 
-#include <actor/ActorRunnableInboundHandler.h>
-#include <actor/async/ActorAsyncInboundHandler.h>
 #include <common/utils.h>
 
 #include <absl/strings/str_split.h>
@@ -19,8 +16,6 @@ namespace uranus::runtime {
     using actor::service::kInvalidServiceID;
     using actor::service::kServiceIDKey;
     using actor::ActorShellHandler;
-    using actor::ActorRunnableInboundHandler;
-    using actor::async::ActorAsyncInboundHandler;
 
     namespace fs = std::filesystem;
 
@@ -32,8 +27,7 @@ namespace uranus::runtime {
           idAlloc_(1) {
     }
 
-    ServiceManager::~ServiceManager() {
-    }
+    ServiceManager::~ServiceManager() = default;
 
     void ServiceManager::registerService(const string &path, ServiceCreator &&ctor) {
         const std::vector<std::string_view> list = absl::StrSplit(path, '.');
@@ -439,6 +433,11 @@ namespace uranus::runtime {
                 }
             }
 
+            unique_ptr<ServiceLaunchConfig> data;
+            if (!item["optional"].IsNull()) {
+                data = make_unique<ServiceLaunchConfig>();
+            }
+
             auto handle = createService(serviceName, shell.get());
 
             if (handle == nullptr) {
@@ -447,7 +446,7 @@ namespace uranus::runtime {
             }
 
             const ServiceID sid{ server_id, idAlloc_.acquireID() };
-            shell->initialService(sid, std::move(handle));
+            shell->initialService(sid, std::move(handle), data.get());
 
             coreServiceMap_.insert_or_assign(sid, shell);
             SPDLOG_INFO("Created service instance[{} - {}]", sid, serviceName);
