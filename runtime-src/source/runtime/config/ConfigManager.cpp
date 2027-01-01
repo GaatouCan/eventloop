@@ -38,7 +38,7 @@ namespace uranus::runtime {
         return config_;
     }
 
-    void ConfigManager::registerConfig(unique_ptr<LogicConfig> &&config) {
+    void ConfigManager::registerLogicConfig(unique_ptr<LogicConfig> &&config) {
         if (config == nullptr)
             return;
 
@@ -50,7 +50,7 @@ namespace uranus::runtime {
         logicConfigMap_[config->path()] = std::move(config);
     }
 
-    const LogicConfig *ConfigManager::find(const string &path) const {
+    const LogicConfig *ConfigManager::findLogicConfig(const string &path) const {
         const auto iter = logicConfigMap_.find(path);
         return iter != logicConfigMap_.end() ? iter->second.get() : nullptr;
     }

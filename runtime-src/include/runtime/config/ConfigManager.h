@@ -19,7 +19,7 @@ namespace uranus::runtime {
 
     inline constexpr auto kServerConfigFile = "config/server.yaml";
 
-    class RUNTIME_API ConfigManager final : public ServerModule {
+    class RUNTIME_API ConfigManager : public ServerModule {
 
     public:
         explicit ConfigManager(GameWorld *world, string path = kServerConfigFile);
@@ -30,17 +30,17 @@ namespace uranus::runtime {
         [[nodiscard]] const YAML::Node &getServerConfig() const;
         [[nodiscard]] int32_t getServerID() const { return serverID_; }
 
-        void registerConfig(unique_ptr<LogicConfig> &&config);
+        void registerLogicConfig(unique_ptr<LogicConfig> &&config);
 
         template<class T, class... Args>
         requires std::derived_from<T, LogicConfig>
-        void registerConfigT(Args&&... args);
+        void registerLogicConfigT(Args&&... args);
 
-        [[nodiscard]] const LogicConfig *find(const string &path) const;
+        [[nodiscard]] const LogicConfig *findLogicConfig(const string &path) const;
 
         template<class T>
         requires std::derived_from<T, LogicConfig>
-        [[nodiscard]] const T *findT(const string &path) const;
+        [[nodiscard]] const T *findLogicConfigT(const string &path) const;
 
         void onStart() override;
         void onTerminate() override;
@@ -55,14 +55,14 @@ namespace uranus::runtime {
 
     template<class T, class ... Args>
     requires std::derived_from<T, LogicConfig>
-    void ConfigManager::registerConfigT(Args &&...args) {
-        this->registerConfig(make_unique<T>(std::forward<Args>(args)...));
+    void ConfigManager::registerLogicConfigT(Args &&...args) {
+        this->registerLogicConfig(make_unique<T>(std::forward<Args>(args)...));
     }
 
     template<class T>
     requires std::derived_from<T, LogicConfig>
-    const T *ConfigManager::findT(const string &path) const {
-        const auto *res = this->find(path);
+    const T *ConfigManager::findLogicConfigT(const string &path) const {
+        const auto *res = this->findLogicConfig(path);
         return res == nullptr ? nullptr : dynamic_cast<const T *>(res);
     }
 }

@@ -64,15 +64,14 @@ namespace uranus::runtime {
         PipelineHandlerFactory::instance().registerPipelineHandler<ServicePackageInboundHandler>("service.inbound.package");
         PipelineHandlerFactory::instance().registerPipelineHandler<ServiceCommonOutboundHandler>("service.outbound.common");
 
-
-        world_->registerModule<ConfigManager>(absl::GetFlag(FLAGS_config));
         std::invoke(cb, world_.get());
 
-        int num = 4;
-        if (const auto *config = GET_MODULE(world_, ConfigManager)) {
-            const auto &cfg = config->getServerConfig();
-            num = cfg["server"]["worker"]["threads"].as<int>();
-        }
+        // 必须在传入的cb中显式注册ConfigManager或其子类
+        const auto *config = GET_MODULE(world_, ConfigManager);
+        assert(config);
+
+        const auto &cfg = config->getServerConfig();
+        const int num = cfg["server"]["worker"]["threads"].as<int>();
 
         world_->onSignal({SIGINT, SIGTERM}, [&]() {
             world_->shutdownGracefully();

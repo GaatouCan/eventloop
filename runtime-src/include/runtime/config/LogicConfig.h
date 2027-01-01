@@ -15,7 +15,9 @@ namespace uranus::runtime {
         friend class ConfigManager;
 
     public:
-        LogicConfig();
+        LogicConfig() = delete;
+
+        explicit LogicConfig(ConfigManager *mgr);
         virtual ~LogicConfig();
 
         DISABLE_COPY_MOVE(LogicConfig)
@@ -26,5 +28,8 @@ namespace uranus::runtime {
     protected:
         // 加载并校验此配置。成功返回 0，非零返回值会使 ConfigManager 终止进程。
         virtual int load() = 0;
+
+    protected:
+        ConfigManager * const mgr_;
     };
 }

@@ -2,13 +2,16 @@
 
 #include "runtime/runtime.export.h"
 
-#include <common/noncopy.h>
 #include <memory>
+#include <absl/flags/declare.h>
 #include <absl/functional/any_invocable.h>
+#include <common/noncopy.h>
 
 namespace uranus::actor {
     class GameWorld;
 }
+
+RUNTIME_API ABSL_DECLARE_FLAG(std::string, config);
 
 namespace uranus::runtime {
 
