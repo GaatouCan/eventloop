@@ -46,10 +46,9 @@ namespace uranus::runtime {
         void onTerminate() override;
 
     private:
-        string configPath_;
         YAML::Node config_;
-
         int32_t serverID_;
+
         flat_hash_map<string, unique_ptr<LogicConfig>> logicConfigMap_;
     };
 

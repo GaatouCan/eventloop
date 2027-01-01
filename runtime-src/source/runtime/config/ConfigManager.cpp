@@ -9,10 +9,9 @@
 namespace uranus::runtime {
 
     ConfigManager::ConfigManager(GameWorld *world, string path)
-        : ServerModule(world),
-          configPath_(std::move(path)) {
-        SPDLOG_INFO("Using configuration file: {}", configPath_);
-        config_ = YAML::LoadFile(configPath_);
+        : ServerModule(world) {
+        SPDLOG_INFO("Using configuration file: {}", path);
+        config_ = YAML::LoadFile(path);
 
         assert(!config_["server"].IsNull());
         assert(!config_["server"]["network"].IsNull());
