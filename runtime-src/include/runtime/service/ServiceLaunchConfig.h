@@ -2,11 +2,10 @@
 
 #include "runtime/runtime.export.h"
 
-#include <absl/container/flat_hash_map.h>
 #include <actor/DataAsset.h>
+#include <yaml-cpp/node/node.h>
 
 using uranus::actor::DataAsset;
-using absl::flat_hash_map;
 using std::string;
 
 namespace uranus::runtime {
@@ -18,6 +17,6 @@ namespace uranus::runtime {
         [[nodiscard]] DataAsset * clone() const override;
 
     public:
-        flat_hash_map<string, string> config_;
+        YAML::Node config_;
     };
 }

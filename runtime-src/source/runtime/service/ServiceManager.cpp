@@ -434,8 +434,9 @@ namespace uranus::runtime {
             }
 
             unique_ptr<ServiceLaunchConfig> data;
-            if (!item["optional"].IsNull()) {
+            if (const auto &optional = item["optional"]; optional && !optional.IsNull()) {
                 data = make_unique<ServiceLaunchConfig>();
+                data->config_ = optional;
             }
 
             auto handle = createService(serviceName, shell.get());
